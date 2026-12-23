@@ -259,10 +259,9 @@ export function getTeslaRoadsterGltf(options?: RoadsterModelOptions): string {
   const isTarga = !!options?.targaOpen;
   const isPlume = !!options?.showThrusterPlumes;
 
-  // Browser runtime: stream the high-fidelity GLBs from public/models/
-  // Uses unified coupe GLB so Cesium can dynamically toggle Targa roof nodes in real-time with zero model reloads!
+  // Browser runtime: stream the single unified high-fidelity GLB from public/models/
+  // (Cesium dynamically toggles Targa roof & thruster nodes with zero duplicate asset weight.)
   if (typeof window !== 'undefined' && typeof window.document !== 'undefined') {
-    if (isPlume) return '/models/roadster_coupe_fire.glb';
     return '/models/roadster_coupe.glb';
   }
 

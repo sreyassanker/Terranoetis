@@ -62,17 +62,134 @@ export function getDb(): Database.Database {
   const dbPath = getDatabasePath();
   db = new Database(dbPath);
 
+  // Cap WAL file size (16 MB) and page cache (16 MB) for low-RAM/low-SSD hosts.
+  // auto_vacuum=INCREMENTAL applies on fresh DBs and after any one-time VACUUM.
+  db.pragma('auto_vacuum = INCREMENTAL');
   db.pragma('journal_mode = WAL');
+  db.pragma('journal_size_limit = 16777216');
+  db.pragma('cache_size = -16000');
   db.pragma('busy_timeout = 5000');
   db.pragma('foreign_keys = ON');
 
   runMigrations(db);
+  runDatabaseMaintenance(db);
 
   return db;
 }
 
+export interface DbMaintenanceResult {
+  jobQueueDeleted: number;
+  jobQueueStaleFailed: number;
+  sensoryBufferDeleted: number;
+  toolVersionsDeleted: number;
+  cacheEntriesDeleted: number;
+}
+
+function tableExists(database: Database.Database, tableName: string): boolean {
+  return Boolean(
+    database
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .get(tableName),
+  );
+}
+
+/**
+ * Keeps SQLite disk footprint bounded by pruning transient operational tables,
+ * deduplicating historical tool snapshots, reclaiming freed pages incrementally,
+ * and truncating the WAL file. Safe on partial schemas (e.g. unit tests).
+ */
+export function runDatabaseMaintenance(
+  database?: Database.Database,
+  opts?: { jobMaxAgeHours?: number; jobMaxRows?: number; sensoryWindowHours?: number; keepToolVersions?: number },
+): DbMaintenanceResult {
+  const target = database ?? db;
+  const result: DbMaintenanceResult = {
+    jobQueueDeleted: 0,
+    jobQueueStaleFailed: 0,
+    sensoryBufferDeleted: 0,
+    toolVersionsDeleted: 0,
+    cacheEntriesDeleted: 0,
+  };
+  if (!target) return result;
+
+  const jobMaxAgeHours = opts?.jobMaxAgeHours ?? 24;
+  const jobMaxRows = opts?.jobMaxRows ?? 500;
+  const sensoryWindowHours = opts?.sensoryWindowHours ?? 24;
+  const keepToolVersions = opts?.keepToolVersions ?? 3;
+
+  try {
+    if (tableExists(target, 'job_queue')) {
+      result.jobQueueStaleFailed = target.prepare(`
+        UPDATE job_queue
+        SET status = 'failed', processed_at = datetime('now'), error = COALESCE(error, 'Stale running job recovered')
+        WHERE status = 'running' AND scheduled_at < datetime('now', '-1 hour')
+      `).run().changes;
+
+      result.jobQueueDeleted += target.prepare(`
+        DELETE FROM job_queue
+        WHERE status IN ('completed', 'failed')
+          AND COALESCE(processed_at, created_at) < datetime('now', ?)
+      `).run(`-${jobMaxAgeHours} hours`).changes;
+
+      result.jobQueueDeleted += target.prepare(`
+        DELETE FROM job_queue
+        WHERE id IN (
+          SELECT id FROM job_queue
+          WHERE status IN ('completed', 'failed')
+          ORDER BY id DESC
+          LIMIT -1 OFFSET ?
+        )
+      `).run(jobMaxRows).changes;
+    }
+
+    if (tableExists(target, 'sensory_buffer')) {
+      const cutoffMs = Date.now() - sensoryWindowHours * 3600000;
+      result.sensoryBufferDeleted = target.prepare(
+        'DELETE FROM sensory_buffer WHERE timestamp < ?',
+      ).run(cutoffMs).changes;
+    }
+
+    if (tableExists(target, 'tool_versions')) {
+      result.toolVersionsDeleted = target.prepare(`
+        DELETE FROM tool_versions
+        WHERE id NOT IN (
+          SELECT id FROM (
+            SELECT id, ROW_NUMBER() OVER (PARTITION BY tool_name ORDER BY version DESC) AS rn
+            FROM tool_versions
+          ) WHERE rn <= ?
+        )
+      `).run(keepToolVersions).changes;
+    }
+
+    if (tableExists(target, 'cache_entries')) {
+      result.cacheEntriesDeleted = target.prepare(
+        "DELETE FROM cache_entries WHERE expires_at < datetime('now')",
+      ).run().changes;
+    }
+
+    const totalChanged =
+      result.jobQueueDeleted +
+      result.sensoryBufferDeleted +
+      result.toolVersionsDeleted +
+      result.cacheEntriesDeleted;
+
+    if (totalChanged > 0) {
+      target.pragma('incremental_vacuum(200)');
+      target.pragma('wal_checkpoint(TRUNCATE)');
+      logger.info(result, '[DB] Maintenance pruned transient rows and checkpointed WAL');
+    }
+  } catch (err) {
+    logger.warn({ err }, '[DB] Maintenance pass skipped or partially failed');
+  }
+
+  return result;
+}
+
 export function closeDb(): void {
   if (db) {
+    try {
+      db.pragma('wal_checkpoint(TRUNCATE)');
+    } catch { /* ignore on read-only/closing connections */ }
     db.close();
     db = null;
   }

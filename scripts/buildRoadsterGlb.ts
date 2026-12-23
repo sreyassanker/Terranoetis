@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { MeshoptEncoder } from 'meshoptimizer';
 
 /**
  * Builds photorealistic binary glTF 2.0 (.glb) models of the 2nd Generation Tesla Roadster
@@ -254,9 +255,139 @@ function buildBoxPrimitive(
   return { positions, normals, indices };
 }
 
-export function generateRoadsterGlbs() {
-  const chassisPath = path.resolve('public/models/jaagrav_chassis.gltf');
-  const wheelPath = path.resolve('public/models/jaagrav_wheel.gltf');
+function resolveSourceModelPath(filename: string): string {
+  const sourceDirPath = path.resolve('models/sources', filename);
+  if (fs.existsSync(sourceDirPath)) return sourceDirPath;
+  return path.resolve('public/models', filename);
+}
+
+const CT_BYTE_SIZE: Record<number, number> = {
+  5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4,
+};
+const TYPE_COMPONENTS: Record<string, number> = {
+  SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16,
+};
+
+/**
+ * Compresses all glTF bufferViews with EXT_meshopt_compression (+ 14-bit
+ * EXPONENTIAL filter on float vertex attributes), which CesiumJS 1.140+
+ * decodes natively via its bundled MeshoptDecoder WASM worker.
+ * Preserves every node name, pivot, material, and triangle topology.
+ */
+async function compressGltfWithMeshopt(
+  gltfObj: {
+    extensionsUsed?: string[];
+    extensionsRequired?: string[];
+    buffers: Array<{ byteLength: number; extensions?: Record<string, unknown> }>;
+    bufferViews: Array<{
+      buffer: number;
+      byteOffset?: number;
+      byteLength: number;
+      byteStride?: number;
+      target?: number;
+      extensions?: Record<string, unknown>;
+    }>;
+    accessors: Array<{
+      bufferView?: number;
+      byteOffset?: number;
+      componentType: number;
+      count: number;
+      type: string;
+    }>;
+  },
+  rawBin: Buffer,
+): Promise<Buffer> {
+  await MeshoptEncoder.ready;
+
+  // Map each bufferView to its accessor(s) so we only compress cleanly 1:1 views
+  const bvAccessors = new Map<number, typeof gltfObj.accessors>();
+  for (const acc of gltfObj.accessors) {
+    if (acc.bufferView == null) continue;
+    const list = bvAccessors.get(acc.bufferView) ?? [];
+    list.push(acc);
+    bvAccessors.set(acc.bufferView, list);
+  }
+
+  const compressedChunks: Buffer[] = [];
+  let compressedOffset = 0;
+  let fallbackOffset = 0;
+
+  for (let i = 0; i < gltfObj.bufferViews.length; i++) {
+    const bv = gltfObj.bufferViews[i];
+    const accs = bvAccessors.get(i) ?? [];
+    if (accs.length !== 1 || (accs[0].byteOffset ?? 0) !== 0) {
+      throw new Error(`Expected 1:1 unoffset accessor on bufferView ${i} for meshopt compression`);
+    }
+    const acc = accs[0];
+    const compSize = CT_BYTE_SIZE[acc.componentType];
+    const compCount = TYPE_COMPONENTS[acc.type];
+    const stride = bv.byteStride || (compSize * compCount);
+    const expectedLen = acc.count * stride;
+    const srcOffset = bv.byteOffset ?? 0;
+    const srcView = new Uint8Array(rawBin.buffer, rawBin.byteOffset + srcOffset, expectedLen);
+
+    let mode: 'ATTRIBUTES' | 'TRIANGLES' | 'INDICES' = 'ATTRIBUTES';
+    let filter: 'EXPONENTIAL' | undefined;
+    let payload: Uint8Array;
+
+    if ((acc.type === 'VEC3' || acc.type === 'VEC2') && acc.componentType === 5126) {
+      const floatCopy = new Float32Array(srcView.slice().buffer);
+      const filtered = MeshoptEncoder.encodeFilterExp(floatCopy, acc.count, stride, 14, 'Separate');
+      payload = MeshoptEncoder.encodeGltfBuffer(filtered, acc.count, stride, 'ATTRIBUTES');
+      mode = 'ATTRIBUTES';
+      filter = 'EXPONENTIAL';
+    } else if (acc.type === 'SCALAR' && (stride === 2 || stride === 4)) {
+      mode = acc.count % 3 === 0 ? 'TRIANGLES' : 'INDICES';
+      payload = MeshoptEncoder.encodeGltfBuffer(srcView, acc.count, stride, mode);
+    } else {
+      mode = 'ATTRIBUTES';
+      payload = MeshoptEncoder.encodeGltfBuffer(srcView, acc.count, stride, mode);
+    }
+
+    const chunkBuf = Buffer.from(payload.buffer, payload.byteOffset, payload.byteLength);
+    const padLen = (4 - (chunkBuf.length % 4)) % 4;
+    compressedChunks.push(padLen ? Buffer.concat([chunkBuf, Buffer.alloc(padLen, 0)]) : chunkBuf);
+
+    // Point primary bufferView to virtual fallback buffer 1; real data lives in buffer 0
+    bv.buffer = 1;
+    bv.byteOffset = fallbackOffset;
+    bv.byteLength = expectedLen;
+    bv.extensions = {
+      ...(bv.extensions ?? {}),
+      EXT_meshopt_compression: {
+        buffer: 0,
+        byteOffset: compressedOffset,
+        byteLength: chunkBuf.length,
+        byteStride: stride,
+        count: acc.count,
+        mode,
+        ...(filter ? { filter } : {}),
+      },
+    };
+
+    compressedOffset += chunkBuf.length + padLen;
+    fallbackOffset += expectedLen + ((4 - (expectedLen % 4)) % 4);
+  }
+
+  const used = new Set(gltfObj.extensionsUsed ?? []);
+  used.add('EXT_meshopt_compression');
+  gltfObj.extensionsUsed = [...used];
+
+  const required = new Set(gltfObj.extensionsRequired ?? []);
+  required.add('EXT_meshopt_compression');
+  gltfObj.extensionsRequired = [...required];
+
+  gltfObj.buffers = [
+    { byteLength: compressedOffset },
+    { byteLength: fallbackOffset, extensions: { EXT_meshopt_compression: { fallback: true } } },
+  ];
+
+  return Buffer.concat(compressedChunks);
+}
+
+export async function generateRoadsterGlbs() {
+  const chassisPath = resolveSourceModelPath('jaagrav_chassis.gltf');
+  const wheelPath = resolveSourceModelPath('jaagrav_wheel.gltf');
 
   const chassis = JSON.parse(fs.readFileSync(chassisPath, 'utf8'));
   const wheel = JSON.parse(fs.readFileSync(wheelPath, 'utf8'));
@@ -1279,16 +1410,17 @@ export function generateRoadsterGlbs() {
   chassis.scenes[0].nodes = [masterRootIdx];
   delete chassis.buffers[0].uri;
 
-  function writeGlb(outPath: string, gltfObj: unknown, allBuffers: Buffer[]) {
-    const combined = Buffer.concat(allBuffers);
-    (gltfObj as { buffers: { byteLength: number }[] }).buffers[0].byteLength = combined.length;
+  async function writeCompressedGlb(outPath: string, gltfObj: Record<string, unknown>, allBuffers: Buffer[]) {
+    const rawCombined = Buffer.concat(allBuffers);
+    const cloned = JSON.parse(JSON.stringify(gltfObj));
+    const compressedBin = await compressGltfWithMeshopt(cloned, rawCombined);
 
-    const jsonBuf = Buffer.from(JSON.stringify(gltfObj), 'utf8');
+    const jsonBuf = Buffer.from(JSON.stringify(cloned), 'utf8');
     const padJson = (4 - (jsonBuf.length % 4)) % 4;
     const finalJsonBuf = Buffer.concat([jsonBuf, Buffer.alloc(padJson, 0x20)]);
 
-    const padBin = (4 - (combined.length % 4)) % 4;
-    const finalBinBuf = Buffer.concat([combined, Buffer.alloc(padBin, 0x00)]);
+    const padBin = (4 - (compressedBin.length % 4)) % 4;
+    const finalBinBuf = Buffer.concat([compressedBin, Buffer.alloc(padBin, 0x00)]);
 
     const totalLen = 12 + 8 + finalJsonBuf.length + 8 + finalBinBuf.length;
     const header = Buffer.alloc(12);
@@ -1304,47 +1436,29 @@ export function generateRoadsterGlbs() {
     binHeader.writeUInt32LE(finalBinBuf.length, 0);
     binHeader.writeUInt32LE(0x004E4942, 4); // 'BIN\0'
 
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
     const glb = Buffer.concat([header, jsonHeader, finalJsonBuf, binHeader, finalBinBuf]);
     fs.writeFileSync(outPath, glb);
+    console.log(`   -> ${path.relative(process.cwd(), outPath)} (${(glb.length / 1048576).toFixed(2)} MB, Meshopt compressed)`);
   }
 
-  // 1. Coupe standard
-  const coupeChassis = JSON.parse(JSON.stringify(chassis));
-  writeGlb(path.resolve('public/models/roadster_coupe.glb'), coupeChassis, baseBuffers);
-  writeGlb(path.resolve('public/models/roadster_coupe_fire.glb'), coupeChassis, baseBuffers);
+  // Emit single unified Coupe GLB — roadsterModel.ts toggles Targa roof & thruster nodes dynamically
+  // at runtime, eliminating 3 duplicate 15 MB copies (roadster_coupe_fire, roadster_targa*).
+  const coupeOut = path.resolve('public/models/roadster_coupe.glb');
+  await writeCompressedGlb(coupeOut, chassis, baseBuffers);
 
-  // 2. Targa Convertible (Removes removable roof panel, side windows, and rear canopy)
-  const roofNodeNames = [
-    'back windows_7',
-    'back window_8',
-    'front windows_6',
-    'targa_roof_panel',
-  ];
-  const roofNodeIndices = roofNodeNames
-    .map(name => chassis.nodes.findIndex((n: { name: string }) => n.name === name))
-    .filter(idx => idx !== -1);
-
-  const targaChassis = JSON.parse(JSON.stringify(chassis));
-  const targaRoot = targaChassis.nodes[sceneRootNodeIdx];
-  targaRoot.children = targaRoot.children.filter((id: number) => !roofNodeIndices.includes(id));
-  writeGlb(path.resolve('public/models/roadster_targa.glb'), targaChassis, baseBuffers);
-  writeGlb(path.resolve('public/models/roadster_targa_fire.glb'), targaChassis, baseBuffers);
-
-  // Also sync to dist/models if present
   if (fs.existsSync(path.resolve('dist/models'))) {
-    writeGlb(path.resolve('dist/models/roadster_coupe.glb'), coupeChassis, baseBuffers);
-    writeGlb(path.resolve('dist/models/roadster_coupe_fire.glb'), coupeChassis, baseBuffers);
-    writeGlb(path.resolve('dist/models/roadster_targa.glb'), targaChassis, baseBuffers);
-    writeGlb(path.resolve('dist/models/roadster_targa_fire.glb'), targaChassis, baseBuffers);
+    fs.rmSync(path.resolve('dist/models'), { recursive: true, force: true });
+    fs.mkdirSync(path.resolve('dist/models'), { recursive: true });
+    fs.copyFileSync(coupeOut, path.resolve('dist/models/roadster_coupe.glb'));
   }
 
-  console.log('✅ Successfully compiled all 4 Tesla Roadster GLBs:');
-  console.log('   - public/models/roadster_coupe.glb');
-  console.log('   - public/models/roadster_coupe_fire.glb');
-  console.log('   - public/models/roadster_targa.glb');
-  console.log('   - public/models/roadster_targa_fire.glb');
+  console.log('✅ Successfully compiled compressed Tesla Roadster GLB.');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  generateRoadsterGlbs();
+  generateRoadsterGlbs().catch((err) => {
+    console.error('❌ Failed to build Roadster GLB:', err);
+    process.exit(1);
+  });
 }

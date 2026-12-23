@@ -63,6 +63,7 @@ import {
   getDebrisOrbitPositions
 } from '@/rendering/domainLayers';
 import { getPrimitiveLayer } from '@/rendering/primitiveLayers';
+import { getHardwareProfile } from '@/lib/hardwareProfile';
 import { fetchAndStoreSatnogsData, getSatnogsForNorad, addSatnogsEntities } from '@/rendering/satnogs';
 import { fetchAndStoreUcsData, getUcsForNorad, addUcsEntities } from '@/rendering/ucsSatelliteDb';
 import { HumanOverrideBanner } from '@/components/explainability/index';
@@ -2809,13 +2810,15 @@ export default function App() {
     setLoadingProgress(10);
     setLoadingStatus('Loading Cesium engine...');
 
+    const hwProfile = getHardwareProfile();
     const v = new Cesium.Viewer(cesiumElRef.current, {
       baseLayer: false,
       terrainProvider: new Cesium.EllipsoidTerrainProvider(),
       scene3DOnly: true,
+      useBrowserRecommendedResolution: hwProfile.useBrowserRecommendedResolution,
       contextOptions: {
         webgl: {
-          preserveDrawingBuffer: true,
+          preserveDrawingBuffer: false,
           alpha: false,
         },
       },
@@ -2835,6 +2838,9 @@ export default function App() {
       selectionIndicator: false,
       creditContainer: document.createElement('div'),
     });
+    v.resolutionScale = hwProfile.resolutionScale;
+    v.scene.globe.tileCacheSize = hwProfile.globeTileCacheSize;
+    v.scene.globe.maximumScreenSpaceError = hwProfile.globeMaximumScreenSpaceError;
     // Disable Cesium's built-in entity tracking on click/double-click so it doesn't clamp camera to billboard bounding spheres (~256m)
     v.cesiumWidget.screenSpaceEventHandler.removeInputAction(Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
     v.cesiumWidget.screenSpaceEventHandler.removeInputAction(Cesium.ScreenSpaceEventType.LEFT_CLICK);
@@ -11391,15 +11397,14 @@ case 'openPanel':
   const takeSnapshot = useCallback(() => {
     const v = viewerRef.current;
     if (!v) return;
+    // Render and read back synchronously in the same frame so preserveDrawingBuffer: false
+    // never yields a cleared/blank PNG after compositing.
     v.render();
-    const canvas = v.scene.canvas;
-    requestAnimationFrame(() => {
-      const link = document.createElement('a');
-      link.download = `terranoetis_${new Date().toISOString().slice(0,10)}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      showNotification('Snapshot saved!', 'success');
-    });
+    const link = document.createElement('a');
+    link.download = `terranoetis_${new Date().toISOString().slice(0,10)}.png`;
+    link.href = v.scene.canvas.toDataURL('image/png');
+    link.click();
+    showNotification('Snapshot saved!', 'success');
   }, []);
 
   const generateShareUrl = useCallback(() => {

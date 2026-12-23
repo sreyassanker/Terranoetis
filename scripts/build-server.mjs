@@ -55,16 +55,17 @@ async function compile() {
     console.log('📋 Copied schema.sql -> dist-server/schema.sql');
   }
 
-  // Copy combined_airspaces.geojson static data asset
+  // Copy combined_airspaces.geojson static data asset once (server resolves data/combined_airspaces.geojson)
   const airspaceSrc = path.join(ROOT, 'public/data/combined_airspaces.geojson');
-  const airspaceDestDir = path.join(OUT_DIR, 'public/data');
   const airspaceAltDir = path.join(OUT_DIR, 'data');
-  fs.mkdirSync(airspaceDestDir, { recursive: true });
+  const legacyPublicDir = path.join(OUT_DIR, 'public');
+  if (fs.existsSync(legacyPublicDir)) {
+    fs.rmSync(legacyPublicDir, { recursive: true, force: true });
+  }
   fs.mkdirSync(airspaceAltDir, { recursive: true });
   if (fs.existsSync(airspaceSrc)) {
-    fs.copyFileSync(airspaceSrc, path.join(airspaceDestDir, 'combined_airspaces.geojson'));
     fs.copyFileSync(airspaceSrc, path.join(airspaceAltDir, 'combined_airspaces.geojson'));
-    console.log('📋 Copied combined_airspaces.geojson -> dist-server/public/data and dist-server/data');
+    console.log('📋 Copied combined_airspaces.geojson -> dist-server/data');
   }
 
   // Generate package.json

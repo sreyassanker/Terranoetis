@@ -112,6 +112,25 @@ export class DynamicToolRegistry {
 
   register(tool: Omit<DynamicTool, 'id' | 'version' | 'status' | 'healthStatus' | 'createdAt' | 'updatedAt'>): number {
     const existing = this.tools.get(tool.name);
+    const nextSource = tool.source ?? 'core';
+    const nextExampleQueriesJson = JSON.stringify(tool.exampleQueries);
+    const nextSchemaJson = JSON.stringify(tool.schema);
+    const nextCode = tool.code ?? null;
+
+    // Periodic plugin scans re-register identical tools; skip bumping version
+    // or writing duplicate rows to tool_versions when nothing changed.
+    if (
+      existing &&
+      existing.description === tool.description &&
+      existing.category === tool.category &&
+      JSON.stringify(existing.exampleQueries) === nextExampleQueriesJson &&
+      JSON.stringify(existing.schema) === nextSchemaJson &&
+      (existing.code ?? null) === nextCode &&
+      existing.source === nextSource
+    ) {
+      return existing.version;
+    }
+
     const version = existing ? existing.version + 1 : 1;
 
     const fullTool: DynamicTool = {
@@ -119,7 +138,7 @@ export class DynamicToolRegistry {
       version,
       status: 'active',
       healthStatus: 'unknown',
-      source: tool.source ?? 'core',
+      source: nextSource,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -139,8 +158,8 @@ export class DynamicToolRegistry {
           updated_at = datetime('now')
       `).run(
         tool.name, tool.description, tool.category,
-        JSON.stringify(tool.exampleQueries), JSON.stringify(tool.schema),
-        tool.code ?? null, version, 'active', 'unknown', tool.source ?? 'core',
+        nextExampleQueriesJson, nextSchemaJson,
+        nextCode, version, 'active', 'unknown', nextSource,
       );
 
       // Archive previous version

@@ -109,6 +109,7 @@ final_browser_test.cjs
 scripts/legacy-tests/
 scripts/*.mjs
 !scripts/aiChatE2E.mjs
+!scripts/build-client.mjs
 !scripts/build-desktop.mjs
 !scripts/build-server.mjs
 !scripts/post-bundle.mjs

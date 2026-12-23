@@ -26,10 +26,12 @@ export class SimpleQueue {
   private activeJobs = 0;
   private maxConcurrent: number;
   private shuttingDown = false;
+  private completedSincePrune = 0;
 
   constructor(maxConcurrent = 10) {
     this.maxConcurrent = maxConcurrent;
     this.ensureTable();
+    this.pruneHistory();
   }
 
   private ensureTable(): void {
@@ -149,6 +151,11 @@ export class SimpleQueue {
         const db = getDb();
         db.prepare("UPDATE job_queue SET status = 'completed', processed_at = datetime('now') WHERE id = ?")
           .run(job.id);
+        this.completedSincePrune++;
+        if (this.completedSincePrune >= 50) {
+          this.completedSincePrune = 0;
+          this.pruneHistory();
+        }
       } catch (e) { logger.warn({ err: e }, 'Queue job complete update failed'); }
     } catch (e) {
       const errMsg = (e as Error).message;
@@ -166,6 +173,36 @@ export class SimpleQueue {
           setImmediate(() => this.processNext());
         }
       } catch (e) { logger.warn({ err: e }, 'Queue job retry/fail update failed'); }
+    }
+  }
+
+  pruneHistory(maxAgeHours = 24, maxRows = 500): number {
+    try {
+      const db = getDb();
+      let deleted = 0;
+      db.prepare(`
+        UPDATE job_queue
+        SET status = 'failed', processed_at = datetime('now'), error = COALESCE(error, 'Stale running job recovered')
+        WHERE status = 'running' AND scheduled_at < datetime('now', '-1 hour')
+      `).run();
+      deleted += db.prepare(`
+        DELETE FROM job_queue
+        WHERE status IN ('completed', 'failed')
+          AND COALESCE(processed_at, created_at) < datetime('now', ?)
+      `).run(`-${maxAgeHours} hours`).changes;
+      deleted += db.prepare(`
+        DELETE FROM job_queue
+        WHERE id IN (
+          SELECT id FROM job_queue
+          WHERE status IN ('completed', 'failed')
+          ORDER BY id DESC
+          LIMIT -1 OFFSET ?
+        )
+      `).run(maxRows).changes;
+      return deleted;
+    } catch (e) {
+      logger.warn({ err: e }, 'Queue history prune failed');
+      return 0;
     }
   }
 

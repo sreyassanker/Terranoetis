@@ -143,11 +143,17 @@ export class SensoryBuffer {
       const db = getDb();
       const cutoff = Date.now() - this.options.windowHours * 3600000;
 
+      // First expire rows outside windowHours (previously left forever, causing unbounded growth).
+      const expired = db.prepare('DELETE FROM sensory_buffer WHERE timestamp < ?').run(cutoff).changes;
+
       const total = db.prepare(
         'SELECT COUNT(*) as cnt FROM sensory_buffer WHERE timestamp >= ?'
       ).get(cutoff) as { cnt: number };
 
-      if (total.cnt <= this.options.maxEvents) return;
+      if (total.cnt <= this.options.maxEvents) {
+        if (expired > 0) logger.info({ expired }, 'SensoryBuffer expired old rows');
+        return;
+      }
 
       const keepCount = Math.ceil(total.cnt * this.options.topFraction);
       const deleteCount = total.cnt - keepCount;
@@ -159,7 +165,7 @@ export class SensoryBuffer {
         )
       `).run(cutoff, deleteCount);
 
-      logger.info({ deleted: deleteCount, kept: keepCount }, 'SensoryBuffer pruned');
+      logger.info({ expired, deleted: deleteCount, kept: keepCount }, 'SensoryBuffer pruned');
     } catch (e) {
       logger.error({ err: (e as Error).message }, 'SensoryBuffer prune failed');
     }

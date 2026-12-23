@@ -33,7 +33,7 @@ if (process.env.PARENT_PID) {
   }
 }
 
-import { getDb, closeDb } from './db/index';
+import { getDb, closeDb, runDatabaseMaintenance } from './db/index';
 import { isAutonomousAiAllowed } from './aiGate';
 import {
   savePattern, approvePattern, findMatchingPattern, listPatterns,
@@ -1369,6 +1369,12 @@ jobQueue.process('ml:kg_stats', async () => {
   logger.info({ ...stats }, 'knowledge graph stats');
 });
 jobQueue.recurring('ml:kg_stats', 600000);
+
+// Periodic SQLite maintenance (prune transient tables + truncate WAL)
+const dbMaintenanceTimer = setInterval(() => {
+  runDatabaseMaintenance();
+}, 6 * 3600 * 1000);
+dbMaintenanceTimer.unref();
 
 // Singleton browser for Puppeteer-based scrapers
 let puppeteerBrowser: Awaited<ReturnType<typeof puppeteer.launch>> | null = null;

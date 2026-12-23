@@ -86,6 +86,45 @@ export interface HuggingFaceModelSummary {
   updatedAt: string;
 }
 
+/**
+ * Builds memory-safe llama-server CLI arguments based on host RAM tier.
+ * On <= 8.5 GB unified-memory laptops (e.g. Apple M1 8 GB), shrinks the KV cache
+ * (-c 2048 + q8_0 quantization) so llama-server can coexist with Cesium WebGL.
+ */
+export function buildLlamaServerArgs(
+  modelPath: string,
+  port: number,
+  specs: Pick<DeviceSpecs, 'ramTotalGb' | 'deviceTier'>,
+  mmprojPath?: string | null,
+): string[] {
+  const envCtx = Number.parseInt(process.env.LLAMA_CONTEXT_SIZE || '', 10);
+  const defaultCtx =
+    specs.ramTotalGb <= 8.5
+      ? 2048
+      : specs.ramTotalGb <= 16.5
+        ? 4096
+        : 8192;
+  const ctxSize = Number.isFinite(envCtx) && envCtx >= 512 ? envCtx : defaultCtx;
+
+  const args = [
+    '--model', modelPath,
+    '--port', String(port),
+    '-c', String(ctxSize),
+    '-ngl', '99',
+  ];
+
+  // Quantize KV cache on compact (<= 8.5 GB) hosts to ~halve Metal/RAM usage.
+  if (specs.ramTotalGb <= 8.5) {
+    args.push('-ctk', 'q8_0', '-ctv', 'q8_0');
+  }
+
+  if (mmprojPath) {
+    args.push('--mmproj', mmprojPath, '--mmproj-offload');
+  }
+
+  return args;
+}
+
 class LocalAiManager {
   private activeProcess: ChildProcess | null = null;
   private activeModelPath: string | null = null;
@@ -363,8 +402,9 @@ class LocalAiManager {
   public getDeviceSpecs(): DeviceSpecs {
     const totalBytes = os.totalmem();
     const freeBytes = os.freemem();
-    const ramTotalGb = Number((totalBytes / 1e9).toFixed(1));
-    const ramFreeGb = Number((freeBytes / 1e9).toFixed(1));
+    // Use binary GiB (1024^3) so an 8 GiB Mac reports 8.0, not 8.6 (which bypassed <= 8.5 compact tier).
+    const ramTotalGb = Number((totalBytes / (1024 ** 3)).toFixed(1));
+    const ramFreeGb = Number((freeBytes / (1024 ** 3)).toFixed(1));
     const cpuModel = os.cpus()[0]?.model || 'Processor';
     const cores = os.cpus().length;
     const platform = os.platform();
@@ -714,15 +754,6 @@ class LocalAiManager {
       const logPath = path.join(os.tmpdir(), 'terranoetis-llama.log');
       const out = fs.openSync(logPath, 'a');
 
-      // Set arguments for llama-server
-      // -ngl 99 offloads all layers to Metal GPU on Apple Silicon
-      const args = [
-        '--model', target.path,
-        '--port', String(port),
-        '-c', '4096',
-        '-ngl', '99',
-      ];
-
       // Auto-detect multimodal projector (mmproj) for vision models
       const targetDir = path.dirname(target.path);
       const directMmproj = path.join(targetDir, `mmproj-${target.filename}`);
@@ -737,8 +768,17 @@ class LocalAiManager {
         } catch { /* ignore */ }
       }
 
+      const specs = this.getDeviceSpecs();
+      if (specs.ramTotalGb <= 8.5 && specs.ramFreeGb < 1.2) {
+        logger.warn(
+          { ramTotalGb: specs.ramTotalGb, ramFreeGb: specs.ramFreeGb, model: target.filename },
+          '[LocalAiManager] Low free memory on compact host; using -c 2048 + q8_0 KV cache',
+        );
+      }
+
+      // -ngl 99 offloads all layers to Metal GPU on Apple Silicon; KV cache scales by host RAM
+      const args = buildLlamaServerArgs(target.path, port, specs, mmprojFound);
       if (mmprojFound) {
-        args.push('--mmproj', mmprojFound, '--mmproj-offload');
         logger.info({ mmproj: mmprojFound }, '[LocalAiManager] Attached vision projector to llama-server');
       }
 

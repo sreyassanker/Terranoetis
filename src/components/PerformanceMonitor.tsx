@@ -11,75 +11,95 @@ interface PerformanceMonitorProps {
 interface Stats {
   fps: number;
   frameTime: number;
+  idle: boolean;
   entityCount: number;
   primitiveCount: number;
-  memoryMB: number;
+  resScale: string;
+  tilesReady: boolean;
   jsHeapUsed: string;
 }
 
+const IDLE_THRESHOLD_MS = 1200;
+
 /**
- * Performance Monitor — real-time FPS, entity count, memory, and render timing.
+ * Performance Monitor — tracks real Cesium render frames via postRender
+ * (respecting requestRenderMode: true with zero idle rAF spin), entity and
+ * primitive counts, resolution scale, tile readiness, and JS heap when exposed.
  * Toggle with Ctrl+Shift+P or the button in the toolbar.
  */
 export default function PerformanceMonitor({ viewer, visible, onToggle, sidebarCollapsed = false }: PerformanceMonitorProps) {
-  const [stats, setStats] = useState<Stats>({ fps: 0, frameTime: 0, entityCount: 0, primitiveCount: 0, memoryMB: 0, jsHeapUsed: '—' });
+  const [stats, setStats] = useState<Stats>({
+    fps: 0,
+    frameTime: 0,
+    idle: true,
+    entityCount: 0,
+    primitiveCount: 0,
+    resScale: '—',
+    tilesReady: false,
+    jsHeapUsed: '—',
+  });
   const frameTimesRef = useRef<number[]>([]);
-  const lastFrameRef = useRef(0);
-  const rafRef = useRef<number>(0);
+  const lastRenderAtRef = useRef(0);
   const updateRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const tickRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!visible) {
-      cancelAnimationFrame(rafRef.current);
       if (updateRef.current) clearInterval(updateRef.current);
       return;
     }
 
-    // Define tick inside useEffect to avoid ref assignment during render
-    tickRef.current = () => {
+    frameTimesRef.current = [];
+    lastRenderAtRef.current = 0;
+
+    const onPostRender = () => {
       const now = performance.now();
-      const dt = now - lastFrameRef.current;
-      lastFrameRef.current = now;
-      frameTimesRef.current.push(dt);
-      // Keep last 60 frame times for averaging
-      if (frameTimesRef.current.length > 60) frameTimesRef.current.shift();
-      rafRef.current = requestAnimationFrame(() => tickRef.current());
+      if (lastRenderAtRef.current > 0) {
+        const dt = now - lastRenderAtRef.current;
+        // Ignore large gaps caused by requestRenderMode idle pauses so FPS
+        // reflects active frame pacing rather than wall-clock sleep time.
+        if (dt > 0 && dt < 500) {
+          frameTimesRef.current.push(dt);
+          if (frameTimesRef.current.length > 30) frameTimesRef.current.shift();
+        }
+      }
+      lastRenderAtRef.current = now;
     };
 
-    lastFrameRef.current = performance.now();
-    frameTimesRef.current = [];
-    rafRef.current = requestAnimationFrame(() => tickRef.current());
+    const removeListener =
+      viewer && !viewer.isDestroyed()
+        ? viewer.scene.postRender.addEventListener(onPostRender)
+        : null;
 
     updateRef.current = setInterval(() => {
+      const now = performance.now();
+      const idle = lastRenderAtRef.current === 0 || now - lastRenderAtRef.current > IDLE_THRESHOLD_MS;
       const frames = frameTimesRef.current;
-      const avgDt = frames.length > 0 ? frames.reduce((a, b) => a + b, 0) / frames.length : 16;
-      const fps = Math.round(1000 / avgDt);
-      const frameTime = Math.round(avgDt * 10) / 10;
+      const avgDt = frames.length > 0 ? frames.reduce((a, b) => a + b, 0) / frames.length : 0;
+      const fps = !idle && avgDt > 0 ? Math.round(1000 / avgDt) : 0;
+      const frameTime = avgDt > 0 ? Math.round(avgDt * 10) / 10 : 0;
 
       let entityCount = 0;
       let primitiveCount = 0;
+      let resScale = '—';
+      let tilesReady = false;
       if (viewer && !viewer.isDestroyed()) {
         entityCount = viewer.entities.values.length;
         primitiveCount = viewer.scene.primitives.length;
+        resScale = `${viewer.resolutionScale.toFixed(2)}×`;
+        tilesReady = Boolean(viewer.scene.globe?.tilesLoaded);
       }
 
-      let memoryMB = 0;
-      let jsHeapUsed = '—';
-      // @ts-expect-error performance.memory is Chrome-only
-      if (performance.memory) {
-        // @ts-expect-error performance.memory is Chrome-only
-        memoryMB = Math.round(performance.memory.usedJSHeapSize / 1048576);
-        // @ts-expect-error performance.memory is Chrome-only
-        jsHeapUsed = `${Math.round(performance.memory.usedJSHeapSize / 1048576)}MB`;
+      let jsHeapUsed = 'N/A (WebKit)';
+      const perf = performance as Performance & { memory?: { usedJSHeapSize: number } };
+      if (perf.memory?.usedJSHeapSize) {
+        jsHeapUsed = `${Math.round(perf.memory.usedJSHeapSize / 1048576)}MB`;
       }
 
-      setStats({ fps, frameTime, entityCount, primitiveCount, memoryMB, jsHeapUsed });
-    }, 500);
+      setStats({ fps, frameTime, idle, entityCount, primitiveCount, resScale, tilesReady, jsHeapUsed });
+    }, 1000);
 
     return () => {
-      cancelAnimationFrame(rafRef.current);
+      if (typeof removeListener === 'function') removeListener();
       if (updateRef.current) clearInterval(updateRef.current);
     };
   }, [visible, viewer]);
@@ -98,8 +118,8 @@ export default function PerformanceMonitor({ viewer, visible, onToggle, sidebarC
 
   if (!visible) return null;
 
-  const fpsColor = stats.fps >= 55 ? '#22c55e' : stats.fps >= 30 ? '#f59e0b' : '#ef4444';
-  const entityColor = stats.entityCount > 200 ? '#f59e0b' : stats.entityCount > 500 ? '#ef4444' : '#22c55e';
+  const fpsColor = stats.idle ? '#38bdf8' : stats.fps >= 28 ? '#22c55e' : stats.fps >= 18 ? '#f59e0b' : '#ef4444';
+  const entityColor = stats.entityCount > 500 ? '#ef4444' : stats.entityCount > 200 ? '#f59e0b' : '#22c55e';
 
   return (
     <div style={{
@@ -116,7 +136,7 @@ export default function PerformanceMonitor({ viewer, visible, onToggle, sidebarC
       fontFamily: 'monospace',
       color: '#e2e8f0',
       lineHeight: 1.6,
-      minWidth: 180,
+      minWidth: 196,
       pointerEvents: 'auto',
       border: '1px solid rgba(56, 189, 248, 0.25)',
       boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
@@ -130,10 +150,16 @@ export default function PerformanceMonitor({ viewer, visible, onToggle, sidebarC
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '1px 10px' }}>
         <span style={{ color: 'rgba(255,255,255,0.5)' }}>FPS</span>
-        <span style={{ color: fpsColor, fontWeight: 600 }}>{stats.fps}</span>
+        <span style={{ color: fpsColor, fontWeight: 600 }}>{stats.idle ? 'Idle' : stats.fps}</span>
 
         <span style={{ color: 'rgba(255,255,255,0.5)' }}>Frame</span>
-        <span>{stats.frameTime}ms</span>
+        <span>{stats.frameTime > 0 ? `${stats.frameTime}ms` : '—'}</span>
+
+        <span style={{ color: 'rgba(255,255,255,0.5)' }}>Res Scale</span>
+        <span>{stats.resScale}</span>
+
+        <span style={{ color: 'rgba(255,255,255,0.5)' }}>Tiles</span>
+        <span>{stats.tilesReady ? 'Ready' : 'Loading'}</span>
 
         <span style={{ color: 'rgba(255,255,255,0.5)' }}>Entities</span>
         <span style={{ color: entityColor, fontWeight: 600 }}>{stats.entityCount}</span>

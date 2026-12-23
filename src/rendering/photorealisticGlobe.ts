@@ -15,6 +15,7 @@
  */
 
 import * as Cesium from 'cesium';
+import { getHardwareProfile } from '@/lib/hardwareProfile';
 
 export const GOOGLE_PHOTOREALISTIC_ASSET_ID = 2275207;
 
@@ -45,13 +46,17 @@ export class PhotorealisticGlobe {
     if (!Cesium.Ion.defaultAccessToken?.trim()) return false;
     this.active = true;
     try {
+      const hw = getHardwareProfile();
       this.tileset = await Cesium.Cesium3DTileset.fromIonAssetId(
         GOOGLE_PHOTOREALISTIC_ASSET_ID,
         {
-          // Keep data-overlay rendering (our entities/primitives) crisp on top.
-          maximumScreenSpaceError: 16,
+          // Keep data-overlay rendering (our entities/primitives) crisp on top
+          // while capping GPU/unified-RAM tile cache on constrained machines.
+          maximumScreenSpaceError: hw.tilesetMaximumScreenSpaceError,
           dynamicScreenSpaceError: true,
           dynamicScreenSpaceErrorDensity: 0.8,
+          cacheBytes: hw.tilesetCacheBytes,
+          maximumCacheOverflowBytes: hw.tilesetMaxOverflowBytes,
         },
       );
       this.tileset.style = new Cesium.Cesium3DTileStyle({

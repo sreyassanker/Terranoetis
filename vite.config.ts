@@ -135,7 +135,8 @@ export default defineConfig({
   },
   build: {
     chunkSizeWarningLimit: 2000,
-    sourcemap: 'hidden', // upload to error tracking, do not expose in browser
+    // Gate hidden sourcemaps to CI / explicit upload builds to save ~45+ MB locally
+    sourcemap: process.env.UPLOAD_SOURCEMAPS === '1' || process.env.CI === 'true' ? 'hidden' : false,
     rollupOptions: {
       external: [/satellite\.js\/wasm-build/],
       output: {
