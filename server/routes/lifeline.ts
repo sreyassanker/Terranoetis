@@ -7,9 +7,11 @@ import {
   fetchNearbyShelters,
   computeEscapeRoute,
   computeIsolatedCommunities,
+  type GeoBounds,
   type HazardPolygon,
   type NetworkNode,
   type NetworkEdge,
+  type ShelterCandidate,
 } from '../lifeline/evacuationEngine';
 import {
   parseGdacsAlertsXml,
@@ -39,6 +41,23 @@ function parseLatLon(rawLat: unknown, rawLon: unknown): { lat: number; lon: numb
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
   return { lat, lon };
+}
+
+/** Parses `bbox=latMin,lonMin,latMax,lonMax` and flags oversized boxes (> 0.5 deg). */
+function parseBboxParam(raw: unknown): { bounds?: GeoBounds; note?: string } {
+  if (typeof raw !== 'string' || !raw.trim()) return {};
+  const parts = raw.split(',').map((p) => Number(p.trim()));
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+    return { note: 'Ignored malformed bbox parameter; expected latMin,lonMin,latMax,lonMax.' };
+  }
+  const [latMin, lonMin, latMax, lonMax] = parts;
+  if (latMin < -90 || latMax > 90 || lonMin < -180 || lonMax > 180 || latMin >= latMax || lonMin >= lonMax) {
+    return { note: 'Ignored out-of-range bbox parameter.' };
+  }
+  if (latMax - latMin > 0.5 || lonMax - lonMin > 0.5) {
+    return { note: 'Study area spans more than ~55 km; querying within radius of chosen origin instead.' };
+  }
+  return { bounds: { latMin, lonMin, latMax, lonMax } };
 }
 
 async function fetchUnifiedAlerts(deps: LifelineRouteDeps): Promise<UnifiedAlert[]> {
@@ -115,8 +134,12 @@ export function registerLifelineRoutes(app: express.Express, deps: LifelineRoute
     const pos = parseLatLon(req.query.lat, req.query.lon);
     if (!pos) return res.status(400).json({ error: 'Valid numeric lat and lon query params required' });
     const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 8, 1), 25);
+    const { bounds, note: bboxNote } = parseBboxParam(req.query.bbox);
+    const bboxKey = bounds
+      ? `${bounds.latMin.toFixed(3)}_${bounds.lonMin.toFixed(3)}_${bounds.latMax.toFixed(3)}_${bounds.lonMax.toFixed(3)}`
+      : `r${radiusKm}`;
 
-    const cacheKey = `lifeline_shelters_${pos.lat.toFixed(2)}_${pos.lon.toFixed(2)}_${radiusKm}`;
+    const cacheKey = `lifeline_shelters_${pos.lat.toFixed(3)}_${pos.lon.toFixed(3)}_${bboxKey}`;
     const hit = cache.get(cacheKey);
     if (hit) {
       res.json(hit);
@@ -124,8 +147,8 @@ export function registerLifelineRoutes(app: express.Express, deps: LifelineRoute
     }
 
     try {
-      const data = await fetchNearbyShelters(pos.lat, pos.lon, radiusKm);
-      const payload = { ...data, origin: pos, radiusKm, fetchedAt: new Date().toISOString() };
+      const data = await fetchNearbyShelters(pos.lat, pos.lon, radiusKm, [], bounds);
+      const payload = { ...data, bbox: bounds ?? null, bboxNote: bboxNote ?? null, origin: pos, radiusKm, fetchedAt: new Date().toISOString() };
       if (data.shelters.length > 0) cache.set(cacheKey, payload, 1800);
       res.json(payload);
     } catch (err) {
@@ -146,8 +169,12 @@ export function registerLifelineRoutes(app: express.Express, deps: LifelineRoute
     const pos = parseLatLon(req.query.lat, req.query.lon);
     if (!pos) return res.status(400).json({ error: 'Valid numeric lat and lon query params required' });
     const radiusKm = Math.min(Math.max(Number(req.query.radiusKm) || 8, 1), 25);
+    const { bounds, note: bboxNote } = parseBboxParam(req.query.bbox);
+    const bboxKey = bounds
+      ? `${bounds.latMin.toFixed(3)}_${bounds.lonMin.toFixed(3)}_${bounds.latMax.toFixed(3)}_${bounds.lonMax.toFixed(3)}`
+      : `r${radiusKm}`;
 
-    const cacheKey = `lifeline_assess_${pos.lat.toFixed(2)}_${pos.lon.toFixed(2)}_${radiusKm}`;
+    const cacheKey = `lifeline_assess_${pos.lat.toFixed(3)}_${pos.lon.toFixed(3)}_${bboxKey}`;
     const hit = cache.get(cacheKey);
     if (hit) {
       res.json(hit);
@@ -166,7 +193,7 @@ export function registerLifelineRoutes(app: express.Express, deps: LifelineRoute
         fetch(meteoUrl, { signal: AbortSignal.timeout(12000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Open-Meteo HTTP ${r.status}`)))),
         fetch(floodUrl, { signal: AbortSignal.timeout(12000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Flood API HTTP ${r.status}`)))),
         fetchUnifiedAlerts(deps),
-        fetchNearbyShelters(pos.lat, pos.lon, radiusKm),
+        fetchNearbyShelters(pos.lat, pos.lon, radiusKm, [], bounds),
       ]);
 
       let landslide = null;
@@ -219,7 +246,27 @@ export function registerLifelineRoutes(app: express.Express, deps: LifelineRoute
       const shelterResult =
         sheltersSettled.status === 'fulfilled'
           ? sheltersSettled.value
-          : { shelters: [], note: 'Shelter lookup unavailable' };
+          : { shelters: [], scope: (bounds ? 'bbox' : 'radius') as 'bbox' | 'radius', note: 'Shelter lookup unavailable' };
+
+      // When a strict study-area rectangle contains 0 shelters, fetch up to 6 nearest
+      // safe shelters outside the box so the user gets an honest fallback option.
+      let outsideFallbackShelters: ShelterCandidate[] = [];
+      if (bounds && shelterResult.scope === 'bbox' && shelterResult.shelters.length === 0) {
+        try {
+          const fallback = await fetchNearbyShelters(pos.lat, pos.lon, Math.max(radiusKm, 8));
+          outsideFallbackShelters = fallback.shelters
+            .filter(
+              (s) =>
+                s.lat < bounds.latMin ||
+                s.lat > bounds.latMax ||
+                s.lon < bounds.lonMin ||
+                s.lon > bounds.lonMax,
+            )
+            .slice(0, 6);
+        } catch {
+          outsideFallbackShelters = [];
+        }
+      }
 
       const overallLevel =
         landslide?.alertLevel === 'red' || heat?.riskLevel === 'critical' || nearbyAlerts.some((a) => a.severity === 'red')
@@ -238,6 +285,10 @@ export function registerLifelineRoutes(app: express.Express, deps: LifelineRoute
         flood,
         alerts: nearbyAlerts,
         shelters: shelterResult.shelters,
+        shelterScope: shelterResult.scope,
+        bbox: bounds ?? null,
+        bboxNote: bboxNote ?? null,
+        outsideFallbackShelters,
         shelterNote: shelterResult.note,
         routingProvider: keyManager.get('ORS_API_KEY') ? 'openrouteservice' : 'osrm',
         generatedAt: new Date().toISOString(),

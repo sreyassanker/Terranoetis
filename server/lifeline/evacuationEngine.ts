@@ -204,19 +204,49 @@ export function dedupeShelters(candidates: ShelterCandidate[], maxDistanceKm = 0
   });
 }
 
+export interface GeoBounds {
+  latMin: number;
+  latMax: number;
+  lonMin: number;
+  lonMax: number;
+}
+
 export async function fetchNearbyShelters(
   lat: number,
   lon: number,
   radiusKm = 8,
   hazardPolygons: HazardPolygon[] = [],
-): Promise<{ shelters: ShelterCandidate[]; mirror?: string; note?: string }> {
-  const clampedKm = Math.min(Math.max(radiusKm, 1), 25);
-  const dLat = clampedKm / 111.0;
-  const dLon = clampedKm / Math.max(15, 111.0 * Math.cos((lat * Math.PI) / 180));
-  const s = (lat - dLat).toFixed(4);
-  const n = (lat + dLat).toFixed(4);
-  const w = (lon - dLon).toFixed(4);
-  const e = (lon + dLon).toFixed(4);
+  bounds?: GeoBounds,
+): Promise<{ shelters: ShelterCandidate[]; scope: 'bbox' | 'radius'; mirror?: string; note?: string }> {
+  let s: string;
+  let w: string;
+  let n: string;
+  let e: string;
+  let scope: 'bbox' | 'radius' = 'radius';
+
+  if (
+    bounds &&
+    Number.isFinite(bounds.latMin) &&
+    Number.isFinite(bounds.latMax) &&
+    Number.isFinite(bounds.lonMin) &&
+    Number.isFinite(bounds.lonMax) &&
+    bounds.latMin < bounds.latMax &&
+    bounds.lonMin < bounds.lonMax
+  ) {
+    s = bounds.latMin.toFixed(5);
+    w = bounds.lonMin.toFixed(5);
+    n = bounds.latMax.toFixed(5);
+    e = bounds.lonMax.toFixed(5);
+    scope = 'bbox';
+  } else {
+    const clampedKm = Math.min(Math.max(radiusKm, 1), 25);
+    const dLat = clampedKm / 111.0;
+    const dLon = clampedKm / Math.max(15, 111.0 * Math.cos((lat * Math.PI) / 180));
+    s = (lat - dLat).toFixed(4);
+    n = (lat + dLat).toFixed(4);
+    w = (lon - dLon).toFixed(4);
+    e = (lon + dLon).toFixed(4);
+  }
 
   const query = `[out:json][timeout:12];(
     nwr["amenity"~"^(shelter|hospital|clinic|school|fire_station|community_centre)$"](${s},${w},${n},${e});
@@ -230,6 +260,14 @@ export async function fetchNearbyShelters(
   for (const el of ov.elements) {
     const coords = extractElementCoords(el);
     if (!coords) continue;
+    // Strictly enforce rectangle containment when querying by study-area bbox
+    if (
+      scope === 'bbox' &&
+      bounds &&
+      (coords.lat < bounds.latMin || coords.lat > bounds.latMax || coords.lon < bounds.lonMin || coords.lon > bounds.lonMax)
+    ) {
+      continue;
+    }
     const id = `${el.type}/${el.id}`;
     if (seen.has(id)) continue;
     seen.add(id);
@@ -252,6 +290,7 @@ export async function fetchNearbyShelters(
 
   return {
     shelters: dedupeShelters(filterSafeShelters({ lat, lon }, rawCandidates, hazardPolygons)).slice(0, 40),
+    scope,
     mirror: ov.mirror,
     note: ov.note,
   };

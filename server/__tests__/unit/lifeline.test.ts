@@ -7,6 +7,7 @@ import {
   dedupeShelters,
   computeIsolatedCommunities,
   pointInRing,
+  fetchNearbyShelters,
 } from '../../lifeline/evacuationEngine';
 import { queryOverpassWithFailover, extractElementCoords } from '../../lifeline/overpassClient';
 import { parseGdacsAlertsXml, parseCapFeedXml, filterAlertsByRadius } from '../../lifeline/capAlerts';
@@ -117,6 +118,36 @@ describe('evacuationEngine & isolation triage (Sci. Rep. 2022)', () => {
     expect(deduped).toHaveLength(2);
     expect(deduped[0].id).toBe('way/2'); // higher priority kind kept
     expect(deduped[1].id).toBe('node/3'); // > 150 m away kept
+  });
+
+  it('filters shelters strictly inside bounds and measures distances from chosen origin', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          elements: [
+            { type: 'node', id: 1, lat: 17.411, lon: 76.445, tags: { amenity: 'shelter', name: 'Inside SW' } },
+            { type: 'node', id: 2, lat: 17.420, lon: 76.455, tags: { amenity: 'hospital', name: 'Inside NE' } },
+            { type: 'node', id: 3, lat: 17.450, lon: 76.490, tags: { amenity: 'hospital', name: 'Outside Far' } },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )) as typeof fetch;
+
+    try {
+      const res = await fetchNearbyShelters(17.411, 76.445, 5, [], {
+        latMin: 17.405,
+        latMax: 17.425,
+        lonMin: 76.440,
+        lonMax: 76.460,
+      });
+      expect(res.scope).toBe('bbox');
+      expect(res.shelters.map((s) => s.name)).toEqual(['Inside SW', 'Inside NE']);
+      expect(res.shelters[0].distanceKm).toBe(0);
+      expect(res.shelters[1].distanceKm).toBeGreaterThan(1);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });
 

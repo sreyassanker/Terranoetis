@@ -15,6 +15,8 @@ import {
   Trash2,
   ChevronDown,
   ChevronUp,
+  MousePointerClick,
+  X,
 } from 'lucide-react';
 import Panel from '@/components/ui/Panel';
 import { apiGet, apiPost } from '@/lib/api';
@@ -78,6 +80,10 @@ interface LifelineAssessment {
   flood: { peakDischargeM3s: number | null; currentDischargeM3s: number | null; unit: string; source: string };
   alerts: UnifiedAlertItem[];
   shelters: ShelterItem[];
+  shelterScope?: 'bbox' | 'radius';
+  bbox?: StudyAreaBounds | null;
+  bboxNote?: string | null;
+  outsideFallbackShelters?: ShelterItem[];
   shelterNote?: string;
   routingProvider: 'openrouteservice' | 'osrm';
   generatedAt: string;
@@ -96,6 +102,13 @@ interface RouteResponse {
   warning?: string;
 }
 
+export interface StudyAreaBounds {
+  latMin: number;
+  latMax: number;
+  lonMin: number;
+  lonMax: number;
+}
+
 interface LifelineSessionCache {
   latInput: string;
   lonInput: string;
@@ -104,9 +117,12 @@ interface LifelineSessionCache {
   data: LifelineAssessment | null;
   activeRoute: { shelter: ShelterItem; route: RouteResponse } | null;
   lastSyncedBboxKey: string | null;
+  awaitingOrigin: boolean;
+  originPoint: { lat: number; lon: number } | null;
+  showOutsideFallback: boolean;
 }
 
-// Preserves the last assessment across panel close/reopen without keeping React mounted.
+// Preserves the last assessment & chosen origin across panel close/reopen.
 let sessionCache: LifelineSessionCache = {
   latInput: '11.6854',
   lonInput: '76.1320',
@@ -115,14 +131,10 @@ let sessionCache: LifelineSessionCache = {
   data: null,
   activeRoute: null,
   lastSyncedBboxKey: null,
+  awaitingOrigin: false,
+  originPoint: null,
+  showOutsideFallback: false,
 };
-
-export interface StudyAreaBounds {
-  latMin: number;
-  latMax: number;
-  lonMin: number;
-  lonMax: number;
-}
 
 export interface LifelinePanelProps {
   open: boolean;
@@ -132,36 +144,6 @@ export interface LifelinePanelProps {
   studyAreaBbox?: StudyAreaBounds | null;
   studyAreaName?: string | null;
   studyAreaPolygon?: Array<Array<[number, number]>> | null;
-}
-
-function haversineKmLocal(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
-}
-
-function studyAreaToCenterRadius(bbox: StudyAreaBounds): {
-  key: string;
-  lat: number;
-  lon: number;
-  radiusKm: number;
-  rawRadiusKm: number;
-  spanKm: number;
-} {
-  const lat = (bbox.latMin + bbox.latMax) / 2;
-  const lon = (bbox.lonMin + bbox.lonMax) / 2;
-  const halfDiagKm = haversineKmLocal(lat, lon, bbox.latMax, bbox.lonMax);
-  const rawRadiusKm = Math.max(1, Math.round(halfDiagKm));
-  const radiusKm = Math.min(25, rawRadiusKm);
-  const key = `${bbox.latMin.toFixed(4)}_${bbox.latMax.toFixed(4)}_${bbox.lonMin.toFixed(4)}_${bbox.lonMax.toFixed(4)}`;
-  return { key, lat, lon, radiusKm, rawRadiusKm, spanKm: Math.round(halfDiagKm * 2) };
 }
 
 const LEVEL_COLORS: Record<string, string> = {
@@ -211,6 +193,63 @@ const CARD_STYLE = {
   minWidth: 0,
 };
 
+function haversineKmLocal(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/** Ray-casting check on GeoJSON `[lon, lat]` rings. */
+function pointInLonLatRing(lon: number, lat: number, ring: Array<[number, number]>): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0];
+    const yi = ring[i][1];
+    const xj = ring[j][0];
+    const yj = ring[j][1];
+    const intersect = yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi || 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function isPointInStudyArea(
+  lat: number,
+  lon: number,
+  bbox: StudyAreaBounds,
+  polygon?: Array<Array<[number, number]>> | null,
+): boolean {
+  if (lat < bbox.latMin || lat > bbox.latMax || lon < bbox.lonMin || lon > bbox.lonMax) return false;
+  if (polygon && polygon.length > 0) {
+    return polygon.some((ring) => ring.length >= 3 && pointInLonLatRing(lon, lat, ring));
+  }
+  return true;
+}
+
+function studyAreaSummary(bbox: StudyAreaBounds): {
+  key: string;
+  centerLat: number;
+  centerLon: number;
+  radiusKm: number;
+  rawRadiusKm: number;
+  spanKm: number;
+} {
+  const centerLat = (bbox.latMin + bbox.latMax) / 2;
+  const centerLon = (bbox.lonMin + bbox.lonMax) / 2;
+  const halfDiagKm = haversineKmLocal(centerLat, centerLon, bbox.latMax, bbox.lonMax);
+  const rawRadiusKm = Math.max(1, Math.round(halfDiagKm));
+  const radiusKm = Math.min(25, rawRadiusKm);
+  const key = `${bbox.latMin.toFixed(4)}_${bbox.latMax.toFixed(4)}_${bbox.lonMin.toFixed(4)}_${bbox.lonMax.toFixed(4)}`;
+  return { key, centerLat, centerLon, radiusKm, rawRadiusKm, spanKm: Math.round(halfDiagKm * 2) };
+}
+
 function Badge({ label, level }: { label: string; level: string }) {
   const color = LEVEL_COLORS[level] || '#94a3b8';
   return (
@@ -234,10 +273,7 @@ function Badge({ label, level }: { label: string; level: string }) {
   );
 }
 
-/**
- * Computes a camera destination shifted horizontally so the target sits in the
- * center of the visible map gap (avoiding the right-side Lifeline panel).
- */
+/** Shifts camera target east by half the right-panel width so overlays sit centered in the visible gap. */
 function flyToWithPanelInset(
   viewer: Cesium.Viewer,
   lat: number,
@@ -246,8 +282,6 @@ function flyToWithPanelInset(
   duration = 1.1,
 ) {
   const canvasW = Math.max(viewer.canvas.clientWidth || 1280, 640);
-  // .cesium-container already excludes the left sidebar; the right Lifeline panel
-  // overlaps ~410px of the canvas, so shift target east by half that inset.
   const rightInsetPx = Math.min(410, canvasW * 0.48);
   const pixelShiftX = rightInsetPx * 0.5;
   const fovy = (viewer.camera.frustum as Cesium.PerspectiveFrustum)?.fovy ?? Cesium.Math.toRadians(60);
@@ -260,49 +294,49 @@ function flyToWithPanelInset(
   });
 }
 
+function buildOriginEntity(viewer: Cesium.Viewer, lat: number, lon: number): Cesium.Entity {
+  return viewer.entities.add({
+    position: Cesium.Cartesian3.fromDegrees(lon, lat),
+    name: 'Lifeline Origin',
+    point: {
+      pixelSize: 11,
+      color: Cesium.Color.fromCssColorString('#f8fafc'),
+      outlineColor: Cesium.Color.fromCssColorString('#ef4444'),
+      outlineWidth: 3,
+      heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    },
+    label: {
+      text: 'ORIGIN',
+      font: '700 10px Inter, sans-serif',
+      fillColor: Cesium.Color.fromCssColorString('#fecaca'),
+      showBackground: true,
+      backgroundColor: Cesium.Color.fromCssColorString('#0b1220').withAlpha(0.84),
+      backgroundPadding: new Cesium.Cartesian2(5, 3),
+      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+      pixelOffset: new Cesium.Cartesian2(0, -14),
+      heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    },
+    properties: { layer: 'lifeline_origin' },
+  });
+}
+
 function drawAssessmentEntities(
   viewer: Cesium.Viewer,
-  assessment: LifelineAssessment,
+  origin: { lat: number; lon: number },
+  shelters: ShelterItem[],
+  isFallback = false,
 ): Cesium.Entity[] {
-  const ents: Cesium.Entity[] = [];
+  const ents: Cesium.Entity[] = [buildOriginEntity(viewer, origin.lat, origin.lon)];
 
-  // Origin target pin so the assessed location is unmistakable on the globe
-  ents.push(
-    viewer.entities.add({
-      position: Cesium.Cartesian3.fromDegrees(assessment.location.lon, assessment.location.lat),
-      name: 'Lifeline Origin',
-      point: {
-        pixelSize: 11,
-        color: Cesium.Color.fromCssColorString('#f8fafc'),
-        outlineColor: Cesium.Color.fromCssColorString('#ef4444'),
-        outlineWidth: 3,
-        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-        disableDepthTestDistance: Number.POSITIVE_INFINITY,
-      },
-      label: {
-        text: 'ORIGIN',
-        font: '700 10px Inter, sans-serif',
-        fillColor: Cesium.Color.fromCssColorString('#fecaca'),
-        showBackground: true,
-        backgroundColor: Cesium.Color.fromCssColorString('#0b1220').withAlpha(0.82),
-        backgroundPadding: new Cesium.Cartesian2(5, 3),
-        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-        pixelOffset: new Cesium.Cartesian2(0, -14),
-        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
-        disableDepthTestDistance: Number.POSITIVE_INFINITY,
-      },
-      properties: { layer: 'lifeline_origin' },
-    }),
-  );
-
-  // Shelter pins with disableDepthTestDistance so terrain triangles never clip them
-  assessment.shelters.slice(0, 25).forEach((s, idx) => {
-    const css = s.safe ? SHELTER_KIND_COLORS[s.kind] || '#22c55e' : '#94a3b8';
+  shelters.slice(0, 25).forEach((s, idx) => {
+    const css = !s.safe ? '#94a3b8' : isFallback ? '#f59e0b' : SHELTER_KIND_COLORS[s.kind] || '#22c55e';
     const shortName = s.name.length > 22 ? `${s.name.slice(0, 21)}…` : s.name;
     ents.push(
       viewer.entities.add({
         position: Cesium.Cartesian3.fromDegrees(s.lon, s.lat),
-        name: `${s.name} (${s.kind.replace('_', ' ')}, ${s.distanceKm} km)`,
+        name: `${s.name} (${s.kind.replace('_', ' ')}, ${s.distanceKm} km${isFallback ? ' — outside box' : ''})`,
         point: {
           pixelSize: idx < 6 ? 10 : 8,
           color: Cesium.Color.fromCssColorString(css),
@@ -331,7 +365,7 @@ function drawAssessmentEntities(
               },
             }
           : {}),
-        properties: { layer: 'lifeline_shelters', kind: s.kind, distanceKm: s.distanceKm, safe: s.safe },
+        properties: { layer: 'lifeline_shelters', kind: s.kind, distanceKm: s.distanceKm, safe: s.safe, outside: isFallback },
       }),
     );
   });
@@ -346,6 +380,7 @@ export default function LifelinePanel({
   zIndex = 1200,
   studyAreaBbox = null,
   studyAreaName = null,
+  studyAreaPolygon = null,
 }: LifelinePanelProps) {
   const [latInput, setLatInput] = useState(sessionCache.latInput);
   const [lonInput, setLonInput] = useState(sessionCache.lonInput);
@@ -359,13 +394,42 @@ export default function LifelinePanel({
   const [showAllShelters, setShowAllShelters] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [lastSyncedBboxKey, setLastSyncedBboxKey] = useState<string | null>(sessionCache.lastSyncedBboxKey);
+  const [awaitingOrigin, setAwaitingOrigin] = useState(sessionCache.awaitingOrigin);
+  const [originPoint, setOriginPoint] = useState<{ lat: number; lon: number } | null>(sessionCache.originPoint);
+  const [pickingOrigin, setPickingOrigin] = useState(false);
+  const [showOutsideFallback, setShowOutsideFallback] = useState(sessionCache.showOutsideFallback);
+
   const routeEntityRef = useRef<Cesium.Entity | null>(null);
   const shelterEntitiesRef = useRef<Cesium.Entity[]>([]);
+  const pickHandlerRef = useRef<Cesium.ScreenSpaceEventHandler | null>(null);
+  const prevCursorRef = useRef<string>('');
 
-  // Persist changes to module-level session cache so reopening restores last state
+  // Persist state across close/reopen
   useEffect(() => {
-    sessionCache = { latInput, lonInput, radiusKm, mode, data, activeRoute, lastSyncedBboxKey };
-  }, [latInput, lonInput, radiusKm, mode, data, activeRoute, lastSyncedBboxKey]);
+    sessionCache = {
+      latInput,
+      lonInput,
+      radiusKm,
+      mode,
+      data,
+      activeRoute,
+      lastSyncedBboxKey,
+      awaitingOrigin,
+      originPoint,
+      showOutsideFallback,
+    };
+  }, [latInput, lonInput, radiusKm, mode, data, activeRoute, lastSyncedBboxKey, awaitingOrigin, originPoint, showOutsideFallback]);
+
+  const stopPicking = useCallback(() => {
+    if (pickHandlerRef.current) {
+      pickHandlerRef.current.destroy();
+      pickHandlerRef.current = null;
+    }
+    if (viewer && !viewer.isDestroyed()) {
+      viewer.canvas.style.cursor = prevCursorRef.current || '';
+    }
+    setPickingOrigin(false);
+  }, [viewer]);
 
   const clearOverlays = useCallback(() => {
     if (!viewer || viewer.isDestroyed()) return;
@@ -380,11 +444,26 @@ export default function LifelinePanel({
     viewer.scene.requestRender();
   }, [viewer]);
 
-  // Restore globe markers/route if reopening with a cached assessment
+  // Helper to filter shelters strictly by polygon when a non-rectangular Study Area is active
+  const getDisplayShelters = useCallback(
+    (assessment: LifelineAssessment | null, bbox: StudyAreaBounds | null, poly: Array<Array<[number, number]>> | null | undefined) => {
+      if (!assessment) return [];
+      if (assessment.shelterScope === 'bbox' && bbox && poly && poly.length > 0) {
+        return assessment.shelters.filter((s) => isPointInStudyArea(s.lat, s.lon, bbox, poly));
+      }
+      return assessment.shelters;
+    },
+    [],
+  );
+
+  // Restore globe markers/route on reopen; clean up handlers & overlays on close
   useEffect(() => {
     if (!open || !viewer || viewer.isDestroyed()) return;
     if (data && shelterEntitiesRef.current.length === 0) {
-      shelterEntitiesRef.current = drawAssessmentEntities(viewer, data);
+      const inside = getDisplayShelters(data, studyAreaBbox, studyAreaPolygon);
+      const useFallback = inside.length === 0 && showOutsideFallback && (data.outsideFallbackShelters?.length ?? 0) > 0;
+      const toDraw = useFallback ? data.outsideFallbackShelters ?? [] : inside;
+      shelterEntitiesRef.current = drawAssessmentEntities(viewer, data.location, toDraw, useFallback);
       if (activeRoute) {
         if (routeEntityRef.current) viewer.entities.remove(routeEntityRef.current);
         routeEntityRef.current = drawRouteOnGlobe(
@@ -394,49 +473,69 @@ export default function LifelinePanel({
         );
       }
       viewer.scene.requestRender();
+    } else if (originPoint && !data && shelterEntitiesRef.current.length === 0) {
+      shelterEntitiesRef.current = [buildOriginEntity(viewer, originPoint.lat, originPoint.lon)];
+      viewer.scene.requestRender();
     }
     return () => {
+      stopPicking();
       clearOverlays();
     };
   }, [open, viewer]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // When a new Study Area is drawn/activated, DO NOT auto-assume the box center as ORIGIN —
+  // prompt the user to select an ORIGIN inside the drawn rectangle (Click map / GPS / Center).
+  useEffect(() => {
+    if (!open) return;
+    if (!studyAreaBbox) {
+      setAwaitingOrigin(false);
+      return;
+    }
+    const derived = studyAreaSummary(studyAreaBbox);
+    if (derived.key === sessionCache.lastSyncedBboxKey) return;
+    sessionCache.lastSyncedBboxKey = derived.key;
+    setLastSyncedBboxKey(derived.key);
+    setRadiusKm(derived.radiusKm);
+    setAwaitingOrigin(true);
+    setOriginPoint(null);
+    setData(null);
+    setActiveRoute(null);
+    setShowOutsideFallback(false);
+    setError(null);
+    stopPicking();
+    clearOverlays();
+  }, [open, studyAreaBbox, stopPicking, clearOverlays]);
+
+  // Cancel pick-on-map mode with Escape
+  useEffect(() => {
+    if (!pickingOrigin) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') stopPicking();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pickingOrigin, stopPicking]);
+
   const resetSession = useCallback(() => {
+    stopPicking();
     clearOverlays();
     setData(null);
     setActiveRoute(null);
+    setOriginPoint(null);
+    setShowOutsideFallback(false);
     setError(null);
     setShowAllShelters(false);
     setShowSteps(false);
-  }, [clearOverlays]);
-
-  const useMapCenter = useCallback(() => {
-    if (!viewer || viewer.isDestroyed()) return;
-    const center = new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2);
-    const hit = viewer.camera.pickEllipsoid(center, Cesium.Ellipsoid.WGS84);
-    if (!hit) return;
-    const c = Cesium.Cartographic.fromCartesian(hit);
-    setLatInput(Cesium.Math.toDegrees(c.latitude).toFixed(4));
-    setLonInput(Cesium.Math.toDegrees(c.longitude).toFixed(4));
-  }, [viewer]);
-
-  const useGps = useCallback(() => {
-    if (!navigator.geolocation) {
-      setError('Geolocation is not available in this environment.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLatInput(pos.coords.latitude.toFixed(4));
-        setLonInput(pos.coords.longitude.toFixed(4));
-        setError(null);
-      },
-      (err) => setError(`Location unavailable: ${err.message}`),
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-  }, []);
+    if (studyAreaBbox) setAwaitingOrigin(true);
+  }, [stopPicking, clearOverlays, studyAreaBbox]);
 
   const runAssessAt = useCallback(
-    async (lat: number, lon: number, rawRadius: number, opts?: { skipFlyTo?: boolean }) => {
+    async (
+      lat: number,
+      lon: number,
+      rawRadius: number,
+      opts?: { skipFlyTo?: boolean; bbox?: StudyAreaBounds | null },
+    ) => {
       if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
         setError('Enter valid latitude (-90..90) and longitude (-180..180).');
         return;
@@ -446,16 +545,35 @@ export default function LifelinePanel({
       setActiveRoute(null);
       setShowSteps(false);
       setShowAllShelters(false);
+      setShowOutsideFallback(false);
+
+      const useBbox = opts?.bbox !== undefined ? opts.bbox : studyAreaBbox;
+      const bboxParam =
+        useBbox && isPointInStudyArea(lat, lon, useBbox, studyAreaPolygon)
+          ? `&bbox=${useBbox.latMin.toFixed(5)},${useBbox.lonMin.toFixed(5)},${useBbox.latMax.toFixed(5)},${useBbox.lonMax.toFixed(5)}`
+          : '';
+
+      if (viewer && !viewer.isDestroyed()) {
+        clearOverlays();
+        shelterEntitiesRef.current = [buildOriginEntity(viewer, lat, lon)];
+        viewer.scene.requestRender();
+      }
+
       try {
         const clampedRadius = Math.min(Math.max(Number(rawRadius) || 8, 1), 25);
-        const res = await apiGet<LifelineAssessment>(`/lifeline/assess?lat=${lat}&lon=${lon}&radiusKm=${clampedRadius}`);
+        const res = await apiGet<LifelineAssessment>(
+          `/lifeline/assess?lat=${lat}&lon=${lon}&radiusKm=${clampedRadius}${bboxParam}`,
+        );
         setData(res);
+        setOriginPoint({ lat, lon });
+        setAwaitingOrigin(false);
 
         if (viewer && !viewer.isDestroyed()) {
           clearOverlays();
-          shelterEntitiesRef.current = drawAssessmentEntities(viewer, res);
+          const inside = getDisplayShelters(res, useBbox ?? null, studyAreaPolygon);
+          shelterEntitiesRef.current = drawAssessmentEntities(viewer, { lat, lon }, inside, false);
           if (!opts?.skipFlyTo) {
-            flyToWithPanelInset(viewer, lat, lon, Math.max(8500, clampedRadius * 2400), 1.1);
+            flyToWithPanelInset(viewer, lat, lon, Math.max(4500, clampedRadius * 2400), 1.0);
           }
           viewer.scene.requestRender();
         }
@@ -465,36 +583,144 @@ export default function LifelinePanel({
         setLoading(false);
       }
     },
-    [viewer, clearOverlays],
+    [viewer, clearOverlays, studyAreaBbox, studyAreaPolygon, getDisplayShelters],
   );
 
-  const runAssess = useCallback(
-    () => runAssessAt(Number(latInput), Number(lonInput), Number(radiusKm) || 8),
-    [runAssessAt, latInput, lonInput, radiusKm],
-  );
-
-  const syncFromStudyArea = useCallback(
-    (bbox: StudyAreaBounds, autoAssess = true) => {
-      const derived = studyAreaToCenterRadius(bbox);
-      setLatInput(derived.lat.toFixed(4));
-      setLonInput(derived.lon.toFixed(4));
-      setRadiusKm(derived.radiusKm);
-      setLastSyncedBboxKey(derived.key);
-      if (autoAssess) {
-        void runAssessAt(Number(derived.lat.toFixed(4)), Number(derived.lon.toFixed(4)), derived.radiusKm, { skipFlyTo: true });
-      }
+  const commitChosenOrigin = useCallback(
+    (lat: number, lon: number, skipFlyTo = true) => {
+      const fLat = Number(lat.toFixed(5));
+      const fLon = Number(lon.toFixed(5));
+      setLatInput(fLat.toFixed(4));
+      setLonInput(fLon.toFixed(4));
+      setOriginPoint({ lat: fLat, lon: fLon });
+      setAwaitingOrigin(false);
+      setError(null);
+      const rad = studyAreaBbox ? studyAreaSummary(studyAreaBbox).radiusKm : Number(radiusKm) || 8;
+      if (studyAreaBbox) setRadiusKm(rad);
+      void runAssessAt(fLat, fLon, rad, { skipFlyTo, bbox: studyAreaBbox });
     },
-    [runAssessAt],
+    [studyAreaBbox, radiusKm, runAssessAt],
   );
 
-  // Auto-detect drawn or activated Study Area bbox and sync coordinates + assessment
-  useEffect(() => {
-    if (!open || !studyAreaBbox) return;
-    const derived = studyAreaToCenterRadius(studyAreaBbox);
-    if (derived.key === sessionCache.lastSyncedBboxKey) return;
-    sessionCache.lastSyncedBboxKey = derived.key;
-    syncFromStudyArea(studyAreaBbox, true);
-  }, [open, studyAreaBbox, syncFromStudyArea]);
+  const startPickOriginOnMap = useCallback(() => {
+    if (!viewer || viewer.isDestroyed()) {
+      setError('Globe viewer is not ready yet.');
+      return;
+    }
+    stopPicking();
+    setError(null);
+    prevCursorRef.current = viewer.canvas.style.cursor;
+    viewer.canvas.style.cursor = 'crosshair';
+    setPickingOrigin(true);
+
+    const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+    handler.setInputAction((movement: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
+      const ray = viewer.camera.getPickRay(movement.position);
+      const cartesian =
+        (ray ? viewer.scene.globe.pick(ray, viewer.scene) : undefined) ||
+        viewer.camera.pickEllipsoid(movement.position, Cesium.Ellipsoid.WGS84);
+      if (!cartesian) return;
+
+      const carto = Cesium.Cartographic.fromCartesian(cartesian);
+      const lat = Cesium.Math.toDegrees(carto.latitude);
+      const lon = Cesium.Math.toDegrees(carto.longitude);
+
+      if (studyAreaBbox && !isPointInStudyArea(lat, lon, studyAreaBbox, studyAreaPolygon)) {
+        setError(
+          `Clicked point (${lat.toFixed(4)}, ${lon.toFixed(4)}) is outside the drawn study area. Click inside the green boundary.`,
+        );
+        return;
+      }
+
+      stopPicking();
+      commitChosenOrigin(lat, lon, true);
+    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+    pickHandlerRef.current = handler;
+  }, [viewer, stopPicking, studyAreaBbox, studyAreaPolygon, commitChosenOrigin]);
+
+  const useGps = useCallback(() => {
+    if (!navigator.geolocation) {
+      setError('Geolocation is not available in this environment.');
+      return;
+    }
+    setError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        if (studyAreaBbox && !isPointInStudyArea(latitude, longitude, studyAreaBbox, studyAreaPolygon)) {
+          setError(
+            `Your GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)}) is outside the drawn study area. Click "Pick on Map" inside the green boundary or "Use Center".`,
+          );
+          return;
+        }
+        stopPicking();
+        if (studyAreaBbox) {
+          commitChosenOrigin(latitude, longitude, false);
+        } else {
+          setLatInput(latitude.toFixed(4));
+          setLonInput(longitude.toFixed(4));
+          setOriginPoint({ lat: latitude, lon: longitude });
+        }
+      },
+      (err) => setError(`Location unavailable: ${err.message}`),
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  }, [studyAreaBbox, studyAreaPolygon, stopPicking, commitChosenOrigin]);
+
+  const useStudyAreaCenter = useCallback(() => {
+    if (!studyAreaBbox) return;
+    stopPicking();
+    const s = studyAreaSummary(studyAreaBbox);
+    commitChosenOrigin(s.centerLat, s.centerLon, true);
+  }, [studyAreaBbox, stopPicking, commitChosenOrigin]);
+
+  const useMapCenter = useCallback(() => {
+    if (!viewer || viewer.isDestroyed()) return;
+    const center = new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2);
+    const hit = viewer.camera.pickEllipsoid(center, Cesium.Ellipsoid.WGS84);
+    if (!hit) return;
+    const c = Cesium.Cartographic.fromCartesian(hit);
+    const lat = Cesium.Math.toDegrees(c.latitude);
+    const lon = Cesium.Math.toDegrees(c.longitude);
+    setLatInput(lat.toFixed(4));
+    setLonInput(lon.toFixed(4));
+    if (studyAreaBbox && !isPointInStudyArea(lat, lon, studyAreaBbox, studyAreaPolygon)) {
+      setError('Map center is outside the drawn study area — assessing by radius around this point, or pick inside the green box.');
+    } else {
+      setError(null);
+    }
+  }, [viewer, studyAreaBbox, studyAreaPolygon]);
+
+  const runAssess = useCallback(() => {
+    const lat = Number(latInput);
+    const lon = Number(lonInput);
+    if (studyAreaBbox && !isPointInStudyArea(lat, lon, studyAreaBbox, studyAreaPolygon)) {
+      setError(
+        `Origin (${lat.toFixed(4)}, ${lon.toFixed(4)}) is outside the drawn study area. Click "Pick on Map" inside the rectangle, use GPS inside it, or use Center.`,
+      );
+      return;
+    }
+    void runAssessAt(lat, lon, Number(radiusKm) || 8, { bbox: studyAreaBbox });
+  }, [runAssessAt, latInput, lonInput, radiusKm, studyAreaBbox, studyAreaPolygon]);
+
+  const toggleOutsideFallback = useCallback(() => {
+    if (!data) return;
+    const next = !showOutsideFallback;
+    setShowOutsideFallback(next);
+    if (viewer && !viewer.isDestroyed()) {
+      clearOverlays();
+      const inside = getDisplayShelters(data, studyAreaBbox, studyAreaPolygon);
+      const list = next ? data.outsideFallbackShelters ?? [] : inside;
+      shelterEntitiesRef.current = drawAssessmentEntities(viewer, data.location, list, next);
+      if (next && list.length > 0) {
+        const first = list[0];
+        const midLat = (data.location.lat + first.lat) / 2;
+        const midLon = (data.location.lon + first.lon) / 2;
+        flyToWithPanelInset(viewer, midLat, midLon, Math.max(6000, first.distanceKm * 2800), 0.9);
+      }
+      viewer.scene.requestRender();
+    }
+  }, [data, showOutsideFallback, viewer, clearOverlays, getDisplayShelters, studyAreaBbox, studyAreaPolygon]);
 
   const routeToShelter = useCallback(
     async (shelter: ShelterItem) => {
@@ -549,7 +775,7 @@ export default function LifelinePanel({
 
     line('TERRANOETIS — OFFLINE LAST-MILE SURVIVOR PACKET', 15, true);
     line(`Generated: ${data.generatedAt} | Origin: ${data.location.lat.toFixed(4)}, ${data.location.lon.toFixed(4)} | Elevation: ${data.location.elevationM ?? 'N/A'} m`, 9);
-    line(`Overall Risk Level: ${data.overallLevel.toUpperCase()}`, 12, true);
+    line(`Overall Risk Level: ${data.overallLevel.toUpperCase()} | Search Scope: ${data.shelterScope === 'bbox' ? 'Study Area Rectangle' : 'Radius'}`, 11, true);
     y += 8;
 
     if (data.landslide) {
@@ -571,11 +797,17 @@ export default function LifelinePanel({
     line(`FLOOD DISCHARGE: current ${data.flood.currentDischargeM3s ?? 'N/A'} m3/s | 7d peak ${data.flood.peakDischargeM3s ?? 'N/A'} m3/s (${data.flood.source})`, 10, true);
     y += 8;
 
-    line(`NEAREST SAFE SHELTERS & CRITICAL FACILITIES (${data.shelters.filter((s) => s.safe).length})`, 11, true);
-    for (const s of data.shelters.filter((x) => x.safe).slice(0, 10)) {
-      line(`• ${s.name} [${s.kind}] — ${s.distanceKm} km — GPS: ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}`);
+    const insideShelters = getDisplayShelters(data, studyAreaBbox, studyAreaPolygon);
+    const exportList = insideShelters.length > 0 ? insideShelters : showOutsideFallback ? data.outsideFallbackShelters ?? [] : [];
+    const listLabel = insideShelters.length > 0
+      ? `NEAREST SAFE SHELTERS ${data.shelterScope === 'bbox' ? 'INSIDE RECTANGLE' : ''} (${exportList.filter((s) => s.safe).length})`
+      : `FALLBACK SHELTERS OUTSIDE RECTANGLE (${exportList.length})`;
+
+    line(listLabel, 11, true);
+    for (const s of exportList.filter((x) => x.safe).slice(0, 10)) {
+      line(`• ${s.name} [${s.kind}] — ${s.distanceKm} km from origin — GPS: ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}`);
     }
-    if (data.shelters.length === 0) line(data.shelterNote || 'No Overpass shelter records returned; move to nearest verified high ground / civic shelter.');
+    if (exportList.length === 0) line(data.shelterNote || 'No Overpass shelter records inside this area; move to nearest verified high ground / civic shelter.');
     y += 6;
 
     if (activeRoute) {
@@ -596,13 +828,17 @@ export default function LifelinePanel({
     }
 
     doc.save(`terranoetis-lifeline-${data.location.lat.toFixed(2)}_${data.location.lon.toFixed(2)}.pdf`);
-  }, [data, activeRoute]);
+  }, [data, activeRoute, getDisplayShelters, studyAreaBbox, studyAreaPolygon, showOutsideFallback]);
 
   if (!open) return null;
 
-  const visibleShelters = showAllShelters ? data?.shelters ?? [] : (data?.shelters ?? []).slice(0, 8);
-  const safeShelterCount = (data?.shelters ?? []).filter((s) => s.safe).length;
-  const activeStudyDerived = studyAreaBbox ? studyAreaToCenterRadius(studyAreaBbox) : null;
+  const insideShelters = getDisplayShelters(data, studyAreaBbox, studyAreaPolygon);
+  const outsideFallbacks = data?.outsideFallbackShelters ?? [];
+  const activeList = insideShelters.length === 0 && showOutsideFallback ? outsideFallbacks : insideShelters;
+  const isShowingOutside = insideShelters.length === 0 && showOutsideFallback && outsideFallbacks.length > 0;
+  const visibleShelters = showAllShelters ? activeList : activeList.slice(0, 8);
+  const safeCount = insideShelters.filter((s) => s.safe).length;
+  const activeStudyInfo = studyAreaBbox ? studyAreaSummary(studyAreaBbox) : null;
 
   return (
     <Panel
@@ -612,6 +848,7 @@ export default function LifelinePanel({
       iconColor="#f87171"
       titleColor="#fecaca"
       onClose={() => {
+        stopPicking();
         clearOverlays();
         onClose();
       }}
@@ -625,7 +862,7 @@ export default function LifelinePanel({
         zIndex,
       }}
     >
-      {/* Fixed Controls Header — always visible, strictly bounded with minWidth: 0 */}
+      {/* Fixed Controls Header */}
       <div
         style={{
           flexShrink: 0,
@@ -648,7 +885,7 @@ export default function LifelinePanel({
           }}
         >
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 9, color: '#94a3b8', letterSpacing: 0.4 }}>LAT</span>
+            <span style={{ fontSize: 9, color: '#94a3b8', letterSpacing: 0.4 }}>ORIGIN LAT</span>
             <input
               aria-label="Latitude"
               value={latInput}
@@ -658,7 +895,7 @@ export default function LifelinePanel({
             />
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 9, color: '#94a3b8', letterSpacing: 0.4 }}>LON</span>
+            <span style={{ fontSize: 9, color: '#94a3b8', letterSpacing: 0.4 }}>ORIGIN LON</span>
             <input
               aria-label="Longitude"
               value={lonInput}
@@ -704,7 +941,29 @@ export default function LifelinePanel({
               whiteSpace: 'nowrap',
             }}
           >
-            <RefreshCw size={12} /> {loading ? 'Assessing…' : 'Assess Location'}
+            <RefreshCw size={12} /> {loading ? 'Assessing…' : 'Assess'}
+          </button>
+          <button
+            type="button"
+            onClick={pickingOrigin ? stopPicking : startPickOriginOnMap}
+            title={pickingOrigin ? 'Cancel origin picking (Esc)' : 'Click on globe to place origin'}
+            aria-label="Pick origin on map"
+            style={{
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 3,
+              padding: '7px 7px',
+              borderRadius: 7,
+              border: pickingOrigin ? '1px solid rgba(245,158,11,0.7)' : '1px solid rgba(255,255,255,0.15)',
+              background: pickingOrigin ? 'rgba(245,158,11,0.22)' : 'rgba(255,255,255,0.06)',
+              color: pickingOrigin ? '#fde68a' : '#cbd5e1',
+              fontSize: 10,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {pickingOrigin ? <X size={11} /> : <MousePointerClick size={11} />} {pickingOrigin ? 'Cancel' : 'Pick'}
           </button>
           <button
             type="button"
@@ -725,12 +984,12 @@ export default function LifelinePanel({
               whiteSpace: 'nowrap',
             }}
           >
-            <MapPin size={11} /> Center
+            <MapPin size={11} />
           </button>
           <button
             type="button"
             onClick={useGps}
-            title="Use device GPS coordinates"
+            title="Use device GPS as origin"
             aria-label="Use GPS"
             style={{
               flexShrink: 0,
@@ -760,12 +1019,12 @@ export default function LifelinePanel({
               fontSize: 10,
               cursor: 'pointer',
               textTransform: 'uppercase',
-              minWidth: 44,
+              minWidth: 42,
             }}
           >
             {mode}
           </button>
-          {data && (
+          {(data || originPoint) && (
             <button
               type="button"
               onClick={resetSession}
@@ -788,7 +1047,7 @@ export default function LifelinePanel({
           )}
         </div>
 
-        {activeStudyDerived && studyAreaBbox && (
+        {activeStudyInfo && studyAreaBbox && (
           <div
             style={{
               display: 'flex',
@@ -805,14 +1064,15 @@ export default function LifelinePanel({
             }}
           >
             <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              Study area: <b>{studyAreaName || 'Active box'}</b>
-              {activeStudyDerived.rawRadiusKm > 25
-                ? ` · ~${activeStudyDerived.spanKm} km box (cap 25 km)`
-                : ` · ~${activeStudyDerived.radiusKm} km radius`}
+              Box: <b>{studyAreaName || 'Active area'}</b>
+              {activeStudyInfo.rawRadiusKm > 25
+                ? ` · ~${activeStudyInfo.spanKm} km (cap 25 km)`
+                : ` · ~${activeStudyInfo.spanKm} km`}
             </span>
             <button
               type="button"
-              onClick={() => syncFromStudyArea(studyAreaBbox, true)}
+              onClick={useStudyAreaCenter}
+              title="Set origin to rectangle center"
               style={{
                 flexShrink: 0,
                 padding: '2px 6px',
@@ -825,13 +1085,13 @@ export default function LifelinePanel({
                 cursor: 'pointer',
               }}
             >
-              Sync
+              Use Center
             </button>
           </div>
         )}
       </div>
 
-      {/* Single Vertical Scroll Body — flex: 1 + minHeight: 0 eliminates clipping & nested traps */}
+      {/* Single Vertical Scroll Body */}
       <div
         className="cockpit-scroll"
         style={{
@@ -848,6 +1108,38 @@ export default function LifelinePanel({
           width: '100%',
         }}
       >
+        {pickingOrigin && (
+          <div
+            style={{
+              flexShrink: 0,
+              padding: '8px 10px',
+              borderRadius: 8,
+              background: 'rgba(245,158,11,0.14)',
+              border: '1px solid rgba(245,158,11,0.45)',
+              fontSize: 10,
+              color: '#fde68a',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <span>
+              {studyAreaBbox
+                ? 'Click a point inside the green study-area rectangle to set your ORIGIN (Esc to cancel).'
+                : 'Click any point on the globe to set your ORIGIN (Esc to cancel).'}
+            </span>
+            <button
+              type="button"
+              onClick={stopPicking}
+              style={{ flexShrink: 0, background: 'transparent', border: 'none', color: '#fde68a', cursor: 'pointer', padding: 2 }}
+              aria-label="Cancel picking"
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )}
+
         {error && (
           <div
             style={{
@@ -865,7 +1157,97 @@ export default function LifelinePanel({
           </div>
         )}
 
-        {!data && !loading && (
+        {/* Explicit Origin Prompt right after a Study Area rectangle is drawn */}
+        {awaitingOrigin && studyAreaBbox && !loading && (
+          <div
+            style={{
+              flexShrink: 0,
+              padding: '14px 12px',
+              borderRadius: 10,
+              background: 'rgba(34,197,94,0.08)',
+              border: '1px solid rgba(34,197,94,0.35)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+              fontSize: 10,
+              lineHeight: 1.5,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#bbf7d0', fontWeight: 700, fontSize: 11 }}>
+              <Crosshair size={14} /> Select ORIGIN inside {studyAreaName || 'rectangle'}
+            </div>
+            <div style={{ color: '#cbd5e1' }}>
+              Your drawn rectangle sets the search boundary. Now choose your exact starting{' '}
+              <b>ORIGIN</b> inside it to assess hazards and list safe shelters strictly inside the box.
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={startPickOriginOnMap}
+                style={{
+                  flex: '1 1 auto',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 5,
+                  padding: '7px 10px',
+                  borderRadius: 7,
+                  border: '1px solid rgba(245,158,11,0.55)',
+                  background: 'rgba(245,158,11,0.2)',
+                  color: '#fef3c7',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <MousePointerClick size={12} /> Pick on Map
+              </button>
+              <button
+                type="button"
+                onClick={useGps}
+                style={{
+                  flex: '1 1 auto',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 5,
+                  padding: '7px 10px',
+                  borderRadius: 7,
+                  border: '1px solid rgba(56,189,248,0.45)',
+                  background: 'rgba(56,189,248,0.16)',
+                  color: '#bae6fd',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Crosshair size={12} /> Use GPS
+              </button>
+              <button
+                type="button"
+                onClick={useStudyAreaCenter}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 4,
+                  padding: '7px 9px',
+                  borderRadius: 7,
+                  border: '1px solid rgba(34,197,94,0.4)',
+                  background: 'rgba(34,197,94,0.15)',
+                  color: '#bbf7d0',
+                  fontSize: 10,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Center
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!data && !loading && !awaitingOrigin && (
           <div
             style={{
               flexShrink: 0,
@@ -885,9 +1267,8 @@ export default function LifelinePanel({
               <ShieldAlert size={14} color="#f87171" /> Ready for Multi-Hazard Assessment
             </div>
             <div>
-              Click <b style={{ color: '#fecaca' }}>Assess Location</b> to evaluate live rainfall landslide E–D
-              thresholds, wet-bulb heat survival hours, GloFAS river flood discharge, nearby official GDACS/CAP
-              alerts, and safe Overpass shelters — with offline PDF survivor-packet export.
+              Draw a Study Area rectangle to define a search zone (you will be asked to pick an <b>ORIGIN</b> inside it),
+              or use <b>Pick</b> / <b>GPS</b> and click <b style={{ color: '#fecaca' }}>Assess</b>.
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
               <span style={{ fontSize: 9, padding: '2px 7px', borderRadius: 999, background: 'rgba(251,113,133,0.12)', color: '#fda4af', border: '1px solid rgba(251,113,133,0.3)' }}>Hospital / Clinic</span>
@@ -910,11 +1291,17 @@ export default function LifelinePanel({
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 10, color: '#94a3b8' }}>Overall Hazard Status</div>
                 <div style={{ fontSize: 11, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                  {data.location.lat.toFixed(3)}, {data.location.lon.toFixed(3)} · Elev {data.location.elevationM ?? '—'}m
+                  {data.location.lat.toFixed(4)}, {data.location.lon.toFixed(4)} · Elev {data.location.elevationM ?? '—'}m
                 </div>
               </div>
               <Badge label={data.overallLevel} level={data.overallLevel} />
             </div>
+
+            {data.bboxNote && (
+              <div style={{ flexShrink: 0, padding: '6px 8px', borderRadius: 6, background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.3)', fontSize: 9, color: '#fde68a' }}>
+                {data.bboxNote}
+              </div>
+            )}
 
             {data.landslide && (
               <div style={CARD_STYLE}>
@@ -966,16 +1353,66 @@ export default function LifelinePanel({
             <div style={CARD_STYLE}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 6 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: 10, minWidth: 0 }}>
-                  <Building2 size={12} /> SAFE SHELTERS ({safeShelterCount}) · {data.routingProvider.toUpperCase()}
+                  <Building2 size={12} />{' '}
+                  {data.shelterScope === 'bbox'
+                    ? `SHELTERS INSIDE BOX (${safeCount})`
+                    : `SAFE SHELTERS (${safeCount})`}{' '}
+                  · {data.routingProvider.toUpperCase()}
                 </span>
               </div>
-              {data.shelters.length === 0 ? (
-                <div style={{ fontSize: 9, color: '#94a3b8' }}>{data.shelterNote || 'No Overpass shelter records found in this radius.'}</div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+
+              {insideShelters.length === 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  <div style={{ fontSize: 9, color: '#94a3b8' }}>
+                    {data.shelterScope === 'bbox'
+                      ? '0 Overpass shelters found strictly inside the drawn rectangle.'
+                      : data.shelterNote || 'No Overpass shelter records found in this radius.'}
+                  </div>
+                  {outsideFallbacks.length > 0 && (
+                    <div
+                      style={{
+                        padding: '7px 8px',
+                        borderRadius: 6,
+                        background: 'rgba(245,158,11,0.1)',
+                        border: '1px solid rgba(245,158,11,0.35)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <div style={{ fontSize: 9, color: '#fde68a', lineHeight: 1.45 }}>
+                        Fallback: nearest safe shelter outside the rectangle is{' '}
+                        <b>{outsideFallbacks[0].name}</b> ({outsideFallbacks[0].distanceKm} km from your origin).
+                      </div>
+                      <button
+                        type="button"
+                        onClick={toggleOutsideFallback}
+                        style={{
+                          alignSelf: 'flex-start',
+                          padding: '4px 8px',
+                          borderRadius: 5,
+                          border: '1px solid rgba(245,158,11,0.5)',
+                          background: showOutsideFallback ? 'rgba(245,158,11,0.28)' : 'rgba(245,158,11,0.16)',
+                          color: '#fef3c7',
+                          fontSize: 9,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {showOutsideFallback
+                          ? 'Hide outside shelters'
+                          : `Show nearest outside (${outsideFallbacks.length})`}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeList.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: insideShelters.length === 0 ? 8 : 0 }}>
                   {visibleShelters.map((s) => {
                     const isSelected = activeRoute?.shelter.id === s.id;
-                    const dotColor = s.safe ? SHELTER_KIND_COLORS[s.kind] || '#22c55e' : '#94a3b8';
+                    const dotColor = !s.safe ? '#94a3b8' : isShowingOutside ? '#f59e0b' : SHELTER_KIND_COLORS[s.kind] || '#22c55e';
                     return (
                       <div
                         key={s.id}
@@ -998,7 +1435,9 @@ export default function LifelinePanel({
                               {s.name}
                             </div>
                             <div style={{ fontSize: 9, color: '#94a3b8' }}>
-                              {s.kind.replace('_', ' ')} · {s.distanceKm} km{!s.safe ? ' · UNSAFE' : ''}
+                              {s.kind.replace('_', ' ')} · {s.distanceKm} km from origin
+                              {isShowingOutside ? ' · OUTSIDE' : ''}
+                              {!s.safe ? ' · UNSAFE' : ''}
                             </div>
                           </div>
                         </div>
@@ -1027,7 +1466,7 @@ export default function LifelinePanel({
                     );
                   })}
 
-                  {data.shelters.length > 8 && (
+                  {activeList.length > 8 && (
                     <button
                       type="button"
                       onClick={() => setShowAllShelters((v) => !v)}
@@ -1045,7 +1484,7 @@ export default function LifelinePanel({
                         cursor: 'pointer',
                       }}
                     >
-                      {showAllShelters ? <><ChevronUp size={11} /> Show top 8</> : <><ChevronDown size={11} /> Show all ({data.shelters.length})</>}
+                      {showAllShelters ? <><ChevronUp size={11} /> Show top 8</> : <><ChevronDown size={11} /> Show all ({activeList.length})</>}
                     </button>
                   )}
                 </div>
@@ -1055,7 +1494,7 @@ export default function LifelinePanel({
         )}
       </div>
 
-      {/* Pinned Footer — active route summary & PDF export are ALWAYS reachable */}
+      {/* Pinned Footer */}
       {data && (
         <div
           style={{
