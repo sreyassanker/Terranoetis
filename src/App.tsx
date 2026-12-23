@@ -140,6 +140,7 @@ import {
   addClimateIndicesEntities,
 } from '@/rendering/weather';
 import { renderLayer, fetchLayerData } from '@/rendering/layerRenderer';
+import { loadGdacsEntities, loadShakeMapEntities, loadSpcOutlookEntities } from '@/rendering/hazardFeeds';
 import { LAYER_GROUPS, LAYER_CATEGORIES, LEGACY_DEFAULTS } from '@/lib/layerConfig';
 import { listChats, getChat, saveChat, deleteChat, generateChatId, autoTitle, groupChatsByDate, type ChatSession, type ChatListItem, type ChatMessage, type ToolEvent, type PlanCard } from '@/lib/chatStore';
 import { StreamingMarkdownRenderer, extractArtifacts, fetchSuggestions, fetchTiers, resumeStream, generatePlanClient, type SuggestionContextClient } from '@/lib/advancedChat';
@@ -168,6 +169,7 @@ const LazyLaunchReplayPanel = lazy(() => import('@/components/LaunchReplayPanel'
 const LazyRadioTunerPanel = lazy(() => import('@/components/RadioTunerPanel').then(m => ({ default: m.RadioTunerPanel })));
 const LazySatelliteImageryPanel = lazy(() => import('@/components/ui/SatelliteImageryPanel'));
 const LazySatelliteTrackerPanel = lazy(() => import('@/components/trackers/SatelliteTrackerPanel').then(m => ({ default: m.SatelliteTrackerPanel })));
+const LazyLifelinePanel = lazy(() => import('@/components/LifelinePanel'));
 
 /** Suspense boundary for the lazy panels — a silent null keeps the layout
  *  stable while a panel chunk loads (panels render after user interaction,
@@ -1854,6 +1856,7 @@ export default function App() {
   const [showFirstRun, setShowFirstRun] = useState<boolean>(() => isFirstRun());
   const [showLandCoverMapper, setShowLandCoverMapper] = useState(false);
   const [showArchaeologyPanel, setShowArchaeologyPanel] = useState(false);
+  const [showLifelinePanel, setShowLifelinePanel] = useState(false);
   const showArchaeologyPanelRef = useRef(showArchaeologyPanel);
   useEffect(() => {
     showArchaeologyPanelRef.current = showArchaeologyPanel;
@@ -4055,6 +4058,28 @@ export default function App() {
         });
       }
       entityStoreRef.current['disaster_alerts'] = [];
+      // Also ingest live UN/EC GDACS global alerts onto the 3D globe + intel feed
+      try {
+        const { entities: gdacsEnts, alerts: gdacsAlerts } = await loadGdacsEntities(viewer, isLayerEnabled('disaster_alerts'));
+        entityStoreRef.current['disaster_alerts'] = gdacsEnts;
+        for (const a of gdacsAlerts.slice(0, 30)) {
+          if (typeof a.lat !== 'number' || typeof a.lon !== 'number') continue;
+          pushIntelFeed({
+            id: `gdacs-${a.eventType}-${a.title}`,
+            title: a.title || `GDACS ${a.eventType}`,
+            source: 'GDACS',
+            type: a.eventType || 'hazard',
+            lat: a.lat,
+            lon: a.lon,
+            timestamp: Date.now(),
+            url: a.link || 'https://www.gdacs.org/',
+            platform: 'internal',
+            desc: a.description?.slice(0, 260),
+          });
+        }
+      } catch (gErr) {
+        recordFeedError('gdacs alerts', gErr);
+      }
     } catch (err) {
       recordFeedError('weather alerts', err);
     }
@@ -7844,7 +7869,29 @@ export default function App() {
       if (!entityStoreRef.current['space_weather']?.length) loadSpaceWeather(v);
       return;
     } else if (layerId === 'disaster_alerts') {
-      entityStoreRef.current['disaster_alerts']?.forEach(e => { if (e) e.show = true; });
+      if (entityStoreRef.current['disaster_alerts']?.length) {
+        entityStoreRef.current['disaster_alerts'].forEach(e => { if (e) e.show = true; });
+      } else {
+        void loadNwsAlerts(v);
+      }
+      return;
+    } else if (layerId === 'shakemap_recent') {
+      if (entityStoreRef.current['shakemap_recent']?.length) {
+        entityStoreRef.current['shakemap_recent'].forEach(e => { if (e) e.show = true; });
+      } else {
+        void loadShakeMapEntities(v, true)
+          .then(ents => { entityStoreRef.current['shakemap_recent'] = ents; })
+          .catch(err => recordFeedError('shakemap', err));
+      }
+      return;
+    } else if (layerId === 'spc_outlook') {
+      if (entityStoreRef.current['spc_outlook']?.length) {
+        entityStoreRef.current['spc_outlook'].forEach(e => { if (e) e.show = true; });
+      } else {
+        void loadSpcOutlookEntities(v, true)
+          .then(ents => { entityStoreRef.current['spc_outlook'] = ents; })
+          .catch(err => recordFeedError('spc outlook', err));
+      }
       return;
     } else if (layerId === 'live_cctv' || layerId === 'india_cctv') {
       if (!showExisting('live_cctv') && !showExisting('india_cctv')) void loadLiveCctv(v);
@@ -12611,8 +12658,17 @@ case 'openPanel':
           <TopbarMenu
             id="exploration" title="Exploration" icon={<Compass size={16} />}
             menuId={openMenu} setMenuId={setOpenMenu}
-            active={showArchaeologyPanel}
+            active={showArchaeologyPanel || showLifelinePanel}
             items={[
+              {
+                label: 'Last-Mile Lifeline',
+                icon: <Shield size={15} />,
+                active: showLifelinePanel,
+                onClick: () => {
+                  setShowLifelinePanel(p => !p);
+                  focusPanel('lifeline');
+                },
+              },
               {
                 label: 'Archaeology',
                 icon: <Landmark size={15} />,
@@ -14449,6 +14505,17 @@ case 'openPanel':
       /></PanelSuspense>
 
       {/* Space Archaeology & Discovery Panel */}
+      {showLifelinePanel && (
+        <PanelSuspense>
+          <LazyLifelinePanel
+            open={showLifelinePanel}
+            onClose={() => setShowLifelinePanel(false)}
+            viewer={viewerRef.current}
+            zIndex={getPanelZIndex('lifeline')}
+          />
+        </PanelSuspense>
+      )}
+
       {showArchaeologyPanel && (
         <PanelSuspense>
           <LazyArchaeologyDiscoveryPanel

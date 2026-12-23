@@ -7,6 +7,7 @@ import { spawn, exec } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import zlib from 'zlib';
 import * as cheerio from 'cheerio';
 import Parser from 'rss-parser';
 import * as satellite from 'satellite.js';
@@ -189,6 +190,26 @@ import { agricultureMonitor } from './foundation-models/agricultureMonitor';
 import { localAiManager } from './localAiManager';
 import { registerLocalAiRoutes } from './routes/localAi';
 import { registerAirspaceRoutes } from './routes/airspaces';
+import { registerLifelineRoutes } from './routes/lifeline';
+import { queryOverpassWithFailover } from './lifeline/overpassClient';
+
+function sendCompressedJson(
+  req: express.Request,
+  res: express.Response,
+  data: unknown,
+  cacheControl = 'public, max-age=120',
+): void {
+  const jsonBuf = Buffer.from(JSON.stringify(data), 'utf8');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Vary', 'Accept-Encoding');
+  res.setHeader('Cache-Control', cacheControl);
+  if (jsonBuf.length >= 16384 && req.acceptsEncodings?.('gzip')) {
+    res.setHeader('Content-Encoding', 'gzip');
+    res.send(zlib.gzipSync(jsonBuf, { level: 6 }));
+  } else {
+    res.send(jsonBuf);
+  }
+}
 function loadEnvironment(): void {
   // 1. Standard process.cwd() .env
   dotenv.config();
@@ -802,6 +823,10 @@ app.use('/api', (req: express.Request, res: express.Response, next: express.Next
   }
   // Pulse intelligence panel (public market/energy/geo/sentiment data)
   if (req.path.startsWith('/pulse/')) {
+    return next();
+  }
+  // Last-Mile Lifeline public-safety endpoints (keyless live weather, alerts, shelters, routing math)
+  if (req.path.startsWith('/lifeline/') || req.path.startsWith('/api/lifeline/')) {
     return next();
   }
   // Analytical models — search and detail are public, execute requires auth
@@ -2547,6 +2572,10 @@ app.get('/api/cctv/windy', async (req: express.Request, res: express.Response) =
 
   try {
     const result = await fetchWindyWebcams({ bbox, category, limit });
+    if (result.error) {
+      res.status(result.configured === false ? 503 : 502).json(result);
+      return;
+    }
     res.json(result);
   } catch (err) {
     res.status(502).json({ error: String(err) });
@@ -2824,7 +2853,14 @@ app.get('/api/cctv/health', (_req: express.Request, res: express.Response) => {
     let health = cache.get<ReturnType<typeof computeCctvHealth>>('cctv_worldwide_health');
     if (!health) {
       const payload = cache.get<WorldwideCctvPayload>('cctv_worldwide');
-      if (!payload) return res.status(503).json({ error: 'CCTV feed not loaded yet — it warms on first request to /api/cctv/worldwide (takes a few seconds)' });
+      if (!payload) {
+        return res.json({
+          status: 'cold',
+          loaded: false,
+          total: 0,
+          message: 'CCTV feed not loaded yet — warms on first request to /api/cctv/worldwide',
+        });
+      }
       health = computeCctvHealth(payload.cameras);
       cache.set('cctv_worldwide_health', health, CCTV_WORLDWIDE_CACHE_TTL_SECONDS);
     }
@@ -3207,7 +3243,7 @@ app.get('/api/flights/all', async (req: express.Request, res: express.Response) 
     });
   }
 
-  res.json({ states: merged, time: Math.floor(Date.now() / 1000), count: merged.length });
+  return sendCompressedJson(req, res, { states: merged, time: Math.floor(Date.now() / 1000), count: merged.length }, 'public, max-age=15');
 });
 
 // ── Military flights (OpenSky, filtered by callsign pattern) ──────────
@@ -3636,17 +3672,23 @@ app.get('/api/weather/marine', async (req: express.Request, res: express.Respons
 
 // ── Open-Meteo Ensemble Forecast (multi-model uncertainty) ───────────
 app.get('/api/weather/ensemble', async (req: express.Request, res: express.Response) => {
-  const lat = req.query.lat as string;
-  const lon = req.query.lon as string;
-  if (!lat || !lon) return res.status(400).json({ error: 'lat and lon required' });
+  const latNum = Number(req.query.lat);
+  const lonNum = Number(req.query.lon);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lonNum) || latNum < -90 || latNum > 90 || lonNum < -180 || lonNum > 180) {
+    return res.status(400).json({ error: 'Valid numeric lat (-90..90) and lon (-180..180) required' });
+  }
+  const lat = latNum.toFixed(4);
+  const lon = lonNum.toFixed(4);
   const startDate = req.query.startDate as string | undefined;
   const endDate = req.query.endDate as string | undefined;
   try {
     const dateSuffix = startDate ? `_${startDate}${endDate ? `_${endDate}` : ''}` : '';
-    const dateParam = startDate ? `&start_date=${startDate}${endDate ? `&end_date=${endDate}` : ''}` : '';
+    const dateParam = startDate
+      ? `&start_date=${encodeURIComponent(startDate)}${endDate ? `&end_date=${encodeURIComponent(endDate)}` : ''}`
+      : '&forecast_days=3';
     const data = await cachedFetch(
       `ensemble_${lat}_${lon}${dateSuffix}`,
-      `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,wind_speed_10m&ensemble_members=10${dateParam}`,
+      `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation,wind_speed_10m&models=gfs_seamless${dateParam}`,
       1800, undefined, res,
     );
     res.json(data);
@@ -3973,10 +4015,10 @@ app.get('/api/weather/nhc', async (req: express.Request, res: express.Response) 
 // IBTrACS - global tropical cyclone archive
 
 // US Drought Monitor (NCEI GeoJSON)
-app.get('/api/weather/drought', async (_req: express.Request, res: express.Response) => {
+app.get('/api/weather/drought', async (req: express.Request, res: express.Response) => {
   try {
     const hit = cache.get('drought_monitor');
-    if (hit) { res.json(hit); return; }
+    if (hit) { sendCompressedJson(req, res, hit, 'public, max-age=3600'); return; }
     const resp = await fetch('https://www.ncei.noaa.gov/pub/data/nidis/geojson/us/usdm/USDM-current.geojson', { signal: AbortSignal.timeout(40000) });
     if (!resp.ok) throw new Error(`drought upstream ${resp.status}`);
     const geo = await resp.json() as any;
@@ -3996,7 +4038,7 @@ app.get('/api/weather/drought', async (_req: express.Request, res: express.Respo
     });
     const result = { features };
     cache.set('drought_monitor', result, 3600);
-    res.json(result);
+    sendCompressedJson(req, res, result, 'public, max-age=3600');
   } catch (e) {
     logger.warn({ err: e }, 'Drought monitor upstream failed');
     res.status(502).json({ error: 'Drought monitor data unavailable' });
@@ -4137,16 +4179,16 @@ app.get('/api/weather/radar', async (_req: express.Request, res: express.Respons
 
 // Weather Radar Status (NEXRAD sites) — real-time from NWS API
 
-app.get('/api/weather/alerts', async (_req: express.Request, res: express.Response) => {
+app.get('/api/weather/alerts', async (req: express.Request, res: express.Response) => {
   try {
     const data = await cachedFetch(
       'nws_alerts',
       'https://api.weather.gov/alerts/active',
-      60,
-      { headers: { 'User-Agent': 'Terranoetis/1.0 (earth-intelligence)' } },
+      180,
+      { headers: { 'User-Agent': 'Terranoetis/3.0 (earth-intelligence)' } },
       res,
     );
-    res.json(data);
+    sendCompressedJson(req, res, data, 'public, max-age=180');
   } catch (e) {
     res.status(502).json({ error: String(e) });
   }
@@ -5601,9 +5643,9 @@ async function fetchSubmarineCablesGeoJson(): Promise<any> {
   return data;
 }
 
-app.get('/api/submarine-cables', async (_req: express.Request, res: express.Response) => {
+app.get('/api/submarine-cables', async (req: express.Request, res: express.Response) => {
   try {
-    res.json(await fetchSubmarineCablesGeoJson());
+    sendCompressedJson(req, res, await fetchSubmarineCablesGeoJson(), 'public, max-age=86400');
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     logger.error({ err: msg }, 'Failed to fetch submarine cables');
@@ -5641,9 +5683,12 @@ async function fetchTomTomFlowSegment(lat: number, lon: number, unit: string): P
 }
 
 app.get('/api/tomtom/flow', async (req: express.Request, res: express.Response) => {
+  const lat = parseFloat(req.query.lat as string);
+  const lon = parseFloat(req.query.lon as string);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return res.status(400).json({ error: 'Valid numeric lat and lon query params required', code: 'BAD_REQUEST' });
+  }
   try {
-    const lat = parseFloat(req.query.lat as string);
-    const lon = parseFloat(req.query.lon as string);
     const unit = String(req.query.unit || 'kmph').toLowerCase() === 'mph' ? 'mph' : 'kmph';
     const data = await fetchTomTomFlowSegment(lat, lon, unit);
     res.json(data);
@@ -5772,6 +5817,7 @@ async function fetchElectricityMapZones(): Promise<any[]> {
     .filter((z) => Array.isArray(z.centroid) && z.centroid.length === 2);
 
   const results: any[] = [];
+  let firstErrorStatus = 0;
   const CONCURRENCY = 8;
   for (let i = 0; i < candidates.length; i += CONCURRENCY) {
     const batch = candidates.slice(i, i + CONCURRENCY);
@@ -5781,7 +5827,10 @@ async function fetchElectricityMapZones(): Promise<any[]> {
           headers,
           signal: AbortSignal.timeout(15000),
         });
-        if (!r.ok) return;
+        if (!r.ok) {
+          if (!firstErrorStatus) firstErrorStatus = r.status;
+          return;
+        }
         const d = await r.json() as { carbonIntensity?: number; updatedAt?: string };
         if (d && typeof d.carbonIntensity === 'number' && Number.isFinite(d.carbonIntensity)) {
           results.push({
@@ -5801,7 +5850,11 @@ async function fetchElectricityMapZones(): Promise<any[]> {
       }
     }));
   }
-  if (results.length === 0) throw new Error('Electricity Maps returned no usable carbon-intensity values for any zone');
+  if (results.length === 0) {
+    throw new Error(
+      `Electricity Maps returned no usable carbon-intensity values${firstErrorStatus ? ` (first upstream HTTP ${firstErrorStatus} — check key tier/quota)` : ''}`,
+    );
+  }
   return results.sort((a, b) => a.id.localeCompare(b.id));
 }
 
@@ -5896,22 +5949,37 @@ app.get('/api/waqi', async (req: express.Request, res: express.Response) => {
   }
 });
 
-// ── ReliefWeb (Disaster Alerts) ─────────────────────────────────
+// ── ReliefWeb v2 (requires pre-approved RELIEFWEB_APPNAME) ──────
 app.get('/api/reliefweb', async (req: express.Request, res: express.Response) => {
   try {
+    const appname = keyManager.get('RELIEFWEB_APPNAME')?.trim();
+    if (!appname) {
+      return res.status(503).json({
+        error: 'RELIEFWEB_APPNAME is not configured. ReliefWeb retired v1; register an approved appname at apidoc.reliefweb.int or use /api/gdacs/alerts and /api/lifeline/cap-alerts.',
+        code: 'KEY_REQUIRED',
+        alternative: '/api/gdacs/alerts',
+      });
+    }
     const { limit = '50', country, disaster_type } = req.query;
-    const params = new URLSearchParams({ 'appname': 'EarthReplica', 'format[]': 'json', limit: String(limit) });
-    if (country) params.set('country[]', String(country));
-    if (disaster_type) params.set('disaster_type[]', String(disaster_type));
+    const params = new URLSearchParams({ appname, limit: String(Math.min(Math.max(Number(limit) || 50, 1), 100)) });
+    if (country) params.set('filter[field]', 'country.name');
+    if (country) params.set('filter[value]', String(country));
+    if (disaster_type && !country) {
+      params.set('filter[field]', 'type.name');
+      params.set('filter[value]', String(disaster_type));
+    }
 
-    const cacheKey = `reliefweb_${params.toString()}`;
+    const cacheKey = `reliefweb_v2_${params.toString()}`;
     const cached = cache.get(cacheKey);
     if (cached) return res.json(cached);
 
-    const resp = await fetch(`https://api.reliefweb.int/v1/reports?${params}`);
+    const resp = await fetch(`https://api.reliefweb.int/v2/reports?${params}`, {
+      signal: AbortSignal.timeout(12000),
+    });
     if (!resp.ok) {
-      return res.status(resp.status).json({
-        error: `ReliefWeb API unavailable (HTTP ${resp.status}) — the v1 reports API was retired and v2 requires an approved appname. Register at apidoc.reliefweb.int.`,
+      return res.status(resp.status >= 400 ? resp.status : 502).json({
+        error: `ReliefWeb v2 returned HTTP ${resp.status}. Verify RELIEFWEB_APPNAME approval at apidoc.reliefweb.int.`,
+        alternative: '/api/gdacs/alerts',
       });
     }
     const data = await resp.json();
@@ -6364,14 +6432,18 @@ app.get('/api/otx', async (req: express.Request, res: express.Response) => {
     const apiKey = keyManager.get('OTX_API_KEY');
     if (!apiKey) return res.status(503).json({ error: 'OTX_API_KEY is not configured — please configure it in Settings -> API Vault' });
 
-    const { section = 'general', limit = '50' } = req.query;
+    const allowedSections = new Set(['subscribed', 'activity', 'user']);
+    const rawSection = String(req.query.section || 'subscribed').toLowerCase();
+    const section = allowedSections.has(rawSection) ? rawSection : 'subscribed';
+    const limit = String(Math.min(Math.max(Number(req.query.limit) || 50, 1), 100));
 
-    const cacheKey = `otx_${section}`;
+    const cacheKey = `otx_${section}_${limit}`;
     const cached = cache.get(cacheKey);
     if (cached) return res.json(cached);
 
     const resp = await fetch(`https://otx.alienvault.com/api/v1/pulses/${section}?limit=${limit}`, {
       headers: { 'X-OTX-API-KEY': apiKey },
+      signal: AbortSignal.timeout(12000),
     });
     if (!resp.ok) return res.status(resp.status).json({ error: `OTX ${resp.status}` });
     const data = await resp.json();
@@ -6890,6 +6962,9 @@ app.post('/api/omninet/generate-stream', authGuard, async (req: express.Request,
 
 // Airspaces endpoint (lazy, gzip-streamed fallback; extracted to server/routes/airspaces.ts)
 registerAirspaceRoutes(app, { cache, logger, baseDir: __dirname });
+
+// Last-Mile Lifeline endpoints (rainfall E-D, heat wet-bulb, flood passability, shelters, routing, triage)
+registerLifelineRoutes(app, { cache, keyManager, logger });
 
 // --- REAL DATA FETCHERS PER GROUP ---
 
@@ -8906,36 +8981,20 @@ app.get('/api/geospatial/overpass', async (req: express.Request, res: express.Re
     const clampedLonMin = Math.max(lonMin, lonMax - 5);
 
     const query = cleanType === 'building'
-      ? `[out:json][timeout:20][maxsize:500000];(way["building"](${clampedLatMin},${clampedLonMin},${latMax},${lonMax});>;);out 50;`
+      ? `[out:json][timeout:15][maxsize:500000];way["building"](${clampedLatMin},${clampedLonMin},${latMax},${lonMax});out center 80;`
       : cleanType === 'road' || cleanType === 'highway'
-      ? `[out:json][timeout:20][maxsize:500000];(way["highway"](${clampedLatMin},${clampedLonMin},${latMax},${lonMax});>;);out 50;`
-      : `[out:json][timeout:20][maxsize:500000];(node["amenity"="${cleanType}"](${latMin},${lonMin},${latMax},${lonMax});node["emergency"="${cleanType}"](${latMin},${lonMin},${latMax},${lonMax});node[${JSON.stringify(cleanType)}](${latMin},${lonMin},${latMax},${lonMax}););out 50;`;
+      ? `[out:json][timeout:15][maxsize:500000];way["highway"](${clampedLatMin},${clampedLonMin},${latMax},${lonMax});out center 80;`
+      : `[out:json][timeout:15][maxsize:500000];(nwr["amenity"="${cleanType}"](${latMin},${lonMin},${latMax},${lonMax});nwr["emergency"="${cleanType}"](${latMin},${lonMin},${latMax},${lonMax}););out center 80;`;
 
-    const resp = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'curl/8.7' },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(25000),
-    });
-    if (!resp.ok) {
-      const retryResp = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'curl/8.7' },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(25000),
-      });
-      if (!retryResp.ok) {
-        res.json({ elements: [], count: 0, note: 'Overpass API temporarily rate-limited; returned empty element set' });
-        return;
-      }
-      const data = await retryResp.json();
-      cache.set(cacheKey, data, 3600);
-      res.json(data);
-      return;
-    }
-    const data = await resp.json();
-    cache.set(cacheKey, data, 3600);
-    res.json(data);
+    const result = await queryOverpassWithFailover(query, { timeoutMs: 12000 });
+    const payload = {
+      elements: result.elements,
+      count: result.elements.length,
+      ...(result.mirror ? { mirror: result.mirror } : {}),
+      ...(result.note ? { note: result.note } : {}),
+    };
+    if (result.elements.length > 0) cache.set(cacheKey, payload, 3600);
+    res.json(payload);
   } catch (e) {
     logger.warn({ err: e }, 'Overpass API query failed');
     res.json({ elements: [], count: 0, note: 'Overpass API temporarily unavailable or timed out' });

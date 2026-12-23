@@ -526,6 +526,14 @@ export const LAYER_CATEGORIES: LayerCategory[] = [
     dataSource: '',
   },
   {
+    id: 'shakemap_recent', label: 'USGS ShakeMaps', symbol: '◎',
+    color: '#f97316', motionType: 'radar', group: 'seismic',
+    type: 'point', description: 'Recent USGS ShakeMap instrumented ground-shaking intensity (MMI) zones',
+    dataSource: 'https://earthquake.usgs.gov/data/shakemap/',
+    badge: 'LIVE',
+    sub: 'Instrumental MMI shaking',
+  },
+  {
     id: 'flight_tracks', label: 'Flight Tracks', symbol: '≷',
     color: '#1eaf5b', motionType: 'dash', group: 'aviation',
     type: 'point', description: 'Live flight tracking from ADSB.lol',
@@ -627,10 +635,18 @@ export const LAYER_CATEGORIES: LayerCategory[] = [
   {
     id: 'disaster_alerts', label: 'Disaster Alerts', symbol: '⊈',
     color: '#af1876', motionType: 'flicker', group: 'hazards',
-    type: 'point', description: 'Global disaster alerts from GDACS',
+    type: 'point', description: 'Global disaster alerts from GDACS + NWS weather alerts',
     dataSource: 'https://www.gdacs.org/',
     badge: 'LIVE',
-    sub: 'GDACS Alerts',
+    sub: 'GDACS + NWS Alerts',
+  },
+  {
+    id: 'spc_outlook', label: 'Storm Outlooks (SPC)', symbol: '⟁',
+    color: '#f59e0b', motionType: 'glow', group: 'hazards',
+    type: 'geojson', description: 'NOAA Storm Prediction Center Day 1 convective storm & tornado risk zones',
+    dataSource: 'https://www.spc.noaa.gov/',
+    badge: 'LIVE',
+    sub: 'NOAA SPC Day 1',
   },
   {
     id: 'disaster_near_me', label: 'Disasters Near Me', symbol: '⊉',
