@@ -273,7 +273,7 @@ function Badge({ label, level }: { label: string; level: string }) {
   );
 }
 
-/** Shifts camera target east by half the right-panel width so overlays sit centered in the visible gap. */
+/** Flies cleanly to target center — .cesium-container already excludes open right panels. */
 function flyToWithPanelInset(
   viewer: Cesium.Viewer,
   lat: number,
@@ -281,15 +281,8 @@ function flyToWithPanelInset(
   heightM: number,
   duration = 1.1,
 ) {
-  const canvasW = Math.max(viewer.canvas.clientWidth || 1280, 640);
-  const rightInsetPx = Math.min(410, canvasW * 0.48);
-  const pixelShiftX = rightInsetPx * 0.5;
-  const fovy = (viewer.camera.frustum as Cesium.PerspectiveFrustum)?.fovy ?? Cesium.Math.toRadians(60);
-  const metersPerPx = (2 * heightM * Math.tan(fovy / 2)) / Math.max(viewer.canvas.clientHeight || 720, 480);
-  const dLonDeg = (pixelShiftX * metersPerPx) / Math.max(15000, 111320 * Math.cos(Cesium.Math.toRadians(lat)));
-
   viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(lon + dLonDeg, lat, heightM),
+    destination: Cesium.Cartesian3.fromDegrees(lon, lat, heightM),
     duration,
   });
 }

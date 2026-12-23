@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Cctv, Camera, Monitor, Eye, Brain, Search as SearchIcon, Activity, Crosshair, Network, Bot, BarChart3, Share2, Key, Lock, Wrench, Save, Cog, Flame, Clapperboard, Film, Pencil, Navigation2, Satellite, Timer, RefreshCw, History, Plus, Upload, AlertTriangle, ClipboardList, CheckCircle, Loader, XCircle, Hourglass, MessageCircle, ChevronDown, ChevronRight, Package, Mic, Square, Send, Paperclip, Image, FileSpreadsheet, Volume2, Link, Grid, Circle, DollarSign, Target, ThumbsUp, ThumbsDown, Database, Radio, MapPin, Globe, Newspaper, Moon, Mountain, X, ChevronLeft, Ruler, Clock, Play, Pause, SkipBack, Thermometer, Shield, Plane, FlaskConical, Trash2, FileDown, Layers, Rocket, Wind, Waves, Anchor, Sliders, GitFork, Zap, Compass, Landmark, Video, Car } from 'lucide-react';
+import { Cctv, Camera, Monitor, Eye, Brain, Search as SearchIcon, Activity, Crosshair, Network, Bot, BarChart3, Share2, Key, Lock, Wrench, Save, Cog, Flame, Clapperboard, Film, Pencil, Navigation2, Satellite, Timer, RefreshCw, History, Plus, Upload, AlertTriangle, ClipboardList, CheckCircle, Loader, XCircle, Hourglass, MessageCircle, ChevronDown, ChevronRight, Package, Mic, Square, Send, Paperclip, Image, FileSpreadsheet, Volume2, Link, Grid, Circle, DollarSign, Target, ThumbsUp, ThumbsDown, Database, Radio, MapPin, Globe, Newspaper, Sun, Moon, Mountain, X, ChevronLeft, Ruler, Clock, Play, Pause, SkipBack, Thermometer, Shield, Plane, FlaskConical, Trash2, FileDown, Layers, Rocket, Wind, Waves, Anchor, Sliders, GitFork, Zap, Compass, Landmark, Video, Car } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import LoginModal from '@/components/LoginModal';
@@ -1769,7 +1769,26 @@ export default function App() {
   const [studyNorth, setStudyNorth] = useState('38.0');
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
-  const [showIntelFeed, setShowIntelFeed] = useState(false);
+  const [showIntelFeed, setShowIntelFeed] = useState(true);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      return localStorage.getItem('terranoetis.theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280,
+  );
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('terranoetis.theme', theme); } catch { /* ignore */ }
+  }, [theme]);
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [activeLayerCount, setActiveLayerCount] = useState(0);
   const [activeEvents, setActiveEvents] = useState(0);
   const [weatherCards, setWeatherCards] = useState<WeatherCardData[]>([]);
@@ -2290,6 +2309,81 @@ export default function App() {
   const [flightTravelHud, setFlightTravelHud] = useState<{ callsign: string; lat: number; lon: number; altFt: number; speedKts: number; speedKmh: number; heading: number; vs: number; pitch?: number } | null>(null);
   const [intelFeed, setIntelFeed] = useState<IntelFeedItem[]>([]);
   const [intelFilter, setIntelFilter] = useState('all');
+
+  // Dynamically compute the right-side panel inset so the globe stays centered in
+  // the visible gap and CameraControls shifts left of whichever panel is open.
+  const rightPanelInsetPx = useMemo(() => {
+    if (satTravel || flightTravel || heliFlying) return 0;
+    const widths: number[] = [];
+    if (showIntelFeed) widths.push(390);
+    if (showStudyArea) widths.push(350);
+    if (showAnalytics) widths.push(350);
+    if (showAnalyticsWorkbench) widths.push(450);
+    if (showMultiHazardPanel) widths.push(490);
+    if (showMemoryExplorer) widths.push(450);
+    if (showMarketIntelPanel) widths.push(390);
+    if (showSatelliteImagery) widths.push(380);
+    if (showLandCoverMapper) widths.push(430);
+    if (showLifelinePanel) widths.push(410);
+    if (showArchaeologyPanel) widths.push(544);
+    if (showScenarioGallery) widths.push(530);
+    if (showScenarioEditor) widths.push(450);
+    if (showCinematicDirector) widths.push(450);
+    if (showSpatialSketching) widths.push(370);
+    if (chatState.showAI && !chatState.chatCollapsed) {
+      widths.push((chatState.chatPanelWidth || 400) + 12);
+    }
+    const raw = widths.length ? Math.max(...widths) : 0;
+    const sidebarW = sidebarCollapsed ? 0 : 280;
+    return Math.min(raw, Math.max(0, viewportWidth - sidebarW - 320));
+  }, [
+    satTravel, flightTravel, heliFlying,
+    showIntelFeed, showStudyArea, showAnalytics, showAnalyticsWorkbench,
+    showMultiHazardPanel, showMemoryExplorer, showMarketIntelPanel,
+    showSatelliteImagery, showLandCoverMapper, showLifelinePanel,
+    showArchaeologyPanel, showScenarioGallery, showScenarioEditor,
+    showCinematicDirector, showSpatialSketching,
+    chatState.showAI, chatState.chatCollapsed, chatState.chatPanelWidth,
+    sidebarCollapsed, viewportWidth,
+  ]);
+  // Keep Earth centered in the visible gap [0, canvasW - rightPanelInsetPx] via
+  // native Cesium frustum xOffset — full-width starfield/2D map stays seamless
+  // behind and below open right-side panels with zero vertical background seam.
+  const applyCameraCenterOffset = useCallback((v: Cesium.Viewer, insetPx: number) => {
+    if (v.isDestroyed()) return;
+    if (v.scene.mode === Cesium.SceneMode.MORPHING) return;
+    const canvasH = Math.max(1, v.canvas.clientHeight || window.innerHeight);
+    const frustum = v.camera.frustum;
+    if (frustum instanceof Cesium.PerspectiveFrustum) {
+      const fovy = frustum.fovy ?? Cesium.Math.toRadians(60);
+      const near = frustum.near ?? 1;
+      const nearH = 2 * near * Math.tan(fovy / 2);
+      const mpp = nearH / canvasH;
+      frustum.xOffset = insetPx > 0 ? (insetPx / 2) * mpp : 0;
+    }
+    v.scene.requestRender();
+  }, []);
+
+  useEffect(() => {
+    const v = viewerRef.current;
+    if (!v || v.isDestroyed()) return;
+    applyCameraCenterOffset(v, rightPanelInsetPx);
+    const removeMorph = v.scene.morphComplete.addEventListener(() => applyCameraCenterOffset(v, rightPanelInsetPx));
+    let rafId = 0;
+    const endAt = performance.now() + 360;
+    const tick = () => {
+      if (!v.isDestroyed()) {
+        v.resize();
+        applyCameraCenterOffset(v, rightPanelInsetPx);
+      }
+      if (performance.now() < endAt) rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      removeMorph();
+    };
+  }, [rightPanelInsetPx, sidebarCollapsed, viewportWidth, loading, applyCameraCenterOffset]);
 
   // Fetch cross-sensor fused events when Intel Feed is active
   useEffect(() => {
@@ -12573,11 +12667,18 @@ case 'openPanel':
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
-      {/* Cesium Container */}
+      {/* Cesium Container — full width behind right panels so backdrop stays seamless */}
       <div
         ref={cesiumElRef}
         className={`cesium-container ${sidebarCollapsed ? 'full-width' : ''}`}
-        style={{ position: 'absolute', inset: 0, left: sidebarCollapsed ? 0 : 280, width: sidebarCollapsed ? '100%' : 'calc(100% - 280px)', height: '100%' }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          left: sidebarCollapsed ? 0 : 280,
+          right: 0,
+          width: sidebarCollapsed ? '100%' : 'calc(100% - 280px)',
+          height: '100%',
+        }}
       />
 
       {/* Loading Overlay */}
@@ -12716,6 +12817,16 @@ case 'openPanel':
               { label: 'Performance Monitor', icon: <Activity size={15} />, active: showPerfMonitor, onClick: () => setShowPerfMonitor(p => !p) },
             ]}
           />
+
+          <button
+            type="button"
+            className={`btn-icon ${theme === 'light' ? 'active' : ''}`}
+            onClick={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))}
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
         </div>
       </div>
 
@@ -13044,8 +13155,8 @@ case 'openPanel':
 
       {/* Social Panel */}
       {showIntelFeed && (
-        <div style={{ position: 'absolute', top: 60, right: 10, zIndex: getPanelZIndex('intel-feed', 110), width: 380 }}>
-          <Panel title="INTEL FEED" icon={<Radio size={16} />} accentColor="#3b82f6" iconColor="#60a5fa" titleColor="#93c5fd" onClose={() => setShowIntelFeed(false)} style={{ maxHeight: 'calc(100vh - 160px)' }}>
+        <div style={{ position: 'absolute', top: 64, right: 10, bottom: 52, zIndex: getPanelZIndex('intel-feed', 110), width: 380, display: 'flex', flexDirection: 'column' }}>
+          <Panel title="INTEL FEED" icon={<Radio size={16} />} accentColor="#3b82f6" iconColor="#60a5fa" titleColor="#93c5fd" onClose={() => setShowIntelFeed(false)} style={{ maxHeight: '100%' }}>
         <div style={{padding:'8px 12px',borderBottom:'1px solid var(--border)',display:'flex',gap:6,flexWrap:'wrap'}}>
           {[
             { id: 'all', label: 'All' },
@@ -13081,10 +13192,10 @@ case 'openPanel':
 
             if (filteredIntel.length === 0) {
               return (
-                <div style={{ padding: '36px 16px', textAlign: 'center', color: '#64748b', fontSize: 11 }}>
-                  <Radio size={24} style={{ margin: '0 auto 8px', opacity: 0.4 }} />
-                  <div style={{ color: '#94a3b8', fontWeight: 500 }}>No reports matching "{intelFilter}"</div>
-                  <div style={{ fontSize: 10, marginTop: 4, color: '#475569' }}>Live hazard feeds update automatically as alerts are issued</div>
+                <div style={{ padding: '36px 16px', textAlign: 'center', color: 'var(--text-dim)', fontSize: 11 }}>
+                  <Radio size={24} style={{ margin: '0 auto 8px', opacity: 0.45 }} />
+                  <div style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>No reports matching "{intelFilter}"</div>
+                  <div style={{ fontSize: 10, marginTop: 4, color: 'var(--text-muted)' }}>Live hazard feeds update automatically as alerts are issued</div>
                 </div>
               );
             }
@@ -13097,7 +13208,7 @@ case 'openPanel':
               if (item.type === 'flood') return { label: 'FLOOD', bg: 'rgba(59,130,246,0.2)', border: 'rgba(59,130,246,0.4)', color: '#60a5fa' };
               if (item.type === 'conflict') return { label: 'CONFLICT', bg: 'rgba(244,63,94,0.2)', border: 'rgba(244,63,94,0.4)', color: '#fb7185' };
               if (item.platform === 'youtube' || Boolean(item.youtubeVideoId)) return { label: 'LIVE VIDEO', bg: 'rgba(239,68,68,0.2)', border: 'rgba(239,68,68,0.4)', color: '#f87171' };
-              return { label: 'NEWS', bg: 'rgba(148,163,184,0.15)', border: 'rgba(148,163,184,0.3)', color: '#cbd5e1' };
+              return { label: 'NEWS', bg: 'rgba(148,163,184,0.18)', border: 'rgba(148,163,184,0.38)', color: 'var(--text-secondary)' };
             };
 
             return filteredIntel.map(item => {
@@ -13128,7 +13239,7 @@ case 'openPanel':
                     <span className="social-time" style={{ fontSize: 9, color: 'var(--text-muted)' }}>{item.timeLabel}</span>
                   </div>
 
-                  <div className="social-user" style={{ fontSize: 11, fontWeight: 600, color: '#f1f5f9', lineHeight: 1.4, marginBottom: 4 }}>
+                  <div className="social-user" style={{ fontSize: 11, fontWeight: 600, color: 'var(--text)', lineHeight: 1.4, marginBottom: 4 }}>
                     {item.title}
                   </div>
 
@@ -13270,6 +13381,7 @@ case 'openPanel':
             }
           }}
           pegmanActive={showSimulatorConsole}
+          rightOffset={rightPanelInsetPx + 16}
         />
       )}
 

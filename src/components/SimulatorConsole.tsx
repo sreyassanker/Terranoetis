@@ -1097,6 +1097,7 @@ export function SimulatorConsole({
         iconColor="#38bdf8"
         titleColor="#bae6fd"
         onClose={onClose}
+        forceDark
       >
         <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Header Subtitle with active mode indicator */}

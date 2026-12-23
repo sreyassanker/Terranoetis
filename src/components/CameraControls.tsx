@@ -7,6 +7,8 @@ interface CameraControlsProps {
   viewer: Cesium.Viewer | null;
   onTogglePegman?: () => void;
   pegmanActive?: boolean;
+  /** Distance from viewport right edge (px). Tracks open right-side panels automatically. */
+  rightOffset?: number;
 }
 
 const ZOOM_STEP_RATIO = 0.35;
@@ -24,12 +26,23 @@ const LOG_MIN = Math.log10(MIN_HEIGHT);
 const LOG_MAX = Math.log10(MAX_HEIGHT);
 const LOG_RANGE = LOG_MAX - LOG_MIN;
 
-export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraControlsProps) {
+export function CameraControls({ viewer, onTogglePegman, pegmanActive, rightOffset = 16 }: CameraControlsProps) {
   const [height, setHeight] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [sceneMode, setSceneMode] = useState<'3D' | '2D'>('3D');
   const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const lastHeightRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!viewer) return;
+    const syncMode = () => {
+      if (viewer.isDestroyed()) return;
+      setSceneMode(viewer.scene.mode === Cesium.SceneMode.SCENE2D ? '2D' : '3D');
+    };
+    syncMode();
+    return viewer.scene.morphComplete.addEventListener(syncMode);
+  }, [viewer]);
 
   useEffect(() => {
     if (!viewer) return;
@@ -56,9 +69,17 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraC
   }, []);
 
   const flyToHeight = useCallback((targetHeight: number) => {
-    if (!viewer) return;
+    if (!viewer || viewer.isDestroyed()) return;
     const cam = viewer.camera;
     const h = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, targetHeight));
+    if (viewer.scene.mode === Cesium.SceneMode.SCENE2D) {
+      const currentH = cam.positionCartographic.height;
+      const delta = currentH - h;
+      if (delta > 0) cam.zoomIn(delta);
+      else if (delta < 0) cam.zoomOut(-delta);
+      viewer.scene.requestRender();
+      return;
+    }
     const direction = cam.direction;
     const newPos = Cesium.Cartesian3.add(
       cam.position,
@@ -111,15 +132,21 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraC
   }, [isDragging, flyToHeight]);
 
   const startZoomIn = useCallback(() => {
-    if (!viewer) return;
+    if (!viewer || viewer.isDestroyed()) return;
     const doZoom = () => {
       const cam = viewer.camera;
       const h = cam.positionCartographic.height;
-      const dist = h * ZOOM_STEP_RATIO;
+      const dist = Math.min(h - MIN_HEIGHT, h * ZOOM_STEP_RATIO);
+      if (dist <= 0) return;
+      if (viewer.scene.mode === Cesium.SceneMode.SCENE2D) {
+        cam.zoomIn(dist);
+        viewer.scene.requestRender();
+        return;
+      }
       const direction = cam.direction;
       const newPos = Cesium.Cartesian3.add(
         cam.position,
-        Cesium.Cartesian3.multiplyByScalar(direction, dist, new Cesium.Cartesian3()),
+        Cesium.Cartesian3.multiplyByScalar(direction, h * ZOOM_STEP_RATIO, new Cesium.Cartesian3()),
         new Cesium.Cartesian3(),
       );
       const newCarto = Cesium.Cartographic.fromCartesian(newPos);
@@ -139,15 +166,21 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraC
   }, [viewer]);
 
   const startZoomOut = useCallback(() => {
-    if (!viewer) return;
+    if (!viewer || viewer.isDestroyed()) return;
     const doZoom = () => {
       const cam = viewer.camera;
       const h = cam.positionCartographic.height;
-      const dist = h * ZOOM_STEP_RATIO;
+      const dist = Math.min(MAX_HEIGHT - h, h * ZOOM_STEP_RATIO);
+      if (dist <= 0) return;
+      if (viewer.scene.mode === Cesium.SceneMode.SCENE2D) {
+        cam.zoomOut(dist);
+        viewer.scene.requestRender();
+        return;
+      }
       const direction = cam.direction;
       const newPos = Cesium.Cartesian3.add(
         cam.position,
-        Cesium.Cartesian3.multiplyByScalar(direction, -dist, new Cesium.Cartesian3()),
+        Cesium.Cartesian3.multiplyByScalar(direction, -(h * ZOOM_STEP_RATIO), new Cesium.Cartesian3()),
         new Cesium.Cartesian3(),
       );
       const newCarto = Cesium.Cartographic.fromCartesian(newPos);
@@ -167,7 +200,7 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraC
   }, [viewer]);
 
   const resetView = useCallback(() => {
-    if (!viewer) return;
+    if (!viewer || viewer.isDestroyed()) return;
     const cam = viewer.camera;
     const center = cam.pickEllipsoid(
       new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2),
@@ -179,7 +212,7 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraC
           Cesium.Math.toDegrees(Cesium.Cartographic.fromCartesian(center).latitude),
           25000000,
         )
-      : Cesium.Cartesian3.fromDegrees(0, 20, 25000000);
+      : Cesium.Cartesian3.fromDegrees(78, 22, 25000000);
     cam.flyTo({
       destination: dest,
       orientation: {
@@ -187,62 +220,53 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraC
         pitch: Cesium.Math.toRadians(-90),
         roll: 0,
       },
-      duration: 2.0,
+      duration: 1.6,
       easingFunction: Cesium.EasingFunction.CUBIC_IN_OUT,
     });
   }, [viewer]);
 
+  const toggleSceneMode = useCallback(() => {
+    if (!viewer || viewer.isDestroyed()) return;
+    if (viewer.scene.mode === Cesium.SceneMode.SCENE2D) {
+      setSceneMode('3D');
+      viewer.scene.morphTo3D(0.75);
+    } else {
+      setSceneMode('2D');
+      viewer.scene.morphTo2D(0.75);
+    }
+    viewer.scene.requestRender();
+  }, [viewer]);
+
   if (!viewer) return null;
 
-  const heightPct = Math.max(0, Math.min(100, ((Math.log10(height) - 2) / (Math.log10(MAX_HEIGHT) - 2)) * 100));
-
-  const btnBase: React.CSSProperties = {
-    width: 36,
-    height: 32,
-    border: 'none',
-    background: 'transparent',
-    color: '#e2e8f0',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 8,
-    transition: 'all 0.15s',
-  };
+  const heightPct = Math.max(0, Math.min(100, ((Math.log10(Math.max(height, MIN_HEIGHT)) - 2) / (Math.log10(MAX_HEIGHT) - 2)) * 100));
 
   return (
-    <div style={{
-      position: 'absolute',
-      bottom: 106,
-      right: 16,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: 3,
-      zIndex: 90,
-      userSelect: 'none',
-    } as React.CSSProperties}>
-      <div style={{
-        background: 'rgba(15,23,42,0.75)',
-        backdropFilter: 'blur(16px) saturate(180%)',
-        WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-        border: '1px solid rgba(148,163,184,0.12)',
-        borderRadius: 12,
-        padding: '4px 0',
+    <div
+      className="cam-controls"
+      style={{
+        position: 'absolute',
+        bottom: 62,
+        right: rightOffset,
+        transition: 'right 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 1,
-      }}>
+        gap: 4,
+        zIndex: 90,
+        userSelect: 'none',
+      }}
+    >
+      <div className="cam-controls-pill">
         <button
+          type="button"
+          className="cam-controls-btn"
           onMouseDown={startZoomIn}
           onMouseUp={stopHold}
-          onMouseLeave={e => { stopHold(); e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#e2e8f0'; }}
+          onMouseLeave={stopHold}
           onTouchStart={startZoomIn}
           onTouchEnd={stopHold}
           aria-label="Zoom in"
-          style={btnBase}
-          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(59,130,246,0.12)'; e.currentTarget.style.color = '#60a5fa'; }}
         >
           <Plus size={16} strokeWidth={2.5} />
         </button>
@@ -253,7 +277,7 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraC
           style={{
             width: 2,
             height: 72,
-            background: 'rgba(148,163,184,0.15)',
+            background: 'rgba(148,163,184,0.25)',
             borderRadius: 1,
             position: 'relative',
             margin: '2px 0',
@@ -265,7 +289,7 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraC
             left: 0,
             width: '100%',
             height: `${100 - heightPct}%`,
-            background: 'linear-gradient(to top, rgba(59,130,246,0.6), rgba(59,130,246,0.15))',
+            background: 'linear-gradient(to top, rgba(59,130,246,0.65), rgba(59,130,246,0.18))',
             borderRadius: 1,
             transition: isDragging ? 'none' : 'height 0.15s',
           }} />
@@ -277,99 +301,63 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive }: CameraC
             height: 8,
             borderRadius: '50%',
             background: '#60a5fa',
-            border: '2px solid rgba(15,23,42,0.8)',
+            border: '2px solid rgba(15,23,42,0.85)',
             transition: isDragging ? 'none' : 'bottom 0.15s',
           }} />
         </div>
 
         <button
+          type="button"
+          className="cam-controls-btn"
           onMouseDown={startZoomOut}
           onMouseUp={stopHold}
-          onMouseLeave={e => { stopHold(); e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#e2e8f0'; }}
+          onMouseLeave={stopHold}
           onTouchStart={startZoomOut}
           onTouchEnd={stopHold}
           aria-label="Zoom out"
-          style={btnBase}
-          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(59,130,246,0.12)'; e.currentTarget.style.color = '#60a5fa'; }}
         >
           <Minus size={16} strokeWidth={2.5} />
         </button>
       </div>
 
-      <div style={{
-        background: 'rgba(15,23,42,0.75)',
-        backdropFilter: 'blur(16px) saturate(180%)',
-        WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-        border: '1px solid rgba(148,163,184,0.12)',
-        borderRadius: 8,
-        padding: '3px 8px',
-        fontSize: 9,
-        color: '#94a3b8',
-        fontFamily: 'monospace',
-        whiteSpace: 'nowrap',
-        letterSpacing: '0.02em',
-      }}>
+      <div className="cam-controls-alt">
         {formatHeight(height)}
       </div>
 
       <button
+        type="button"
+        onClick={toggleSceneMode}
+        aria-label={`Switch to ${sceneMode === '3D' ? '2D map' : '3D globe'}`}
+        title={sceneMode === '3D' ? 'Switch to 2D flat map' : 'Switch to 3D globe'}
+        className={`cam-controls-chip ${sceneMode === '2D' ? 'active' : ''}`}
+        style={{
+          fontSize: 10,
+          fontWeight: 700,
+          letterSpacing: 0.4,
+          fontFamily: 'monospace',
+        }}
+      >
+        {sceneMode}
+      </button>
+
+      <button
+        type="button"
         onClick={resetView}
         aria-label="Reset view"
         title="Reset to default view"
-        style={{
-          width: 36,
-          height: 30,
-          border: '1px solid rgba(148,163,184,0.12)',
-          background: 'rgba(15,23,42,0.75)',
-          backdropFilter: 'blur(16px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-          color: '#94a3b8',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 8,
-          transition: 'all 0.15s',
-        } as React.CSSProperties}
-        onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(59,130,246,0.3)'; e.currentTarget.style.color = '#60a5fa'; }}
-        onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(148,163,184,0.12)'; e.currentTarget.style.color = '#94a3b8'; }}
+        className="cam-controls-chip"
       >
         <Target size={13} />
       </button>
 
       {onTogglePegman && (
         <button
+          type="button"
           onClick={onTogglePegman}
           aria-label="Flight & Exploration Simulator Console"
           title={pegmanActive ? 'Close Simulator Console' : 'Open Flight & Exploration Simulator Console'}
-          style={{
-            width: 36,
-            height: 34,
-            border: pegmanActive ? '1.5px solid #FBBC04' : '1px solid rgba(148,163,184,0.12)',
-            background: pegmanActive ? 'rgba(251,188,4,0.22)' : 'rgba(15,23,42,0.75)',
-            boxShadow: pegmanActive ? '0 0 14px rgba(251,188,4,0.5)' : 'none',
-            backdropFilter: 'blur(16px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: 8,
-            transition: 'all 0.15s',
-            position: 'relative',
-          } as React.CSSProperties}
-          onMouseEnter={e => {
-            if (!pegmanActive) {
-              e.currentTarget.style.borderColor = 'rgba(251,188,4,0.4)';
-              e.currentTarget.style.background = 'rgba(251,188,4,0.1)';
-            }
-          }}
-          onMouseLeave={e => {
-            if (!pegmanActive) {
-              e.currentTarget.style.borderColor = 'rgba(148,163,184,0.12)';
-              e.currentTarget.style.background = 'rgba(15,23,42,0.75)';
-            }
-          }}
+          className={`cam-controls-chip ${pegmanActive ? 'pegman-active' : ''}`}
+          style={{ height: 34, position: 'relative' }}
         >
           <img
             src={getPegmanSvgUri()}
