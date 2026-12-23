@@ -1,6 +1,7 @@
 import { getDb } from '../db/index';
 import { logger } from '../observability/logger';
 import { keyManager } from '../keyManager';
+import { localAiManager } from '../localAiManager';
 
 // ── Types ───────────────────────────────────────────────────────
 
@@ -473,18 +474,25 @@ export class Omninet {
     const apiKey = this.resolveApiKey(config) || '';
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
-    const resp = await fetch(`${config.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers,
-      signal,
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'user', content: capPromptKeepingQuery(prompt, config.local ? 3500 : config.name === 'groq' ? 12000 : 32000) }],
-        max_tokens: config.local ? Math.min(options?.maxTokens ?? 600, 600) : (options?.maxTokens ?? 1024),
-        temperature: options?.temperature ?? 0.3,
-        ...(model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
-      }),
-    });
+    const isLocalGguf = config.name === 'local-gguf';
+    if (isLocalGguf) localAiManager.beginRequest();
+    let resp: Response;
+    try {
+      resp = await fetch(`${config.baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers,
+        signal,
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'user', content: capPromptKeepingQuery(prompt, config.local ? 3500 : config.name === 'groq' ? 12000 : 32000) }],
+          max_tokens: config.local ? Math.min(options?.maxTokens ?? 600, 600) : (options?.maxTokens ?? 1024),
+          temperature: options?.temperature ?? 0.3,
+          ...(model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
+        }),
+      });
+    } finally {
+      if (isLocalGguf) localAiManager.endRequest();
+    }
     if (!resp.ok) {
       const errBody = await resp.text().catch(() => '');
       throw new Error(`${config.name} HTTP ${resp.status}: ${errBody}`);

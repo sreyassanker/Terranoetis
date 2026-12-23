@@ -4,7 +4,7 @@
   "code_file": "main.py",
   "language": "python",
   "kernel_type": "script",
-  "enable_gpu": true,
+  "enable_gpu": false,
   "enable_internet": true,
   "dataset_sources": [],
   "kernel_sources": [],

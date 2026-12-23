@@ -7,7 +7,6 @@ import { spawn, exec } from 'child_process';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
-import puppeteer from 'puppeteer';
 import * as cheerio from 'cheerio';
 import Parser from 'rss-parser';
 import * as satellite from 'satellite.js';
@@ -188,6 +187,8 @@ import { bayFireDetector } from './foundation-models/bayFireDetector';
 import { weatherForecaster } from './foundation-models/weatherForecaster';
 import { agricultureMonitor } from './foundation-models/agricultureMonitor';
 import { localAiManager } from './localAiManager';
+import { registerLocalAiRoutes } from './routes/localAi';
+import { registerAirspaceRoutes } from './routes/airspaces';
 function loadEnvironment(): void {
   // 1. Standard process.cwd() .env
   dotenv.config();
@@ -950,7 +951,7 @@ function registerDefaultTools() {
     { name:'mm_fusion_nearby', category:'multimodal', description:'Find fused multimodal events near a lat/lon within a radius', exampleQueries:['nearby events','events near me','multimodal nearby'], schema:{type:'api',endpoint:'/api/multimodal/fusion/nearby',method:'GET',params:{lat:'latitude',lon:'longitude',radius:'search radius in km'}} },
 
     // ── Simulation / Physics Models ──
-    { name:'simulate_run', category:'simulation', description:'Run a physics simulation model. Models: farsite-lite (wildfire), adcirc-lite (tsunami), wrf-lite (atmosphere), hysplit-lite (ash dispersion), fno-surrogate (weather prediction). Returns result grids.', exampleQueries:['run simulation','simulate wildfire','tsunami simulation','weather model','ash dispersion','fire spread model'], schema:{type:'api',endpoint:'/api/simulate/run',method:'POST',params:{model:'model name (farsite-lite/adcirc-lite/wrf-lite/hysplit-lite/fno-surrogate)',params:'model-specific parameters object'}} },
+    { name:'simulate_run', category:'simulation', description:'Run a physics simulation model. Models: farsite-lite (wildfire), adcirc-lite (tsunami), wrf-lite (atmosphere), hysplit-lite (ash dispersion), fno-surrogate (weather forecast proxy — uses remote FNO_ONNX_ENDPOINT if configured, else wrf-lite / Open-Meteo). Returns result grids.', exampleQueries:['run simulation','simulate wildfire','tsunami simulation','weather model','ash dispersion','fire spread model'], schema:{type:'api',endpoint:'/api/simulate/run',method:'POST',params:{model:'model name (farsite-lite/adcirc-lite/wrf-lite/hysplit-lite/fno-surrogate)',params:'model-specific parameters object'}} },
     { name:'simulate_templates', category:'simulation', description:'List available simulation models with their input/output schemas', exampleQueries:['simulation models','available simulations','model templates'], schema:{type:'api',endpoint:'/api/simulate/templates',method:'GET'} },
 
     // ── Scenarios ──
@@ -1375,18 +1376,6 @@ const dbMaintenanceTimer = setInterval(() => {
   runDatabaseMaintenance();
 }, 6 * 3600 * 1000);
 dbMaintenanceTimer.unref();
-
-// Singleton browser for Puppeteer-based scrapers
-let puppeteerBrowser: Awaited<ReturnType<typeof puppeteer.launch>> | null = null;
-let browserPromise: Promise<Awaited<ReturnType<typeof puppeteer.launch>>> | null = null;
-async function getBrowser() {
-  if (puppeteerBrowser && puppeteerBrowser.connected) return puppeteerBrowser;
-  if (!browserPromise) {
-    browserPromise = puppeteer.launch({ headless: true, args: ['--no-sandbox'] });
-  }
-  puppeteerBrowser = await browserPromise;
-  return puppeteerBrowser;
-}
 
 async function cachedFetch<T>(key: string, url: string, ttl = 60, init?: RequestInit, res?: express.Response): Promise<T> {
   const hit = await getCached<T>(key);
@@ -1935,122 +1924,8 @@ app.post('/api/admin/plugins/:id/toggle', requireRole('admin'), (req: express.Re
   res.json({ ok: true, id: pluginId, enabled });
 });
 
-// ── Professional Local AI Model Hub API ─────────────────────────
-app.get('/api/admin/local-ai/device', requireRole('admin'), (_req: express.Request, res: express.Response) => {
-  res.json(localAiManager.getDeviceSpecs());
-});
-
-app.get('/api/admin/local-ai/catalog', requireRole('admin'), (_req: express.Request, res: express.Response) => {
-  res.json({
-    device: localAiManager.getDeviceSpecs(),
-    models: localAiManager.getCuratedCatalog(),
-  });
-});
-
-app.get('/api/admin/local-ai/installed', requireRole('admin'), (_req: express.Request, res: express.Response) => {
-  res.json({
-    models: localAiManager.listInstalledModels(),
-    activeModel: localAiManager.getActiveModelName(),
-    isRunning: localAiManager.isProcessRunning(),
-  });
-});
-
-app.get('/api/admin/local-ai/search', requireRole('admin'), async (req: express.Request, res: express.Response) => {
-  try {
-    const q = String(req.query.q || '');
-    const results = await localAiManager.searchHuggingFaceHub(q);
-    res.json({ results });
-  } catch (err) {
-    res.status(502).json({ error: (err as Error).message });
-  }
-});
-
-app.get('/api/admin/local-ai/repo-files', requireRole('admin'), async (req: express.Request, res: express.Response) => {
-  try {
-    const repo = String(req.query.repo || '');
-    if (!repo) return res.status(400).json({ error: 'repo parameter required' });
-    const files = await localAiManager.getRepoFiles(repo);
-    res.json({ repo, files });
-  } catch (err) {
-    res.status(502).json({ error: (err as Error).message });
-  }
-});
-
-app.get('/api/admin/local-ai/download-status', requireRole('admin'), (_req: express.Request, res: express.Response) => {
-  res.json(localAiManager.getDownloadStatus());
-});
-
-app.post('/api/admin/local-ai/download', requireRole('admin'), (req: express.Request, res: express.Response) => {
-  const { repoId, fileName, downloadUrl } = req.body || {};
-  if (!fileName || !downloadUrl) {
-    return res.status(400).json({ error: 'fileName and downloadUrl required' });
-  }
-  localAiManager.startDownload({ repoId: repoId || 'huggingface', fileName, downloadUrl }).catch((err) => {
-    logger.error({ err }, '[LocalAi] Download error');
-  });
-  res.json({ ok: true, message: `Download started for ${fileName}` });
-});
-
-app.post('/api/admin/local-ai/cancel', requireRole('admin'), (_req: express.Request, res: express.Response) => {
-  const result = localAiManager.cancelDownload();
-  res.json(result);
-});
-
-app.post('/api/admin/local-ai/activate', requireRole('admin'), (req: express.Request, res: express.Response) => {
-  const { filename } = req.body || {};
-  if (!filename) return res.status(400).json({ error: 'filename required' });
-  const result = localAiManager.setActiveModel(filename);
-  if (result.ok) {
-    void omninet.triggerImmediateHealthChecks();
-  }
-  res.json(result);
-});
-
-app.delete('/api/admin/local-ai/models/:filename', requireRole('admin'), (req: express.Request, res: express.Response) => {
-  const result = localAiManager.deleteModel(req.params.filename);
-  if (result.ok) {
-    void omninet.triggerImmediateHealthChecks();
-  }
-  res.status(result.ok ? 200 : 400).json(result);
-});
-
-app.post('/api/admin/local-ai/clean-partials', requireRole('admin'), (_req: express.Request, res: express.Response) => {
-  const result = localAiManager.cleanOrphanedPartials();
-  res.json(result);
-});
-
-// Legacy backwards-compatible endpoints for older UI callers
-app.get('/api/admin/models/gguf-status', requireRole('admin'), (_req: express.Request, res: express.Response) => {
-  const installed = localAiManager.listInstalledModels();
-  const dlStatus = localAiManager.getDownloadStatus();
-  res.json({
-    installed: installed.length > 0,
-    size: installed[0]?.sizeBytes || 0,
-    models: installed,
-    download: dlStatus,
-  });
-});
-
-app.post('/api/admin/models/gguf-download', requireRole('admin'), (_req: express.Request, res: express.Response) => {
-  const defaultModel = localAiManager.getCuratedCatalog()[3] || localAiManager.getCuratedCatalog()[0];
-  localAiManager.startDownload({
-    repoId: defaultModel.repo,
-    fileName: defaultModel.file,
-    downloadUrl: defaultModel.downloadUrl,
-  }).catch((err) => logger.error({ err }, 'GGUF legacy download error'));
-  res.json({ ok: true, started: true, message: `Model download started: ${defaultModel.file}` });
-});
-
-app.delete('/api/admin/models/gguf', requireRole('admin'), (_req: express.Request, res: express.Response) => {
-  localAiManager.cancelDownload();
-  const installed = localAiManager.listInstalledModels();
-  let removed = false;
-  for (const m of installed) {
-    localAiManager.deleteModel(m.filename);
-    removed = true;
-  }
-  res.json({ ok: true, removed });
-});
+// ── Professional Local AI Model Hub API (extracted to server/routes/localAi.ts) ──
+registerLocalAiRoutes(app, { requireRole, omninet, logger });
 
 app.get('/api/config/apis', (_req: express.Request, res: express.Response) => {
   // Return available APIs and their registration links
@@ -7013,99 +6888,8 @@ app.post('/api/omninet/generate-stream', authGuard, async (req: express.Request,
   }
 });
 
-// Simplify GeoJSON: reduce coordinate precision, skip tiny features
-function simplifyAirspaces(features: any[]): any[] {
-  const MIN_AREA_DEG2 = 0.001; // skip features smaller than ~0.001 sq deg
-  return features.filter(f => {
-    const coords = f?.geometry?.coordinates;
-    if (!coords?.length) return false;
-    // Simplify polygon coordinates (reduce precision to 3 decimals)
-    if (f.geometry.type === 'Polygon') {
-      f.geometry.coordinates = coords.map((ring: number[][]) =>
-        ring.map((p: number[]) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000])
-      );
-      // Rough area check via bounding box
-      const lats = f.geometry.coordinates[0].map((p: number[]) => p[1]);
-      const lons = f.geometry.coordinates[0].map((p: number[]) => p[0]);
-      const area = (Math.max(...lats) - Math.min(...lats)) * (Math.max(...lons) - Math.min(...lons));
-      return area >= MIN_AREA_DEG2;
-    }
-    if (f.geometry.type === 'MultiPolygon') {
-      f.geometry.coordinates = coords.map((poly: number[][][]) =>
-        poly.map((ring: number[][]) =>
-          ring.map((p: number[]) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000])
-        )
-      );
-      const lats = f.geometry.coordinates[0][0].map((p: number[]) => p[1]);
-      const lons = f.geometry.coordinates[0][0].map((p: number[]) => p[0]);
-      const area = (Math.max(...lats) - Math.min(...lats)) * (Math.max(...lons) - Math.min(...lons));
-      return area >= MIN_AREA_DEG2;
-    }
-    return true;
-  });
-}
-
-async function fetchAndCacheAirspaces(): Promise<{ type: string; features: any[] }> {
-  const cacheKey = 'airspaces';
-  const cached = cache.get<{ type: string; features: any[] }>(cacheKey);
-  if (cached) return cached;
-
-  const combined: { type: string; features: any[] } = { type: 'FeatureCollection', features: [] };
-  const countryCodes = ['at', 'au', 'ba', 'be', 'bf', 'bg', 'bh', 'bj', 'bn', 'br', 'bw', 'by', 'de', 'al', 'am', 'ao', 'ar', 'ae', 'af'];
-  const baseUrl = 'https://storage.googleapis.com/29f98e10-a489-4c82-ae5e-489dbcd4912f';
-
-  const results = await Promise.allSettled(
-    countryCodes.map(code =>
-      fetch(`${baseUrl}/${code}_asp.geojson`, { signal: AbortSignal.timeout(10000) })
-        .then(r => r.ok ? r.json() : Promise.reject(new Error(`${code}: ${r.status}`)))
-    )
-  );
-
-  for (const result of results) {
-    if (result.status === 'fulfilled' && (result.value as any)?.features) {
-      combined.features.push(...(result.value as any).features);
-    }
-  }
-
-  if (combined.features.length === 0) {
-    try {
-      const candidates = [
-        path.join(__dirname, 'combined_airspaces.geojson'),
-        path.join(__dirname, '../public/data/combined_airspaces.geojson'),
-        path.join(__dirname, 'public/data/combined_airspaces.geojson'),
-        path.join(__dirname, 'data/combined_airspaces.geojson'),
-        path.join(process.cwd(), 'public/data/combined_airspaces.geojson'),
-      ];
-      const localPath = candidates.find(p => fs.existsSync(p));
-      if (!localPath) {
-        throw new Error(`Airspace file not found in any candidate path: ${candidates.join(', ')}`);
-      }
-      const localData = JSON.parse(fs.readFileSync(localPath, 'utf8'));
-      if (localData?.features) {
-        combined.features = localData.features;
-      }
-    } catch (localErr) {
-      logger.warn({ err: localErr }, 'Local airspace file not found');
-      throw new Error('No airspace data available');
-    }
-  }
-
-  const simplified = simplifyAirspaces(combined.features);
-  combined.features = simplified;
-  logger.info(`Caching ${combined.features.length} simplified airspace features (was ${combined.features.length > 0 ? 'simplified' : 'none'})`);
-  cache.set(cacheKey, combined, 3600);
-  return combined;
-}
-
-app.get('/api/airspaces', async (_req: express.Request, res: express.Response) => {
-  try {
-    const combined = await fetchAndCacheAirspaces();
-    res.json(combined);
-  } catch (e) {
-    logger.error({ err: e }, 'Failed to serve airspace data');
-    res.status(502).json({ error: 'Failed to load airspace data' });
-  }
-});
+// Airspaces endpoint (lazy, gzip-streamed fallback; extracted to server/routes/airspaces.ts)
+registerAirspaceRoutes(app, { cache, logger, baseDir: __dirname });
 
 // --- REAL DATA FETCHERS PER GROUP ---
 
@@ -15820,7 +15604,7 @@ httpServer.listen(PORT, '0.0.0.0', () => {
   // Lazy / Idle background initialization: Defer heavy pre-warming and proactive
   // background loops until 15s after startup settles to keep launch RAM (<100MB) and CPU (<1s)
   setTimeout(() => {
-    fetchAndCacheAirspaces().then(() => logger.info('Airspace cache pre-warmed')).catch(() => {});
+    // Airspaces now load lazily on first /api/airspaces request to keep idle boot RAM minimal.
     fetchOceanCurrents().then(r => logger.info({ count: r.length }, 'Ocean currents cache pre-warmed')).catch(e => logger.error({ err: String(e) }, 'Ocean currents pre-warm failed'));
     fetchSatellites().then(r => logger.info({ count: r.length }, 'Satellite TLE cache pre-warmed')).catch(e => logger.warn({ err: String(e) }, 'Satellite TLE pre-warm failed'));
     setInterval(() => {
@@ -15907,14 +15691,6 @@ function gracefulShutdown(signal: string) {
     pubsub.removeAllListeners();
     await jobQueue.shutdown(10000);
     closeDb();
-    if (puppeteerBrowser && puppeteerBrowser.connected) {
-      try {
-        await puppeteerBrowser.close();
-        logger.info('Puppeteer browser closed.');
-      } catch (err) {
-        logger.error({ err }, 'Error closing Puppeteer browser');
-      }
-    }
     process.exit(0);
   });
   setTimeout(() => {

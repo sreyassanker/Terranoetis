@@ -125,10 +125,26 @@ export function buildLlamaServerArgs(
   return args;
 }
 
+/**
+ * Returns the idle auto-unload timeout (ms) before stopping llama-server to
+ * reclaim unified/Metal RAM. Honors LLAMA_IDLE_TIMEOUT_MS (0 disables).
+ */
+export function resolveIdleUnloadMs(specs: Pick<DeviceSpecs, 'ramTotalGb'>): number {
+  const envMs = Number.parseInt(process.env.LLAMA_IDLE_TIMEOUT_MS || '', 10);
+  if (Number.isFinite(envMs) && envMs >= 0) return envMs;
+  if (specs.ramTotalGb <= 8.5) return 5 * 60 * 1000;
+  if (specs.ramTotalGb <= 16.5) return 15 * 60 * 1000;
+  return 30 * 60 * 1000;
+}
+
 class LocalAiManager {
   private activeProcess: ChildProcess | null = null;
   private activeModelPath: string | null = null;
   private activeModelName: string | null = null;
+  private lastActivityAt: number = 0;
+  private inFlightRequests: number = 0;
+  private idleTimer: ReturnType<typeof setInterval> | null = null;
+  private idleUnloadMs: number = 0;
   private downloadAbort: AbortController | null = null;
   private downloadState: DownloadState = {
     running: false,
@@ -795,8 +811,11 @@ class LocalAiManager {
       this.activeProcess = child;
       this.activeModelPath = target.path;
       this.activeModelName = target.filename;
+      this.idleUnloadMs = resolveIdleUnloadMs(specs);
+      this.lastActivityAt = Date.now();
+      this.startIdleWatchdog();
 
-      logger.info({ port, model: target.path, bin }, '[LocalAiManager] Active local AI model started');
+      logger.info({ port, model: target.path, bin, idleUnloadMs: this.idleUnloadMs }, '[LocalAiManager] Active local AI model started');
 
       return {
         ok: true,
@@ -812,7 +831,60 @@ class LocalAiManager {
     }
   }
 
+  public touchActivity(): void {
+    this.lastActivityAt = Date.now();
+  }
+
+  public beginRequest(): void {
+    this.inFlightRequests++;
+    this.lastActivityAt = Date.now();
+  }
+
+  public endRequest(): void {
+    this.inFlightRequests = Math.max(0, this.inFlightRequests - 1);
+    this.lastActivityAt = Date.now();
+  }
+
+  public getIdleUnloadMs(): number {
+    return this.idleUnloadMs || resolveIdleUnloadMs(this.getDeviceSpecs());
+  }
+
+  public getLastActivityAt(): number | null {
+    return this.lastActivityAt > 0 ? this.lastActivityAt : null;
+  }
+
+  private startIdleWatchdog(): void {
+    this.clearIdleWatchdog();
+    const timeoutMs = this.idleUnloadMs;
+    if (timeoutMs <= 0) return;
+    const pollMs = Math.max(15000, Math.min(60000, Math.floor(timeoutMs / 4)));
+    this.idleTimer = setInterval(() => {
+      if (!this.isProcessRunning()) {
+        this.clearIdleWatchdog();
+        return;
+      }
+      if (this.inFlightRequests > 0) return;
+      if (this.lastActivityAt > 0 && Date.now() - this.lastActivityAt >= timeoutMs) {
+        logger.info(
+          { model: this.activeModelName, idleMs: Date.now() - this.lastActivityAt, timeoutMs },
+          '[LocalAiManager] Unloading idle llama-server to reclaim RAM',
+        );
+        this.stopLlamaServer();
+      }
+    }, pollMs);
+    this.idleTimer.unref();
+  }
+
+  private clearIdleWatchdog(): void {
+    if (this.idleTimer) {
+      clearInterval(this.idleTimer);
+      this.idleTimer = null;
+    }
+  }
+
   public stopLlamaServer(): void {
+    this.clearIdleWatchdog();
+    this.inFlightRequests = 0;
     if (this.activeProcess) {
       try {
         this.activeProcess.kill('SIGTERM');

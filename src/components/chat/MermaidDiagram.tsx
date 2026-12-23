@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState, useId } from 'react';
-import mermaid from 'mermaid';
+import type mermaidType from 'mermaid';
 import { Copy, Check, Code2, Eye, Maximize2, Minimize2, AlertCircle } from 'lucide-react';
+
+let mermaidPromise: Promise<typeof mermaidType> | null = null;
+function loadMermaid(): Promise<typeof mermaidType> {
+  if (!mermaidPromise) {
+    mermaidPromise = import('mermaid').then((m) => m.default);
+  }
+  return mermaidPromise;
+}
 
 function isLightModeActive(): boolean {
   if (typeof document === 'undefined') return false;
@@ -11,7 +19,7 @@ function isLightModeActive(): boolean {
   );
 }
 
-function configureMermaid(isLight: boolean) {
+function configureMermaid(mermaid: typeof mermaidType, isLight: boolean) {
   try {
     mermaid.initialize({
       startOnLoad: false,
@@ -71,19 +79,16 @@ export function MermaidDiagram({ chart, isStreaming }: MermaidDiagramProps) {
   const uniqueId = useId().replace(/:/g, '_');
 
   useEffect(() => {
-    const isLight = isLightModeActive();
-    configureMermaid(isLight);
-  }, []);
-
-  useEffect(() => {
     let cancelled = false;
 
     async function renderChart() {
       if (!chart.trim()) return;
 
       try {
+        const mermaid = await loadMermaid();
+        if (cancelled) return;
         const isLight = isLightModeActive();
-        configureMermaid(isLight);
+        configureMermaid(mermaid, isLight);
 
         const renderId = `mermaid_svg_${uniqueId}_${Date.now()}`;
         // Clean up common LLM artifacts

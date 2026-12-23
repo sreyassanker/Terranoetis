@@ -55,16 +55,22 @@ async function compile() {
     console.log('📋 Copied schema.sql -> dist-server/schema.sql');
   }
 
-  // Copy combined_airspaces.geojson static data asset once (server resolves data/combined_airspaces.geojson)
-  const airspaceSrc = path.join(ROOT, 'public/data/combined_airspaces.geojson');
+  // Copy pre-simplified gzipped airspace asset once (1.35 MB vs 17.8 MB raw JSON)
+  const airspaceGzSrc = path.join(ROOT, 'server/data/combined_airspaces.geojson.gz');
+  const airspaceRawSrc = path.join(ROOT, 'public/data/combined_airspaces.geojson');
   const airspaceAltDir = path.join(OUT_DIR, 'data');
   const legacyPublicDir = path.join(OUT_DIR, 'public');
   if (fs.existsSync(legacyPublicDir)) {
     fs.rmSync(legacyPublicDir, { recursive: true, force: true });
   }
   fs.mkdirSync(airspaceAltDir, { recursive: true });
-  if (fs.existsSync(airspaceSrc)) {
-    fs.copyFileSync(airspaceSrc, path.join(airspaceAltDir, 'combined_airspaces.geojson'));
+  const staleRaw = path.join(airspaceAltDir, 'combined_airspaces.geojson');
+  if (fs.existsSync(staleRaw)) fs.rmSync(staleRaw, { force: true });
+  if (fs.existsSync(airspaceGzSrc)) {
+    fs.copyFileSync(airspaceGzSrc, path.join(airspaceAltDir, 'combined_airspaces.geojson.gz'));
+    console.log('📋 Copied combined_airspaces.geojson.gz -> dist-server/data');
+  } else if (fs.existsSync(airspaceRawSrc)) {
+    fs.copyFileSync(airspaceRawSrc, path.join(airspaceAltDir, 'combined_airspaces.geojson'));
     console.log('📋 Copied combined_airspaces.geojson -> dist-server/data');
   }
 

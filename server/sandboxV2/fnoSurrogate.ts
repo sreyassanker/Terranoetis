@@ -19,28 +19,49 @@ export interface FnoOutputs {
 export interface FnoPrediction {
   output: FnoOutputs;
   source: 'fno-surrogate' | 'wrf-lite';
+  surrogateAvailable: boolean;
   latencyMs: number;
 }
 
 const CONFIDENCE_THRESHOLD = 0.7;
-const ONNX_MODEL_PATH = './server/ml/models/fno_weather.onnx';
 
-let onnxModel: unknown = null;
+/**
+ * Returns true only when an external FNO inference endpoint is configured via
+ * FNO_ONNX_ENDPOINT. Local ONNX runtime/weights are intentionally not bundled
+ * to keep memory and disk footprint minimal.
+ */
+export function isFnoEndpointConfigured(): boolean {
+  return Boolean(process.env.FNO_ONNX_ENDPOINT?.trim());
+}
 
-async function loadOnnxModel(): Promise<boolean> {
-  if (onnxModel) return true;
-  try {
-    const fs = await import('fs');
-    if (fs.existsSync(ONNX_MODEL_PATH)) {
-      onnxModel = { loaded: true, path: ONNX_MODEL_PATH };
-      logger.info('FNO ONNX model loaded from disk');
-      return true;
-    }
-    logger.warn('FNO ONNX model not found at ' + ONNX_MODEL_PATH);
-    return false;
-  } catch {
-    return false;
+async function callRemoteFnoEndpoint(inputs: FnoInputs): Promise<FnoOutputs | null> {
+  const endpoint = process.env.FNO_ONNX_ENDPOINT?.trim();
+  if (!endpoint) return null;
+
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(inputs),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!resp.ok) {
+    throw new Error(`Remote FNO endpoint returned HTTP ${resp.status}`);
   }
+  const data = (await resp.json()) as Partial<FnoOutputs>;
+  if (
+    !Array.isArray(data.temperature) ||
+    !Array.isArray(data.precipitation) ||
+    !Array.isArray(data.windSpeed) ||
+    typeof data.confidence !== 'number'
+  ) {
+    throw new Error('Remote FNO endpoint returned an invalid payload');
+  }
+  return {
+    temperature: data.temperature,
+    precipitation: data.precipitation,
+    windSpeed: data.windSpeed,
+    confidence: data.confidence,
+  };
 }
 
 export async function runFnoPrediction(
@@ -50,62 +71,61 @@ export async function runFnoPrediction(
   const start = Date.now();
   validateFnoInputs(inputs);
 
-  const modelReady = await loadOnnxModel();
+  const surrogateAvailable = isFnoEndpointConfigured();
 
-  if (modelReady) {
+  if (surrogateAvailable) {
     try {
-      const result = await engine.runSimulation({
-        model: 'fno-surrogate',
-        params: inputs as unknown as Record<string, unknown>,
-        timeoutMs: 30000,
-        memoryLimitMb: 512,
-      });
-
-      if (result.status === 'complete' && result.result) {
-        const outputs = result.result as unknown as FnoOutputs;
+      const remoteOutput = await callRemoteFnoEndpoint(inputs);
+      if (remoteOutput) {
         const latencyMs = Date.now() - start;
-
-        logger.info({ confidence: outputs.confidence, latency: latencyMs }, 'FNO surrogate prediction');
-        return { output: outputs, source: 'fno-surrogate', latencyMs };
+        logger.info({ confidence: remoteOutput.confidence, latency: latencyMs }, 'Remote FNO surrogate prediction');
+        return { output: remoteOutput, source: 'fno-surrogate', surrogateAvailable: true, latencyMs };
       }
     } catch (e) {
-      logger.warn({ err: (e as Error).message }, 'FNO surrogate failed, falling back to WRF-lite');
+      logger.warn({ err: (e as Error).message }, 'Remote FNO endpoint failed, falling back to WRF-lite');
     }
+  } else {
+    logger.debug('FNO_ONNX_ENDPOINT not configured; using WRF-lite fallback');
   }
 
   const wrfResult = await runWrfSimulation(engine, {
     duration: inputs.leadDays * 24,
-    terrain: inputs.terrain ?? Array.from({ length: 64 }, () => Array.from({ length: 64 }, () => 0)),
+    ...(inputs.terrain ? { terrain: inputs.terrain } : {}),
   });
 
   const latencyMs = Date.now() - start;
 
   if (wrfResult.status === 'complete' && wrfResult.result) {
     const wrfOut = wrfResult.result as Record<string, unknown>;
-    const precip = wrfOut.precipitation as number[][] || [];
-    const wind = wrfOut.wind as number[][][] || [];
-    const temp = wrfOut.temperature as number[][][] || [];
+    const precip = (wrfOut.precipitation as number[][]) || [];
+    const wind = (wrfOut.wind as number[][][]) || [];
+    const temp = (wrfOut.temperature as number[][][]) || [];
 
     const lastTemp = temp[temp.length - 1] || [];
     const lastWind = wind[wind.length - 1] || [];
 
     if (lastTemp.length === 0 || lastWind.length === 0 || precip.length === 0) {
-      throw new Error('FNO surrogate returned empty data — no synthetic fallback');
+      throw new Error('FNO fallback WRF-lite returned empty data');
     }
 
-    const avgWindSpeed: number[][] = ((lastWind as unknown as [number[][], number[][]])[0]).map((row: number[]) => row.map(Math.abs));
+    const avgWindSpeed: number[][] = ((lastWind as unknown as [number[][], number[][]])[0]).map((row: number[]) =>
+      row.map(Math.abs),
+    );
 
-    const fnoOutput: FnoOutputs = {
-      temperature: lastTemp,
-      precipitation: precip,
-      windSpeed: avgWindSpeed as number[][],
-      confidence: 0.65,
+    return {
+      output: {
+        temperature: lastTemp,
+        precipitation: precip,
+        windSpeed: avgWindSpeed,
+        confidence: 0.65,
+      },
+      source: 'wrf-lite',
+      surrogateAvailable,
+      latencyMs,
     };
-
-    return { output: fnoOutput, source: 'wrf-lite', latencyMs };
   }
 
-  throw new Error('Both FNO surrogate and WRF-lite failed');
+  throw new Error('Both remote FNO surrogate and WRF-lite fallback failed');
 }
 
 function validateFnoInputs(inputs: FnoInputs): void {
@@ -137,7 +157,6 @@ export async function getFastPrediction(
     logger.info({ confidence: result.output.confidence }, 'FNO confidence too low, re-running with WRF-lite');
     const wrfResult = await runWrfSimulation(engine, {
       duration: leadDays * 24,
-      terrain: Array.from({ length: 64 }, () => Array.from({ length: 64 }, () => 0)),
     });
 
     if (wrfResult.status === 'complete' && wrfResult.result) {
@@ -146,10 +165,14 @@ export async function getFastPrediction(
         output: {
           temperature: (wrfOut.temperature as number[][][])?.slice(-1)[0] || result.output.temperature,
           precipitation: (wrfOut.precipitation as number[][]) || result.output.precipitation,
-          windSpeed: (((wrfOut.wind as number[][][])?.slice(-1)[0] || []) as unknown as number[][][])[0]?.map((row: number[]) => row.map(Math.abs)) as number[][] || [],
+          windSpeed:
+            (((wrfOut.wind as number[][][])?.slice(-1)[0] || []) as unknown as number[][][])[0]?.map((row: number[]) =>
+              row.map(Math.abs),
+            ) || [],
           confidence: 0.65,
         },
         source: 'wrf-lite',
+        surrogateAvailable: result.surrogateAvailable,
         latencyMs: Date.now() - start,
       };
     }
@@ -157,4 +180,3 @@ export async function getFastPrediction(
 
   return result;
 }
-

@@ -75,20 +75,15 @@ if (isDarwin && existsSync(APP_DIR)) {
     }
   } catch { /* ignore */ }
 
-  // Ensure bundled airspaces geojson inside .app
-  const localAirspacesData = resolve('dist-server/data/combined_airspaces.geojson');
-  const bundleAirspacesData = resolve(BUNDLE_DIST_SERVER, 'data/combined_airspaces.geojson');
-  const localAirspaces = resolve('dist-server/combined_airspaces.geojson');
-  const bundleAirspaces = resolve(BUNDLE_DIST_SERVER, 'combined_airspaces.geojson');
-
-  if (existsSync(localAirspacesData) && !existsSync(bundleAirspacesData)) {
-    mkdirSync(resolve(BUNDLE_DIST_SERVER, 'data'), { recursive: true });
-    cpSync(localAirspacesData, bundleAirspacesData);
-    console.log('✅ [post-bundle] Embedded data/combined_airspaces.geojson into bundle.');
-  }
-  if (existsSync(localAirspaces) && !existsSync(bundleAirspaces)) {
-    cpSync(localAirspaces, bundleAirspaces);
-    console.log('✅ [post-bundle] Embedded combined_airspaces.geojson into bundle.');
+  // Ensure bundled airspaces asset inside .app (prefers compact .geojson.gz)
+  for (const rel of ['data/combined_airspaces.geojson.gz', 'data/combined_airspaces.geojson', 'combined_airspaces.geojson']) {
+    const src = resolve('dist-server', rel);
+    const dest = resolve(BUNDLE_DIST_SERVER, rel);
+    if (existsSync(src) && !existsSync(dest)) {
+      mkdirSync(resolve(BUNDLE_DIST_SERVER, 'data'), { recursive: true });
+      cpSync(src, dest);
+      console.log(`✅ [post-bundle] Embedded ${rel} into bundle.`);
+    }
   }
 }
 
@@ -105,14 +100,16 @@ if (existsSync(releaseDir) && existsSync(localNm)) {
     console.log('✅ [post-bundle] Embedded minimal production node_modules into standalone release resources.');
   } catch { /* ignore */ }
 
-  const winAirspaces = resolve(winResources, 'data/combined_airspaces.geojson');
-  const localAirspacesData = resolve('dist-server/data/combined_airspaces.geojson');
-  if (existsSync(localAirspacesData) && !existsSync(winAirspaces)) {
-    try {
-      mkdirSync(resolve(winResources, 'data'), { recursive: true });
-      cpSync(localAirspacesData, winAirspaces);
-      console.log('✅ [post-bundle] Embedded data/combined_airspaces.geojson into standalone release resources.');
-    } catch { /* ignore */ }
+  for (const rel of ['data/combined_airspaces.geojson.gz', 'data/combined_airspaces.geojson']) {
+    const src = resolve('dist-server', rel);
+    const dest = resolve(winResources, rel);
+    if (existsSync(src) && !existsSync(dest)) {
+      try {
+        mkdirSync(resolve(winResources, 'data'), { recursive: true });
+        cpSync(src, dest);
+        console.log(`✅ [post-bundle] Embedded ${rel} into standalone release resources.`);
+      } catch { /* ignore */ }
+    }
   }
 }
 

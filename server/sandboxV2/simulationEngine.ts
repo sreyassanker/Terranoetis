@@ -93,7 +93,7 @@ const MODEL_SCHEMAS: ModelSchema[] = [
   },
   {
     name: 'fno-surrogate',
-    description: 'Fourier Neural Operator surrogate for fast weather prediction',
+    description: 'Weather forecast proxy (optional remote FNO_ONNX_ENDPOINT; falls back to WRF-lite / Open-Meteo)',
     inputs: [
       { name: 'lat', type: 'number', description: 'Center latitude', required: true },
       { name: 'lon', type: 'number', description: 'Center longitude', required: true },

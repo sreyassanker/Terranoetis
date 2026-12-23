@@ -1,12 +1,15 @@
-import React, { useMemo, type ComponentType, type HTMLAttributes } from 'react';
+import React, { Suspense, useMemo, type ComponentType, type HTMLAttributes } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 import { StreamingMarkdownRenderer } from '@/lib/advancedChat';
-import { MermaidDiagram } from './MermaidDiagram';
 import { InlineChartView } from './AdvancedChatViews';
+
+const LazyMermaidDiagram = React.lazy(() =>
+  import('./MermaidDiagram').then((m) => ({ default: m.MermaidDiagram })),
+);
 
 function stripCommands(text: string): string {
   // Split on section headers (## ...), then drop internal COMMANDS /
@@ -85,7 +88,11 @@ function getMarkdownComponents(isStreaming?: boolean): Record<string, ComponentT
       if (!isInline) {
         if (match && match[1]?.toLowerCase() === 'mermaid') {
           const chartCode = String(children || '').replace(/\n$/, '');
-          return <MermaidDiagram chart={chartCode} isStreaming={isStreaming} />;
+          return (
+            <Suspense fallback={<div className="text-[11px] opacity-60 py-2">Loading diagram renderer…</div>}>
+              <LazyMermaidDiagram chart={chartCode} isStreaming={isStreaming} />
+            </Suspense>
+          );
         }
         if (match && (match[1]?.toLowerCase() === 'chart' || (match[1]?.toLowerCase() === 'json' && (/"labels"\s*:\s*\[/.test(String(children || '')) || /"action"\s*:\s*"addChart"/.test(String(children || '')))))) {
           try {
