@@ -165,6 +165,45 @@ export function computeIsolatedCommunities(
   };
 }
 
+const KIND_PRIORITY: Record<string, number> = {
+  hospital: 0,
+  shelter: 1,
+  clinic: 2,
+  fire_station: 3,
+  assembly_point: 4,
+  school: 5,
+  community_centre: 6,
+  place: 7,
+};
+
+/**
+ * Deduplicates near-identical Overpass shelter entries (e.g. case variants
+ * or adjacent node+way duplicates within 150 m) while keeping the highest-
+ * priority facility classification and closest distance.
+ */
+export function dedupeShelters(candidates: ShelterCandidate[], maxDistanceKm = 0.15): ShelterCandidate[] {
+  const sorted = [...candidates].sort((a, b) => {
+    if (a.safe !== b.safe) return a.safe ? -1 : 1;
+    const pa = KIND_PRIORITY[a.kind] ?? 9;
+    const pb = KIND_PRIORITY[b.kind] ?? 9;
+    if (pa !== pb) return pa - pb;
+    return a.distanceKm - b.distanceKm;
+  });
+  const kept: ShelterCandidate[] = [];
+  for (const c of sorted) {
+    const norm = c.name.trim().toLowerCase().replace(/\s+/g, ' ');
+    const isDup = kept.some((k) => {
+      const kNorm = k.name.trim().toLowerCase().replace(/\s+/g, ' ');
+      return kNorm === norm && haversineKm({ lat: k.lat, lon: k.lon }, { lat: c.lat, lon: c.lon }) <= maxDistanceKm;
+    });
+    if (!isDup) kept.push(c);
+  }
+  return kept.sort((a, b) => {
+    if (a.safe !== b.safe) return a.safe ? -1 : 1;
+    return a.distanceKm - b.distanceKm;
+  });
+}
+
 export async function fetchNearbyShelters(
   lat: number,
   lon: number,
@@ -212,7 +251,7 @@ export async function fetchNearbyShelters(
   }
 
   return {
-    shelters: filterSafeShelters({ lat, lon }, rawCandidates, hazardPolygons).slice(0, 40),
+    shelters: dedupeShelters(filterSafeShelters({ lat, lon }, rawCandidates, hazardPolygons)).slice(0, 40),
     mirror: ov.mirror,
     note: ov.note,
   };

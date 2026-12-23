@@ -32,22 +32,28 @@ export default function Panel({
   headerHeight,
   hideHeader,
   headerBackground,
+  width,
 }: PanelProps) {
   return (
     <div style={{
       background: 'rgba(12,12,30,0.94)',
       border: `1px solid rgba(${hexToRgb(accentColor)},0.25)`,
-      borderRadius: 12, overflow: 'hidden',
+      borderRadius: 12,
+      overflow: 'hidden',
+      isolation: 'isolate',
+      boxSizing: 'border-box',
       fontFamily: 'monospace', fontSize: 12,
       backdropFilter: 'blur(16px)',
       WebkitBackdropFilter: 'blur(16px)',
       boxShadow: `0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(${hexToRgb(accentColor)},0.05)`,
       display: 'flex', flexDirection: 'column',
+      ...(width !== undefined ? { width } : {}),
       ...style,
     }}>
       {!hideHeader && (
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          flexShrink: 0,
           padding: '10px 14px',
           background: headerBackground ?? `linear-gradient(135deg, rgba(${hexToRgb(accentColor)},0.18), rgba(${hexToRgb(accentColor)},0.06))`,
           borderBottom: `1px solid rgba(${hexToRgb(accentColor)},0.15)`,

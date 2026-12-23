@@ -4,6 +4,7 @@ import { classifyFloodPassability } from '../../lifeline/floodPassability';
 import { computeWetBulbStull, evaluateHeatSurvival } from '../../lifeline/heatSurvival';
 import {
   filterSafeShelters,
+  dedupeShelters,
   computeIsolatedCommunities,
   pointInRing,
 } from '../../lifeline/evacuationEngine';
@@ -105,6 +106,17 @@ describe('evacuationEngine & isolation triage (Sci. Rep. 2022)', () => {
     );
     expect(triage.reachableIds).toEqual(expect.arrayContaining(['S', 'A']));
     expect(triage.isolatedIds).toEqual(expect.arrayContaining(['H', 'B']));
+  });
+
+  it('deduplicates case-variant Overpass shelters within 150 m while keeping distinct distant entries', () => {
+    const deduped = dedupeShelters([
+      { id: 'node/1', name: 'choothupara sub center', kind: 'community_centre', lat: 11.685, lon: 76.132, distanceKm: 0.4, safe: true, source: 'overpass' },
+      { id: 'way/2', name: 'Choothupara Sub center', kind: 'clinic', lat: 11.6852, lon: 76.1321, distanceKm: 0.42, safe: true, source: 'overpass' },
+      { id: 'node/3', name: 'Choothupara Sub center', kind: 'clinic', lat: 11.71, lon: 76.15, distanceKm: 3.1, safe: true, source: 'overpass' },
+    ]);
+    expect(deduped).toHaveLength(2);
+    expect(deduped[0].id).toBe('way/2'); // higher priority kind kept
+    expect(deduped[1].id).toBe('node/3'); // > 150 m away kept
   });
 });
 

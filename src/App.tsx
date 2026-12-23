@@ -2206,8 +2206,9 @@ export default function App() {
     listChats().then(setChatList).catch(() => {});
   }, [auth.token, setChatList]);
 
-  // Rehydrate active parallel reality forks on mount
+  // Rehydrate active parallel reality forks on mount (only when authenticated)
   useEffect(() => {
+    if (!auth.token) return;
     fetch('/api/fork/list', { headers: { ...authHeaders() }, credentials: 'include' })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
@@ -2231,13 +2232,14 @@ export default function App() {
         setTimeout(() => clearInterval(checkTimer), 12000);
       })
       .catch(() => {});
-  }, []);
+  }, [auth.token]);
 
-  // Poll memory stats every 30s
+  // Poll memory stats every 30s (only when authenticated)
   useEffect(() => {
+    if (!auth.token) return;
     const fetchMemory = async () => {
       try {
-        const res = await fetch('/api/memory/stats');
+        const res = await fetch('/api/memory/stats', { headers: { ...authHeaders() }, credentials: 'include' });
         if (res.ok) {
           const data = await res.json();
           setMemoryStats(data.tiers);
@@ -14504,7 +14506,7 @@ case 'openPanel':
         zIndex={getPanelZIndex('land-cover')}
       /></PanelSuspense>
 
-      {/* Space Archaeology & Discovery Panel */}
+      {/* Last-Mile Public-Safety Lifeline Panel */}
       {showLifelinePanel && (
         <PanelSuspense>
           <LazyLifelinePanel
@@ -14515,6 +14517,8 @@ case 'openPanel':
           />
         </PanelSuspense>
       )}
+
+      {/* Space Archaeology & Discovery Panel */}
 
       {showArchaeologyPanel && (
         <PanelSuspense>
