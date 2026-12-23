@@ -13125,7 +13125,7 @@ app.post('/api/agent/analyze-vision', async (req: express.Request, res: express.
   const apiKey = keyManager.get('GEMINI_API_KEY') || '';
   if (!apiKey) return res.status(502).json({ error: 'Gemini API key not configured. Set GEMINI_API_KEY or GOOGLE_GEMINI_API_KEY in .env' });
 
-  const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'];
+  const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
   let lastError: string | undefined;
 
   for (const model of modelsToTry) {
