@@ -37,6 +37,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Install docs dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build drift check (generated pages must match scripts/docs specs)
         run: node scripts/docs/build.mjs --check
       - name: Quality gate (links, anchors, metadata, citations, vocabulary, sitemap)
