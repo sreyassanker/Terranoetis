@@ -89,10 +89,10 @@ jobs:
             ## Terranoetis Geospatial Intelligence Desktop — v__VERSION__
             
             ### Cross-Platform Distributions
-            - **macOS (Apple Silicon)**: `Terranoetis_3.0.0_aarch64.dmg`
-            - **macOS (Intel)**: `Terranoetis_3.0.0_x64.dmg`
-            - **Windows**: `Terranoetis_3.0.0_x64-setup.exe` & `Terranoetis_3.0.0_x64_en-US.msi`
-            - **Linux**: `terranoetis_3.0.0_amd64.AppImage` & `terranoetis_3.0.0_amd64.deb`
+            - **macOS (Apple Silicon)**: `Terranoetis_3.1.0_aarch64.dmg`
+            - **macOS (Intel)**: `Terranoetis_3.1.0_x64.dmg`
+            - **Windows**: `Terranoetis_3.1.0_x64-setup.exe` & `Terranoetis_3.1.0_x64_en-US.msi`
+            - **Linux**: `terranoetis_3.1.0_amd64.AppImage` & `terranoetis_3.1.0_amd64.deb`
             
             ### Features
             - Embedded production intelligence backend running on port 3001

@@ -23,7 +23,7 @@ Terranoetis is packaged as a native desktop application using **Tauri v2** with 
 ### macOS (Apple Silicon & Intel Universal)
 
 #### Artifacts
-- **Disk Image**: `Terranoetis_3.0.0_aarch64.dmg` (Apple Silicon M1/M2/M3/M4) and `Terranoetis_3.0.0_x64.dmg` (Intel).
+- **Disk Image**: `Terranoetis_3.1.0_aarch64.dmg` (Apple Silicon M1/M2/M3/M4) and `Terranoetis_3.1.0_x64.dmg` (Intel).
 - **App Bundle**: `Terranoetis.app` located inside the DMG.
 
 #### Signing & Notarization Workflow
@@ -38,12 +38,12 @@ Terranoetis is packaged as a native desktop application using **Tauri v2** with 
    - Outgoing telemetry network connections (`com.apple.security.network.client`)
 3. **Notarization & Stapling**:
    ```bash
-   xcrun notarytool submit Terranoetis_3.0.0_aarch64.dmg \
+   xcrun notarytool submit Terranoetis_3.1.0_aarch64.dmg \
      --apple-id "$APPLE_ID" \
      --password "$APPLE_APP_SPECIFIC_PASSWORD" \
      --team-id "$APPLE_TEAM_ID" \
      --wait
-   xcrun stapler staple Terranoetis_3.0.0_aarch64.dmg
+   xcrun stapler staple Terranoetis_3.1.0_aarch64.dmg
    ```
 4. **Local / Developer Gatekeeper Bypass**:
    For unsigned development builds transferred via AirDrop or downloaded via browser:
@@ -56,13 +56,13 @@ Terranoetis is packaged as a native desktop application using **Tauri v2** with 
 ### Windows (10 & 11, x64)
 
 #### Artifacts
-- **NSIS Setup Installer**: `Terranoetis_3.0.0_x64-setup.exe` (Recommended for end-users, per-user install without admin privileges).
-- **WiX MSI Package**: `Terranoetis_3.0.0_x64_en-US.msi` (Recommended for enterprise Active Directory / Intune deployments).
+- **NSIS Setup Installer**: `Terranoetis_3.1.0_x64-setup.exe` (Recommended for end-users, per-user install without admin privileges).
+- **WiX MSI Package**: `Terranoetis_3.1.0_x64_en-US.msi` (Recommended for enterprise Active Directory / Intune deployments).
 
 #### Authenticode Code Signing
 1. Sign with an EV or Standard Authenticode Certificate to prevent Windows SmartScreen ("Windows protected your PC") popups:
    ```powershell
-   signtool sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 /a "src-tauri\target\release\bundle\nsis\Terranoetis_3.0.0_x64-setup.exe"
+   signtool sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 /a "src-tauri\target\release\bundle\nsis\Terranoetis_3.1.0_x64-setup.exe"
    ```
 2. **Evergreen WebView2**:
    Terranoetis utilizes Microsoft Edge WebView2. Windows 10 (version 1803+) and Windows 11 include Evergreen WebView2 by default.
@@ -72,18 +72,18 @@ Terranoetis is packaged as a native desktop application using **Tauri v2** with 
 ### Linux (Ubuntu, Debian, Fedora, Arch)
 
 #### Artifacts
-- **Universal AppImage**: `terranoetis_3.0.0_amd64.AppImage` (Runs out-of-the-box on all modern Linux distributions without root).
-- **Debian Package**: `terranoetis_3.0.0_amd64.deb` (Native package for Ubuntu 20.04+, Debian 11+).
+- **Universal AppImage**: `terranoetis_3.1.0_amd64.AppImage` (Runs out-of-the-box on all modern Linux distributions without root).
+- **Debian Package**: `terranoetis_3.1.0_amd64.deb` (Native package for Ubuntu 20.04+, Debian 11+).
 
 #### Installation & Permissions
 - **AppImage**:
   ```bash
-  chmod +x terranoetis_3.0.0_amd64.AppImage
-  ./terranoetis_3.0.0_amd64.AppImage
+  chmod +x terranoetis_3.1.0_amd64.AppImage
+  ./terranoetis_3.1.0_amd64.AppImage
   ```
 - **DEB Package**:
   ```bash
-  sudo dpkg -i terranoetis_3.0.0_amd64.deb
+  sudo dpkg -i terranoetis_3.1.0_amd64.deb
   sudo apt-get install -f # Resolves webkit2gtk-4.1 if missing
   ```
 
@@ -91,14 +91,14 @@ Terranoetis is packaged as a native desktop application using **Tauri v2** with 
 
 ## 3. Automated Multi-Platform CI/CD (GitHub Actions)
 
-When a version tag (e.g. `v3.0.0`) is pushed, `.github/workflows/desktop-release.yml` automatically executes parallel matrix builds across all native environments:
+When a version tag (e.g. `v3.1.0`) is pushed, `.github/workflows/desktop-release.yml` automatically executes parallel matrix builds across all native environments:
 
 | Runner OS | Target Architecture | Output Artifacts |
 | :--- | :--- | :--- |
-| `macos-latest` | `aarch64-apple-darwin` | `Terranoetis_3.0.0_aarch64.dmg`, `.app` |
-| `macos-13` | `x86_64-apple-darwin` | `Terranoetis_3.0.0_x64.dmg`, `.app` |
-| `windows-latest` | `x86_64-pc-windows-msvc` | `Terranoetis_3.0.0_x64-setup.exe`, `.msi` |
-| `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `terranoetis_3.0.0_amd64.AppImage`, `.deb` |
+| `macos-latest` | `aarch64-apple-darwin` | `Terranoetis_3.1.0_aarch64.dmg`, `.app` |
+| `macos-13` | `x86_64-apple-darwin` | `Terranoetis_3.1.0_x64.dmg`, `.app` |
+| `windows-latest` | `x86_64-pc-windows-msvc` | `Terranoetis_3.1.0_x64-setup.exe`, `.msi` |
+| `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `terranoetis_3.1.0_amd64.AppImage`, `.deb` |
 
 ### Required Repository Secrets for Signed Production Releases
 - `APPLE_CERTIFICATE`: Base64-encoded Developer ID Application `.p12`.

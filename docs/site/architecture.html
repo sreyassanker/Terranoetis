@@ -20,8 +20,8 @@
 <meta name="twitter:title" content="Platform architecture — Terranoetis Documentation">
 <meta name="twitter:description" content="Three-tier topology: React/Cesium client, Express/TypeScript API, SQLite + Redis persistence — with request lifecycle and background services.">
 <meta name="twitter:image" content="https://sreyassanker.github.io/Terranoetis/assets/img/terranoetis-og-preview.png">
-<meta name="docs-version" content="3.0.0">
-<meta name="docs-last-reviewed" content="2026-10-28">
+<meta name="docs-version" content="3.1.0">
+<meta name="docs-last-reviewed" content="2026-12-23">
 <meta name="generator" content="scripts/docs/build.mjs">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,9 +93,9 @@
       </ol></nav>
       <h1>Platform architecture</h1>
       <div class="page-meta">
-        <span><strong>Platform</strong> v3.0.0</span>
-        <span><strong>Docs</strong> v3.0.0</span>
-        <span><strong>Last updated</strong> 2026-10-28</span>
+        <span><strong>Platform</strong> v3.1.0</span>
+        <span><strong>Docs</strong> v3.1.0</span>
+        <span><strong>Last updated</strong> 2026-12-23</span>
         <span><span class="tag tag-measured">MEASURED — topology read from the measured server boot order</span></span>
       </div>
       <p><strong>Full description:</strong> <a href="narratives/ARCHITECTURE.html">Read the full narrative</a></p>
@@ -140,7 +140,7 @@
 <tr><td>Job queue</td><td>SQLite-backed SimpleQueue, 10 concurrent, max 3 attempts, recurring timers (MVC refresh 60 s, plugin scan 30 s…)</td><td><cite class="src">server/queue/simple-queue.ts:22-60</cite> <cite class="src">server/index.ts:1006-1039</cite></td></tr>
 </tbody></table></div>
       <footer class="site-footer">
-        <p>Terranoetis v3.0.0 ·
+        <p>Terranoetis v3.1.0 ·
         source: <a href="https://github.com/sreyassanker/Terranoetis">github.com/sreyassanker/Terranoetis</a> ·
         license: <a href="https://github.com/sreyassanker/Terranoetis/blob/main/LICENSE">BUSL-1.1</a> ·
         full narratives: <a href="https://github.com/sreyassanker/Terranoetis/tree/main/docs">docs/</a> in-repo Markdown ·

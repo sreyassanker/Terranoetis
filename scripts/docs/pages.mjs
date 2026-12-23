@@ -84,7 +84,7 @@ export const CORE_PAGES = [
     title: 'Download Terranoetis Desktop',
     desc: 'Download the native desktop release of Terranoetis (Tauri v2) for macOS (Apple Silicon arm64 .app and .dmg), or access Windows, Linux, and local web setups.',
     breadcrumb: [{ label: 'Download Desktop' }],
-    tags: ['<span class="tag tag-measured">v3.0.0 PRODUCTION BUILD</span>', '<span>TAURI v2</span>'],
+    tags: ['<span class="tag tag-measured">v3.1.0 PRODUCTION BUILD</span>', '<span>TAURI v2</span>'],
     sections: [
       { kind: 'h2', id: 'platforms', title: 'Supported platforms & download packages' },
       { kind: 'raw', html: `
@@ -100,12 +100,12 @@ export const CORE_PAGES = [
     <h3 class="download-title" id="macos">macOS (Apple Silicon)</h3>
     <p class="download-meta">Native Mach-O 64-bit arm64 binary compiled for Apple Silicon (M1/M2/M3/M4). Runs on macOS 11.0 (Big Sur) and newer, including macOS Sonoma and Sequoia.</p>
     <div class="download-actions">
-      <a href="https://github.com/sreyassanker/Terranoetis/releases/download/v3.0.0/Terranoetis_3.0.0_aarch64.app.zip" class="download-btn primary" download>
+      <a href="https://github.com/sreyassanker/Terranoetis/releases/download/v3.1.0/Terranoetis_3.1.0_aarch64.app.zip" class="download-btn primary" download>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Download .app (ZIP &middot; 50 MB)
+        Download .app (ZIP &middot; 34 MB)
       </a>
-      <a href="https://github.com/sreyassanker/Terranoetis/releases/download/v3.0.0/Terranoetis_3.0.0_aarch64.dmg" class="download-btn secondary" download>
-        Download .dmg (Installer &middot; 52 MB)
+      <a href="https://github.com/sreyassanker/Terranoetis/releases/download/v3.1.0/Terranoetis_3.1.0_aarch64.dmg" class="download-btn secondary" download>
+        Download .dmg (Installer &middot; 39 MB)
       </a>
     </div>
   </article>
@@ -121,7 +121,7 @@ export const CORE_PAGES = [
     <h3 class="download-title" id="windows">Windows</h3>
     <p class="download-meta">Desktop build configuration via Tauri v2 with WiX (.msi) and NSIS (.exe) packaging configured in the repository CI release workflow.</p>
     <div class="download-actions">
-      <a href="https://github.com/sreyassanker/Terranoetis/releases/tag/v3.0.0" class="download-btn secondary" target="_blank" rel="noopener">
+      <a href="https://github.com/sreyassanker/Terranoetis/releases/tag/v3.1.0" class="download-btn secondary" target="_blank" rel="noopener">
         View Release Assets on GitHub &nearr;
       </a>
       <a href="getting-started.html#install" class="download-btn secondary">
@@ -144,7 +144,7 @@ export const CORE_PAGES = [
     <h3 class="download-title" id="linux">Linux</h3>
     <p class="download-meta">Stand-alone AppImage and Debian (.deb) desktop configurations using WebKit2GTK-4.1, plus standard containerized deployment.</p>
     <div class="download-actions">
-      <a href="https://github.com/sreyassanker/Terranoetis/releases/tag/v3.0.0" class="download-btn secondary" target="_blank" rel="noopener">
+      <a href="https://github.com/sreyassanker/Terranoetis/releases/tag/v3.1.0" class="download-btn secondary" target="_blank" rel="noopener">
         View Release Assets on GitHub &nearr;
       </a>
       <a href="deployment.html#stack" class="download-btn secondary">
@@ -159,8 +159,8 @@ export const CORE_PAGES = [
 ` },
       { kind: 'h2', id: 'checksums', title: 'Cryptographic SHA-256 checksums' },
       { kind: 'table', caption: 'Computed directly from the production release assets', cols: ['Asset filename', 'Platform / Arch', 'Size', 'SHA-256 checksum'], rows: [
-        ['<code>Terranoetis_3.0.0_aarch64.app.zip</code>', 'macOS (arm64 Apple Silicon)', '50.33 MB', '<code>7b6df978baf031d3878f9c00ea0e014839feb53223a03c0876a2ec7bf26d45d4</code>'],
-        ['<code>Terranoetis_3.0.0_aarch64.dmg</code>', 'macOS (arm64 Apple Silicon)', '51.74 MB', '<code>05375a18c5a546c9ddd45cef7946923bdf2502700c54cd9c1a80b422c9039c10</code>'],
+        ['<code>Terranoetis_3.1.0_aarch64.app.zip</code>', 'macOS (arm64 Apple Silicon)', '34.33 MB', '<code>8fb10a3f7a1d133f13c27c5fb5d90ed0952932967c260b0ab19edd65f0f40b81</code>'],
+        ['<code>Terranoetis_3.1.0_aarch64.dmg</code>', 'macOS (arm64 Apple Silicon)', '38.75 MB', '<code>0ac3ce66595a7391f76e4760e214f53093557667299ae23e2fa566e6b4aa458f</code>'],
       ]},
       { kind: 'h2', id: 'architecture', title: 'Desktop architecture and verified contracts' },
       { kind: 'table', caption: 'Verified technical specifications of the desktop application bundle', cols: ['Subsystem', 'Desktop implementation contract', 'Verified source citation'], rows: [

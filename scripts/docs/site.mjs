@@ -5,8 +5,8 @@
 // linked Markdown files; this module emits only structure + verified data.
 // ═══════════════════════════════════════════════════════════════════════
 
-export const DOCS_VERSION = '3.0.0';
-export const LAST_REVIEWED = '2026-10-28';
+export const DOCS_VERSION = '3.1.0';
+export const LAST_REVIEWED = '2026-12-23';
 export const SITE_ORIGIN = 'https://sreyassanker.github.io/Terranoetis';
 export const REPO = 'https://github.com/sreyassanker/Terranoetis';
 
