@@ -4,7 +4,40 @@ import { logger } from '../observability/logger';
 
 // Internal HTTP base used to resolve relative `/api/...` tool endpoints when
 // the server calls its own routes (Node fetch requires an absolute URL).
-const INTERNAL_BASE_URL = `http://127.0.0.1:${process.env.PROXY_PORT ?? process.env.PORT ?? 3001}`;
+const INTERNAL_BASE_URL = (() => {
+  // An empty or zero PROXY_PORT in .env used to produce "http://127.0.0.1:0",
+  // which made every server-side tool call fail with EADDRNOTAVAIL.
+  const raw = process.env.PROXY_PORT || process.env.PORT;
+  const port = Number(raw);
+  return `http://127.0.0.1:${Number.isFinite(port) && port > 0 ? port : 3001}`;
+})();
+
+function isLoopbackError(e: unknown): boolean {
+  const code = (e as { cause?: { code?: string } })?.cause?.code;
+  return code === 'EADDRNOTAVAIL' || code === 'ECONNREFUSED' || code === 'ECONNRESET';
+}
+
+/**
+ * Server-to-server tool calls hit the app's own HTTP port. On a busy machine the
+ * loopback connect can fail with EADDRNOTAVAIL even though the route is healthy,
+ * so retry a few times on a fresh connection before reporting a tool failure.
+ */
+async function fetchTool(url: string, opts: RequestInit, attempts = 3): Promise<Response> {
+  let lastError: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const headers = { ...(opts.headers as Record<string, string> | undefined), Connection: 'close' };
+      return await fetch(url, { ...opts, headers });
+    } catch (e) {
+      lastError = e;
+      if (!isLoopbackError(e)) throw e;
+      await new Promise(r => setTimeout(r, 150 * (i + 1)));
+    }
+  }
+  const code = (lastError as { cause?: { code?: string } })?.cause?.code ?? '';
+  const msg = lastError instanceof Error ? lastError.message : String(lastError);
+  throw new Error(`${msg} ${code} (url: ${url})`);
+}
 
 export function resolveToolUrl(endpoint: string): string {
   if (!endpoint) return endpoint;
@@ -263,7 +296,7 @@ Example format:
       } else if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
         fetchOpts.body = JSON.stringify(input);
       }
-      const resp = await fetch(url, fetchOpts);
+      const resp = await fetchTool(url, fetchOpts);
       if (!resp.ok) throw new Error(`Tool "${tool.name}" HTTP ${resp.status}`);
       const contentType = resp.headers.get('content-type') || '';
       if (contentType.includes('application/json') || contentType.includes('+json')) {
@@ -331,7 +364,7 @@ Example format:
     if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
       fetchOpts.body = JSON.stringify(input);
     }
-    const resp = await fetch(url, fetchOpts);
+    const resp = await fetchTool(url, fetchOpts);
     if (!resp.ok) throw new Error(`Tool "${tool.name}" HTTP ${resp.status}`);
     return resp.json();
   }

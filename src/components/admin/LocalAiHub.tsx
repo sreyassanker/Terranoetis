@@ -34,6 +34,8 @@ interface CuratedModel {
   isUnder1Gb: boolean;
   isUnder2Gb: boolean;
   downloadUrl: string;
+  mmprojFile?: string;
+  mmprojUrl?: string;
   recommendedForDevice?: boolean;
 }
 
@@ -253,7 +255,13 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
   };
 
   // Start Download
-  const handleStartDownload = async (repoId: string, fileName: string, downloadUrl: string) => {
+  const handleStartDownload = async (
+    repoId: string,
+    fileName: string,
+    downloadUrl: string,
+    mmprojFile?: string,
+    mmprojUrl?: string,
+  ) => {
     setActionLoading(`download-${fileName}`);
     setDownloadStatus({
       running: true,
@@ -275,7 +283,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
           'Content-Type': 'application/json',
           ...authHeaders,
         },
-        body: JSON.stringify({ repoId, fileName, downloadUrl }),
+        body: JSON.stringify({ repoId, fileName, downloadUrl, mmprojFile, mmprojUrl }),
       });
       if (resp.ok) {
         toast.success(`Download started: ${fileName}`);
@@ -915,7 +923,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                           </div>
                         ) : (
                           <button
-                            onClick={() => handleStartDownload(model.repo, model.file, model.downloadUrl)}
+                            onClick={() => handleStartDownload(model.repo, model.file, model.downloadUrl, model.mmprojFile, model.mmprojUrl)}
                             disabled={Boolean(downloadStatus?.running) || actionLoading === `download-${model.file}`}
                             style={{
                               padding: '6px 14px', borderRadius: 6,
@@ -1399,7 +1407,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                       </div>
                     ) : (
                       <button
-                        onClick={() => handleStartDownload(model.repo, model.file, model.downloadUrl)}
+                        onClick={() => handleStartDownload(model.repo, model.file, model.downloadUrl, model.mmprojFile, model.mmprojUrl)}
                         disabled={Boolean(downloadStatus?.running) || actionLoading === `download-${model.file}`}
                         style={{
                           padding: '6px 14px', borderRadius: 6,

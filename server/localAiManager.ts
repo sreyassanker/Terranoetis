@@ -33,7 +33,59 @@ export interface CuratedModel {
   isUnder1Gb: boolean;
   isUnder2Gb: boolean;
   downloadUrl: string;
+  /** Vision projector file name (saved as mmproj-<file>), if the model needs one. */
+  mmprojFile?: string;
+  /** Vision projector download URL, fetched automatically after the model file. */
+  mmprojUrl?: string;
   recommendedForDevice?: boolean;
+}
+
+/**
+ * Finds the vision projector (mmproj) that belongs to a model file.
+ * Picks the projector whose name matches the model best, so several vision
+ * models can live in one folder without stealing each other's projector.
+ */
+export function findMmprojFor(modelPath: string): string | null {
+  const dir = path.dirname(modelPath);
+  const modelFile = path.basename(modelPath);
+  const direct = path.join(dir, `mmproj-${modelFile}`);
+  if (fs.existsSync(direct)) return direct;
+
+  const nameTokens = (name: string): Set<string> =>
+    new Set(
+      name
+        .toLowerCase()
+        .replace(/\.gguf$/, '')
+        .split(/[^a-z0-9.]+/)
+        .filter(t => t.length > 1 && !['gguf', 'instruct', 'it', 'mmproj'].includes(t)),
+    );
+  const sizeTokens = (tokens: Set<string>): Set<string> =>
+    new Set([...tokens].filter(t => /^\d+(\.\d+)?b$/.test(t)));
+
+  const modelTokens = nameTokens(modelFile);
+  const modelSizes = sizeTokens(modelTokens);
+
+  let best: { file: string; score: number; bytes: number } | null = null;
+  try {
+    for (const file of fs.readdirSync(dir)) {
+      if (!file.startsWith('mmproj-') || !file.endsWith('.gguf')) continue;
+      const tokens = nameTokens(file);
+      const sizes = sizeTokens(tokens);
+      // A projector for a different parameter size is never a match.
+      if (modelSizes.size > 0 && sizes.size > 0 && ![...sizes].some(s => modelSizes.has(s))) continue;
+      let score = 0;
+      for (const t of tokens) if (modelTokens.has(t)) score += 1;
+      if (score === 0) continue;
+      const bytes = fs.statSync(path.join(dir, file)).size;
+      // Higher score wins; on a tie the smaller (Q8 over F16 over F32) wins.
+      if (!best || score > best.score || (score === best.score && bytes < best.bytes)) {
+        best = { file, score, bytes };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return best ? path.join(dir, best.file) : null;
 }
 
 export interface InstalledModel {
@@ -283,6 +335,25 @@ class LocalAiManager {
       isUnder1Gb: false,
       isUnder2Gb: false,
       downloadUrl: 'https://huggingface.co/moondream/moondream2-gguf/resolve/main/moondream2-text-model-f16.gguf',
+    },
+    {
+      id: 'qwen3-vl-2b',
+      name: 'Qwen3-VL 2B Instruct',
+      repo: 'Qwen/Qwen3-VL-2B-Instruct-GGUF',
+      file: 'Qwen3VL-2B-Instruct-Q4_K_M.gguf',
+      sizeGb: 1.56,
+      sizeFormatted: '1.11 GB + 0.45 GB projector',
+      parameters: '2B',
+      contextWindow: '32k',
+      description: 'Fast Qwen vision-language model for an 8 GB Mac. Reads maps, charts, screenshots and documents, and handles chat, coding and tool use. The Q8 projector is fetched with the model.',
+      category: 'vision',
+      isVision: true,
+      isAllRounder: true,
+      isUnder1Gb: false,
+      isUnder2Gb: true,
+      downloadUrl: 'https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/main/Qwen3VL-2B-Instruct-Q4_K_M.gguf',
+      mmprojFile: 'Qwen3VL-2B-Instruct-Q8_0.gguf',
+      mmprojUrl: 'https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf',
     },
     {
       id: 'qwen2-vl-2b',
@@ -607,7 +678,35 @@ class LocalAiManager {
     };
   }
 
-  public async startDownload(params: { repoId: string; fileName: string; downloadUrl: string }): Promise<void> {
+  /** Streams one URL to disk (no progress reporting), used for vision projectors. */
+  private async fetchToFile(url: string, destPath: string, signal: AbortSignal): Promise<void> {
+    const partial = `${destPath}.partial`;
+    const resp = await fetch(url, { signal, redirect: 'follow' });
+    if (!resp.ok || !resp.body) throw new Error(`Projector download failed with HTTP ${resp.status}`);
+    const writer = fs.createWriteStream(partial, { flags: 'w' });
+    const reader = resp.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) writer.write(Buffer.from(value));
+    }
+    await new Promise<void>((resolve, reject) => {
+      writer.end((err: Error | null) => (err ? reject(err) : resolve()));
+    });
+    if (fs.existsSync(destPath)) {
+      try { fs.unlinkSync(destPath); } catch { /* ignore */ }
+    }
+    await fs.promises.rename(partial, destPath);
+  }
+
+  public async startDownload(params: {
+    repoId: string;
+    fileName: string;
+    downloadUrl: string;
+    /** Optional vision projector, saved as mmproj-<mmprojFile>. */
+    mmprojFile?: string;
+    mmprojUrl?: string;
+  }): Promise<void> {
     if (this.downloadState.running) {
       throw new Error(`Another download is already in progress (${this.downloadState.fileName})`);
     }
@@ -702,6 +801,21 @@ class LocalAiManager {
       this.downloadState.running = false;
       logger.info({ path: finalPath, bytes: this.downloadState.received }, '[LocalAiManager] Model download completed');
 
+      // Vision models need their projector; fetch it now so images work at once.
+      if (params.mmprojUrl && params.mmprojFile) {
+        const mmDest = path.join(saveDir, `mmproj-${params.mmprojFile}`);
+        if (fs.existsSync(mmDest)) {
+          logger.info({ mmproj: mmDest }, '[LocalAiManager] Vision projector already on disk');
+        } else {
+          try {
+            await this.fetchToFile(params.mmprojUrl, mmDest, abort.signal);
+            logger.info({ mmproj: mmDest }, '[LocalAiManager] Vision projector downloaded');
+          } catch (mmErr) {
+            logger.warn({ err: mmErr }, '[LocalAiManager] Vision projector download failed; text only');
+          }
+        }
+      }
+
       // If no active model currently, automatically activate this one!
       if (!this.activeModelName) {
         this.setActiveModel(fileName);
@@ -770,18 +884,10 @@ class LocalAiManager {
       const logPath = path.join(os.tmpdir(), 'terranoetis-llama.log');
       const out = fs.openSync(logPath, 'a');
 
-      // Auto-detect multimodal projector (mmproj) for vision models
-      const targetDir = path.dirname(target.path);
-      const directMmproj = path.join(targetDir, `mmproj-${target.filename}`);
-      let mmprojFound: string | null = null;
-      if (fs.existsSync(directMmproj)) {
-        mmprojFound = directMmproj;
-      } else {
-        try {
-          const dirFiles = fs.readdirSync(targetDir);
-          const mmCandidate = dirFiles.find(f => f.startsWith('mmproj-') && f.endsWith('.gguf'));
-          if (mmCandidate) mmprojFound = path.join(targetDir, mmCandidate);
-        } catch { /* ignore */ }
+      // Attach the multimodal projector (mmproj) that matches this model file.
+      const mmprojFound = findMmprojFor(target.path);
+      if (!mmprojFound) {
+        logger.info({ model: target.filename }, '[LocalAiManager] No matching vision projector found; text only');
       }
 
       const specs = this.getDeviceSpecs();
@@ -1008,21 +1114,32 @@ class LocalAiManager {
     if (!target) {
       const installed = this.listInstalledModels();
       if (installed.length === 0) return false;
-      const preferred = installed[0];
-      target = preferred.filename;
+      target = this.pickPreferredModel(installed).filename;
     }
     const result = this.setActiveModel(target);
     return result.running;
   }
 
+  /**
+   * Chooses the model to start: LOCAL_AI_MODEL if set and installed, else the
+   * largest model on disk, which is the most capable one that fits.
+   */
+  private pickPreferredModel(installed: InstalledModel[]): InstalledModel {
+    const wanted = (process.env.LOCAL_AI_MODEL || '').trim();
+    const exact = wanted ? installed.find(m => m.filename === wanted) : undefined;
+    return exact || [...installed].sort((a, b) => b.sizeGb - a.sizeGb)[0];
+  }
+
   public init(): void {
     const installed = this.listInstalledModels();
     if (installed.length > 0) {
-      // Pick active installed model for standby without spawning background process
-      const preferred = installed[0];
-      this.activeModelName = preferred.filename;
-      this.activeModelPath = preferred.path;
-      logger.info({ model: preferred.filename }, '[LocalAiManager] Discovered local GGUF model; standby mode (lazy load on use)');
+      // Start llama-server now so the local model is ready for the first chat turn.
+      const preferred = this.pickPreferredModel(installed);
+      logger.info({ model: preferred.filename }, '[LocalAiManager] Discovered local GGUF model; starting llama-server');
+      const started = this.setActiveModel(preferred.filename);
+      if (!started.running) {
+        logger.warn({ message: started.message }, '[LocalAiManager] llama-server did not start; model stays on disk');
+      }
     } else {
       logger.info('[LocalAiManager] No installed local GGUF models found on startup');
     }

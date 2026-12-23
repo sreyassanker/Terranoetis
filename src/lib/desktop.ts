@@ -19,6 +19,66 @@ export const DESKTOP_API_SERVER: string = (apiEnv ? apiEnv.replace(/\/+$/, '') :
 const wsEnv = typeof import.meta !== 'undefined' ? (import.meta.env?.VITE_WS_URL as string | undefined) : undefined;
 export const DESKTOP_WS_SERVER: string = (wsEnv ? wsEnv.replace(/\/+$/, '') : '') || 'ws://127.0.0.1:3001';
 
+let refreshInFlight: Promise<string | null> | null = null;
+
+/** Wait (short poll) until a login token exists, or the timeout passes. */
+async function waitForToken(timeoutMs: number): Promise<string | null> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const t = typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
+    if (t) return t;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
+}
+
+/** Re-issue the JWT once and share the result across concurrent 401s. */
+async function refreshAuthToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+  const run = (async (): Promise<string | null> => {
+    try {
+      const current = typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
+      if (!current || !nativeFetch) return null;
+      const resp = await nativeFetch('/api/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${current}` },
+      });
+      if (resp.ok) {
+        const data = await resp.json() as { token?: string };
+        if (data?.token) {
+          localStorage.setItem(TOKEN_KEY, data.token);
+          window.dispatchEvent(new CustomEvent('auth:updated'));
+          return data.token;
+        }
+      }
+      // The saved token can be expired, so /refresh rejects it. In a dev build
+      // and in the desktop app the same dev-login the app already uses mints a
+      // fresh token, so the boot data calls can retry instead of failing 401.
+      if (import.meta.env?.DEV || isDesktopApp) {
+        const dev = await nativeFetch('/api/auth/dev-login', { method: 'POST' });
+        if (dev.ok) {
+          const d = await dev.json() as { token?: string };
+          if (d?.token) {
+            localStorage.setItem(TOKEN_KEY, d.token);
+            window.dispatchEvent(new CustomEvent('auth:updated'));
+            return d.token;
+          }
+        }
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  })();
+  refreshInFlight = run;
+  try {
+    return await run;
+  } finally {
+    // Keep the promise briefly so a burst of 401s shares one refresh.
+    setTimeout(() => { refreshInFlight = null; }, 1000);
+  }
+}
+
 let desktopFetchPatchInstalled = false;
 let desktopXhrPatchInstalled = false;
 let nativeFetch: typeof window.fetch | null = null;
@@ -75,9 +135,9 @@ export function installDesktopFetchPatch(): void {
   if (desktopFetchPatchInstalled || typeof window === 'undefined') return;
   nativeFetch = window.fetch.bind(window);
 
-  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     let reqInput = input;
-    const token = typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
+    let token = typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
 
     if (isDesktopApp) {
       let rawUrl = '';
@@ -95,6 +155,13 @@ export function installDesktopFetchPatch(): void {
       }
     }
 
+    // First paint can fire data calls before the login token is stored, which
+    // made ~7 boot requests fail with 401. Wait briefly for the token instead.
+    if (!token && shouldAttachAuth(reqInput)) {
+      const rawUrl = typeof reqInput === 'string' || reqInput instanceof URL ? String(reqInput) : reqInput.url;
+      if (!/\/api\/auth\//.test(rawUrl)) token = await waitForToken(4000);
+    }
+
     if (!token || !shouldAttachAuth(reqInput)) {
       return nativeFetch!(reqInput, init);
     }
@@ -103,7 +170,23 @@ export function installDesktopFetchPatch(): void {
     if (!headers.has('Authorization')) {
       headers.set('Authorization', `Bearer ${token}`);
     }
-    return nativeFetch!(reqInput, { ...init, headers });
+    const response = await nativeFetch!(reqInput, { ...init, headers });
+
+    // A saved token can be stale on the first paint after a restart, which made
+    // the boot data calls fail with 401. Refresh once and retry one time.
+    if (response.status === 401) {
+      const rawUrl = typeof reqInput === 'string' || reqInput instanceof URL ? String(reqInput) : reqInput.url;
+      const isAuthRoute = /\/api\/auth\//.test(rawUrl);
+      if (!isAuthRoute) {
+        const fresh = await refreshAuthToken();
+        if (fresh) {
+          const retryHeaders = new Headers(headers);
+          retryHeaders.set('Authorization', `Bearer ${fresh}`);
+          return nativeFetch!(reqInput, { ...init, headers: retryHeaders });
+        }
+      }
+    }
+    return response;
   };
 
   desktopFetchPatchInstalled = true;

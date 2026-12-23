@@ -66,11 +66,17 @@ export function registerLocalAiRoutes(app: express.Express, deps: LocalAiRouteDe
   });
 
   app.post('/api/admin/local-ai/download', requireRole('admin'), (req: express.Request, res: express.Response) => {
-    const { repoId, fileName, downloadUrl } = req.body || {};
+    const { repoId, fileName, downloadUrl, mmprojFile, mmprojUrl } = req.body || {};
     if (!fileName || !downloadUrl) {
       return res.status(400).json({ error: 'fileName and downloadUrl required' });
     }
-    localAiManager.startDownload({ repoId: repoId || 'huggingface', fileName, downloadUrl }).catch((err) => {
+    localAiManager.startDownload({
+      repoId: repoId || 'huggingface',
+      fileName,
+      downloadUrl,
+      mmprojFile: typeof mmprojFile === 'string' ? mmprojFile : undefined,
+      mmprojUrl: typeof mmprojUrl === 'string' ? mmprojUrl : undefined,
+    }).catch((err) => {
       logger.error({ err }, '[LocalAi] Download error');
     });
     res.json({ ok: true, message: `Download started for ${fileName}` });
@@ -123,6 +129,8 @@ export function registerLocalAiRoutes(app: express.Express, deps: LocalAiRouteDe
         repoId: defaultModel.repo,
         fileName: defaultModel.file,
         downloadUrl: defaultModel.downloadUrl,
+        mmprojFile: defaultModel.mmprojFile,
+        mmprojUrl: defaultModel.mmprojUrl,
       })
       .catch((err) => logger.error({ err }, 'GGUF legacy download error'));
     res.json({ ok: true, started: true, message: `Model download started: ${defaultModel.file}` });

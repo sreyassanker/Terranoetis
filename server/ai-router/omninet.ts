@@ -83,7 +83,7 @@ const PROVIDER_CONFIGS: ProviderConfig[] = [
   // Used when all remote providers fail. The GGUF is loaded at boot by
   // server/index.ts; if it can't start, this provider is unreachable but
   // harmless (fetch fails, generator falls through).
-  { name: 'local-gguf', type: 'openai-compatible', baseUrl: 'http://localhost:11436/v1', models: ['local'], rateLimit: 30, tier: 4, local: true, supportsStreaming: true },
+  { name: 'local-gguf', type: 'openai-compatible', baseUrl: 'http://127.0.0.1:11436/v1', models: ['local'], rateLimit: 30, tier: 4, local: true, supportsStreaming: true },
 ];
 
 // ── Query Classification ─────────────────────────────────────────
@@ -98,9 +98,23 @@ export function capPromptKeepingQuery(prompt: string, limit: number): string {
   if (prompt.length <= limit) return prompt;
   const marker = prompt.lastIndexOf('[User query]');
   if (marker === -1) return prompt.slice(0, limit);
+  const head = prompt.slice(0, marker);
   const tail = prompt.slice(marker);
-  const bodyBudget = Math.max(limit - tail.length, 2000);
-  return prompt.slice(0, bodyBudget) + '\n\n[…truncated context…]\n\n' + tail;
+  if (tail.length <= limit) {
+    const headBudget = Math.max(limit - tail.length, 1000);
+    return head.slice(0, headBudget) + '\n\n[…truncated context…]\n\n' + tail;
+  }
+  // The query plus tool results alone are too long (small local models then
+  // spend minutes on prompt processing). Keep the query line and the first part
+  // of the tool output, and give the system prompt a small share.
+  const headBudget = Math.min(head.length, Math.max(Math.floor(limit * 0.25), 800));
+  const tailBudget = Math.max(limit - headBudget, 1000);
+  return (
+    head.slice(0, headBudget) +
+    '\n\n[…truncated context…]\n\n' +
+    tail.slice(0, tailBudget) +
+    '\n\n[…truncated tool output…]'
+  );
 }
 
 export function classifyComplexity(query: string): Complexity {
@@ -287,8 +301,11 @@ export class Omninet {
             const res = await fetch(`${state.config.baseUrl}/api/tags`, { signal: AbortSignal.timeout(2000) });
             state.status = res.ok ? 'healthy' : 'down';
           } else if (state.config.name === 'local-gguf') {
-            const res = await fetch('http://localhost:11436/health', { signal: AbortSignal.timeout(2000) });
-            state.status = res.ok ? 'healthy' : 'down';
+            // The local model is lazy-loaded: start it, then ping 127.0.0.1
+            // ('localhost' can resolve to IPv6 and fail against llama-server).
+            await localAiManager.ensureServerRunning();
+            const res = await fetch('http://127.0.0.1:11436/health', { signal: AbortSignal.timeout(2000) }).catch(() => null);
+            state.status = res?.ok ? 'healthy' : 'degraded';
           } else {
             state.status = 'healthy';
           }
@@ -443,7 +460,7 @@ export class Omninet {
 
     const fallbackLocal = this.providers.find(s => s.config.local && (s.config.type === 'ollama' || s.config.name === 'local-gguf'));
     if (fallbackLocal) {
-      return { provider: 'ollama', model: 'llama3', estimatedLatency: 100 };
+      return { provider: fallbackLocal.config.name, model: fallbackLocal.config.models[0], estimatedLatency: 100 };
     }
     throw new OmninetError('All AI providers unavailable. Check API keys and provider status.', []);
   }
@@ -484,8 +501,10 @@ export class Omninet {
         signal,
         body: JSON.stringify({
           model,
-          messages: [{ role: 'user', content: capPromptKeepingQuery(prompt, config.local ? 3500 : config.name === 'groq' ? 12000 : 32000) }],
-          max_tokens: config.local ? Math.min(options?.maxTokens ?? 600, 600) : (options?.maxTokens ?? 1024),
+          messages: [{ role: 'user', content: capPromptKeepingQuery(prompt, config.local ? 9000 : config.name === 'groq' ? 12000 : 32000) }],
+          // On-device models are slow per token (about 20-40 tok/s on an M1), so a
+          // 900-token answer takes 25-30 s. 500 tokens keeps answers useful and fast.
+          max_tokens: config.local ? Math.min(options?.maxTokens ?? 500, 500) : (options?.maxTokens ?? 1024),
           temperature: options?.temperature ?? 0.3,
           ...(model.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
         }),
@@ -703,8 +722,28 @@ export class Omninet {
         try {
           localProvider = this.providers.find(s => s.config.local && (s.config.type === 'ollama' || s.config.name === 'local-gguf') && s.circuitState !== 'open');
           if (localProvider) {
+            // The on-device model is lazy-loaded: start llama-server (if a GGUF is
+            // installed) before calling it, otherwise the fetch fails on port 11436.
+            if (localProvider.config.name === 'local-gguf') {
+              const started = await localAiManager.ensureServerRunning();
+              if (started) {
+                // Give the server a moment to finish loading the weights.
+                for (let i = 0; i < 30; i++) {
+                  try {
+                    const ping = await fetch('http://127.0.0.1:11436/v1/models', { signal: AbortSignal.timeout(2000) });
+                    if (ping.ok) break;
+                  } catch { /* still loading */ }
+                  await new Promise(r => setTimeout(r, 1000));
+                }
+              }
+            }
             const localModel = localProvider.config.type === 'ollama' ? 'llama3' : 'local';
-            return await this.executeProviderCall(localProvider.config, localModel, prompt, { ...options, maxTokens: 1024 });
+            localAiManager.beginRequest();
+            try {
+              return await this.executeProviderCall(localProvider.config, localModel, prompt, { ...options, maxTokens: 1024 });
+            } finally {
+              localAiManager.endRequest();
+            }
           }
         } catch (e) {
           if (localProvider) {
@@ -890,6 +929,12 @@ export class Omninet {
 
         if (!this.consumeToken(state)) break;
 
+        // Bring the on-device model up on first use (it is lazy-loaded).
+        if (config.name === 'local-gguf' && !(await localAiManager.ensureServerRunning())) {
+          lastError = 'local llama-server is not running';
+          continue;
+        }
+
         let started = false;
         let usedReported = false;
         const reportUsed = () => { if (!usedReported) { usedReported = true; options?.onProviderUsed?.({ provider: config.name, model }); } };
@@ -910,7 +955,7 @@ export class Omninet {
               signal: options?.signal || AbortSignal.timeout(60000),
               body: JSON.stringify({
                 model,
-                messages: [{ role: 'user', content: capPromptKeepingQuery(prompt, config.local ? 6000 : config.name === 'groq' ? 16000 : 32000) }],
+                messages: [{ role: 'user', content: capPromptKeepingQuery(prompt, config.local ? 9000 : config.name === 'groq' ? 16000 : 32000) }],
                 max_tokens: model.includes('gpt-oss') ? Math.max(options?.maxTokens ?? 2048, 3500) : (options?.maxTokens ?? 2048),
                 temperature: options?.temperature ?? 0.3,
                 // Reasoning models (gpt-oss etc.) silently spend the whole token

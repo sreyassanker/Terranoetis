@@ -7784,7 +7784,8 @@ export default function App() {
     if (!wasOn) {
       forkRendererRef.current?.showLayer(layerId);
       loadLayerData(layerId);
-      scheduleFlyToLayer(layerId);
+      // The camera stays where the operator left it: turning a layer on must
+      // never move the view (that made the globe jump to another region).
     } else {
       forkRendererRef.current?.hideLayer(layerId);
       hideLayerEntities(layerId);
@@ -7855,9 +7856,9 @@ export default function App() {
 
   /**
    * Fly the camera to a data layer's rendered entities on the 3D globe.
-   * Only dynamic layers trigger this — static/reference layers keep the
-   * camera where it is.
+   * Kept for explicit callers only: layer toggles must not move the camera.
    */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   function flyToLayerEntities(layerId: string) {
     const v = viewerRef.current;
     if (!v) return;

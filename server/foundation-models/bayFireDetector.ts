@@ -169,8 +169,12 @@ export class BayFireDetector {
     }
 
     try {
-      const bbox = `${lonMin},${latMin},${lonMax},${latMax}`;
-      const resp = await fetch(`${FIRMS_API_BASE}/${firmsKey}/VIIRS_SNPP_NRT/1/${bbox}`, {
+      // NASA FIRMS path shape: /api/area/csv/{KEY}/{SOURCE}/{AREA}/{DAY_RANGE}
+      // The 'csv' marker and the area-before-days order are both required;
+      // without them the service answers 401/400 even for a valid key.
+      const isGlobal = lonMin <= -179 && lonMax >= 179 && latMin <= -60 && latMax >= 60;
+      const area = isGlobal ? 'world' : `${lonMin},${latMin},${lonMax},${latMax}`;
+      const resp = await fetch(`${FIRMS_API_BASE}/csv/${firmsKey}/VIIRS_SNPP_NRT/${area}/1`, {
         signal: AbortSignal.timeout(15000),
       });
 
