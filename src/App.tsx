@@ -14514,6 +14514,9 @@ case 'openPanel':
             onClose={() => setShowLifelinePanel(false)}
             viewer={viewerRef.current}
             zIndex={getPanelZIndex('lifeline')}
+            studyAreaBbox={activeBbox}
+            studyAreaName={studyAreas.find(a => a.id === activeStudyAreaId)?.name ?? null}
+            studyAreaPolygon={activeStudyAreaPolygon ?? undefined}
           />
         </PanelSuspense>
       )}

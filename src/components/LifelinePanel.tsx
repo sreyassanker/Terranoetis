@@ -103,6 +103,7 @@ interface LifelineSessionCache {
   mode: 'foot' | 'drive';
   data: LifelineAssessment | null;
   activeRoute: { shelter: ShelterItem; route: RouteResponse } | null;
+  lastSyncedBboxKey: string | null;
 }
 
 // Preserves the last assessment across panel close/reopen without keeping React mounted.
@@ -113,13 +114,54 @@ let sessionCache: LifelineSessionCache = {
   mode: 'foot',
   data: null,
   activeRoute: null,
+  lastSyncedBboxKey: null,
 };
+
+export interface StudyAreaBounds {
+  latMin: number;
+  latMax: number;
+  lonMin: number;
+  lonMax: number;
+}
 
 export interface LifelinePanelProps {
   open: boolean;
   onClose: () => void;
   viewer: Cesium.Viewer | null;
   zIndex?: number;
+  studyAreaBbox?: StudyAreaBounds | null;
+  studyAreaName?: string | null;
+  studyAreaPolygon?: Array<Array<[number, number]>> | null;
+}
+
+function haversineKmLocal(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+function studyAreaToCenterRadius(bbox: StudyAreaBounds): {
+  key: string;
+  lat: number;
+  lon: number;
+  radiusKm: number;
+  rawRadiusKm: number;
+  spanKm: number;
+} {
+  const lat = (bbox.latMin + bbox.latMax) / 2;
+  const lon = (bbox.lonMin + bbox.lonMax) / 2;
+  const halfDiagKm = haversineKmLocal(lat, lon, bbox.latMax, bbox.lonMax);
+  const rawRadiusKm = Math.max(1, Math.round(halfDiagKm));
+  const radiusKm = Math.min(25, rawRadiusKm);
+  const key = `${bbox.latMin.toFixed(4)}_${bbox.latMax.toFixed(4)}_${bbox.lonMin.toFixed(4)}_${bbox.lonMax.toFixed(4)}`;
+  return { key, lat, lon, radiusKm, rawRadiusKm, spanKm: Math.round(halfDiagKm * 2) };
 }
 
 const LEVEL_COLORS: Record<string, string> = {
@@ -297,7 +339,14 @@ function drawAssessmentEntities(
   return ents;
 }
 
-export default function LifelinePanel({ open, onClose, viewer, zIndex = 1200 }: LifelinePanelProps) {
+export default function LifelinePanel({
+  open,
+  onClose,
+  viewer,
+  zIndex = 1200,
+  studyAreaBbox = null,
+  studyAreaName = null,
+}: LifelinePanelProps) {
   const [latInput, setLatInput] = useState(sessionCache.latInput);
   const [lonInput, setLonInput] = useState(sessionCache.lonInput);
   const [radiusKm, setRadiusKm] = useState(sessionCache.radiusKm);
@@ -309,13 +358,14 @@ export default function LifelinePanel({ open, onClose, viewer, zIndex = 1200 }: 
   const [activeRoute, setActiveRoute] = useState<{ shelter: ShelterItem; route: RouteResponse } | null>(sessionCache.activeRoute);
   const [showAllShelters, setShowAllShelters] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
+  const [lastSyncedBboxKey, setLastSyncedBboxKey] = useState<string | null>(sessionCache.lastSyncedBboxKey);
   const routeEntityRef = useRef<Cesium.Entity | null>(null);
   const shelterEntitiesRef = useRef<Cesium.Entity[]>([]);
 
   // Persist changes to module-level session cache so reopening restores last state
   useEffect(() => {
-    sessionCache = { latInput, lonInput, radiusKm, mode, data, activeRoute };
-  }, [latInput, lonInput, radiusKm, mode, data, activeRoute]);
+    sessionCache = { latInput, lonInput, radiusKm, mode, data, activeRoute, lastSyncedBboxKey };
+  }, [latInput, lonInput, radiusKm, mode, data, activeRoute, lastSyncedBboxKey]);
 
   const clearOverlays = useCallback(() => {
     if (!viewer || viewer.isDestroyed()) return;
@@ -385,35 +435,66 @@ export default function LifelinePanel({ open, onClose, viewer, zIndex = 1200 }: 
     );
   }, []);
 
-  const runAssess = useCallback(async () => {
-    const lat = Number(latInput);
-    const lon = Number(lonInput);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      setError('Enter valid latitude (-90..90) and longitude (-180..180).');
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    setActiveRoute(null);
-    setShowSteps(false);
-    setShowAllShelters(false);
-    try {
-      const clampedRadius = Math.min(Math.max(Number(radiusKm) || 8, 1), 25);
-      const res = await apiGet<LifelineAssessment>(`/lifeline/assess?lat=${lat}&lon=${lon}&radiusKm=${clampedRadius}`);
-      setData(res);
-
-      if (viewer && !viewer.isDestroyed()) {
-        clearOverlays();
-        shelterEntitiesRef.current = drawAssessmentEntities(viewer, res);
-        flyToWithPanelInset(viewer, lat, lon, Math.max(8500, clampedRadius * 2400), 1.1);
-        viewer.scene.requestRender();
+  const runAssessAt = useCallback(
+    async (lat: number, lon: number, rawRadius: number, opts?: { skipFlyTo?: boolean }) => {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        setError('Enter valid latitude (-90..90) and longitude (-180..180).');
+        return;
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [latInput, lonInput, radiusKm, viewer, clearOverlays]);
+      setLoading(true);
+      setError(null);
+      setActiveRoute(null);
+      setShowSteps(false);
+      setShowAllShelters(false);
+      try {
+        const clampedRadius = Math.min(Math.max(Number(rawRadius) || 8, 1), 25);
+        const res = await apiGet<LifelineAssessment>(`/lifeline/assess?lat=${lat}&lon=${lon}&radiusKm=${clampedRadius}`);
+        setData(res);
+
+        if (viewer && !viewer.isDestroyed()) {
+          clearOverlays();
+          shelterEntitiesRef.current = drawAssessmentEntities(viewer, res);
+          if (!opts?.skipFlyTo) {
+            flyToWithPanelInset(viewer, lat, lon, Math.max(8500, clampedRadius * 2400), 1.1);
+          }
+          viewer.scene.requestRender();
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [viewer, clearOverlays],
+  );
+
+  const runAssess = useCallback(
+    () => runAssessAt(Number(latInput), Number(lonInput), Number(radiusKm) || 8),
+    [runAssessAt, latInput, lonInput, radiusKm],
+  );
+
+  const syncFromStudyArea = useCallback(
+    (bbox: StudyAreaBounds, autoAssess = true) => {
+      const derived = studyAreaToCenterRadius(bbox);
+      setLatInput(derived.lat.toFixed(4));
+      setLonInput(derived.lon.toFixed(4));
+      setRadiusKm(derived.radiusKm);
+      setLastSyncedBboxKey(derived.key);
+      if (autoAssess) {
+        void runAssessAt(Number(derived.lat.toFixed(4)), Number(derived.lon.toFixed(4)), derived.radiusKm, { skipFlyTo: true });
+      }
+    },
+    [runAssessAt],
+  );
+
+  // Auto-detect drawn or activated Study Area bbox and sync coordinates + assessment
+  useEffect(() => {
+    if (!open || !studyAreaBbox) return;
+    const derived = studyAreaToCenterRadius(studyAreaBbox);
+    if (derived.key === sessionCache.lastSyncedBboxKey) return;
+    sessionCache.lastSyncedBboxKey = derived.key;
+    syncFromStudyArea(studyAreaBbox, true);
+  }, [open, studyAreaBbox, syncFromStudyArea]);
 
   const routeToShelter = useCallback(
     async (shelter: ShelterItem) => {
@@ -521,6 +602,7 @@ export default function LifelinePanel({ open, onClose, viewer, zIndex = 1200 }: 
 
   const visibleShelters = showAllShelters ? data?.shelters ?? [] : (data?.shelters ?? []).slice(0, 8);
   const safeShelterCount = (data?.shelters ?? []).filter((s) => s.safe).length;
+  const activeStudyDerived = studyAreaBbox ? studyAreaToCenterRadius(studyAreaBbox) : null;
 
   return (
     <Panel
@@ -705,6 +787,48 @@ export default function LifelinePanel({ open, onClose, viewer, zIndex = 1200 }: 
             </button>
           )}
         </div>
+
+        {activeStudyDerived && studyAreaBbox && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+              padding: '5px 8px',
+              borderRadius: 6,
+              background: 'rgba(34,197,94,0.09)',
+              border: '1px solid rgba(34,197,94,0.28)',
+              fontSize: 9,
+              color: '#bbf7d0',
+              minWidth: 0,
+            }}
+          >
+            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              Study area: <b>{studyAreaName || 'Active box'}</b>
+              {activeStudyDerived.rawRadiusKm > 25
+                ? ` · ~${activeStudyDerived.spanKm} km box (cap 25 km)`
+                : ` · ~${activeStudyDerived.radiusKm} km radius`}
+            </span>
+            <button
+              type="button"
+              onClick={() => syncFromStudyArea(studyAreaBbox, true)}
+              style={{
+                flexShrink: 0,
+                padding: '2px 6px',
+                borderRadius: 4,
+                border: '1px solid rgba(34,197,94,0.4)',
+                background: 'rgba(34,197,94,0.18)',
+                color: '#dcfce7',
+                fontSize: 9,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Sync
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Single Vertical Scroll Body — flex: 1 + minHeight: 0 eliminates clipping & nested traps */}
