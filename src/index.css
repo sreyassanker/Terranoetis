@@ -6991,11 +6991,11 @@ p { text-align: justify; }
   box-shadow: 0 12px 36px rgba(15, 23, 42, 0.16) !important;
 }
 
-[data-theme='light'] .tn-panel-header {
+[data-theme='light'] .tn-panel .tn-panel-header {
   border-bottom-color: rgba(15, 23, 42, 0.1) !important;
 }
 
-[data-theme='light'] .tn-panel-header span {
+[data-theme='light'] .tn-panel .tn-panel-header span {
   color: #0f172a !important;
 }
 

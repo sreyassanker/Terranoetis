@@ -2346,44 +2346,46 @@ export default function App() {
     chatState.showAI, chatState.chatCollapsed, chatState.chatPanelWidth,
     sidebarCollapsed, viewportWidth,
   ]);
-  // Keep Earth centered in the visible gap [0, canvasW - rightPanelInsetPx] via
-  // native Cesium frustum xOffset — full-width starfield/2D map stays seamless
-  // behind and below open right-side panels with zero vertical background seam.
-  const applyCameraCenterOffset = useCallback((v: Cesium.Viewer, insetPx: number) => {
-    if (v.isDestroyed()) return;
-    if (v.scene.mode === Cesium.SceneMode.MORPHING) return;
-    const canvasH = Math.max(1, v.canvas.clientHeight || window.innerHeight);
-    const frustum = v.camera.frustum;
-    if (frustum instanceof Cesium.PerspectiveFrustum) {
-      const fovy = frustum.fovy ?? Cesium.Math.toRadians(60);
-      const near = frustum.near ?? 1;
-      const nearH = 2 * near * Math.tan(fovy / 2);
-      const mpp = nearH / canvasH;
-      frustum.xOffset = insetPx > 0 ? (insetPx / 2) * mpp : 0;
-    }
-    v.scene.requestRender();
-  }, []);
+  // Keep Earth centered in [0, canvasW - rightPanelInsetPx] using camera look/pan
+  // deltas instead of frustum.xOffset (Cesium's SkyAtmosphere shader ignores xOffset,
+  // detaching the atmosphere halo from the globe). Full-width canvas stays seamless
+  // behind and below open right-side panels with zero vertical seam.
+  const appliedRightInsetRef = useRef<number>(0);
 
   useEffect(() => {
     const v = viewerRef.current;
-    if (!v || v.isDestroyed()) return;
-    applyCameraCenterOffset(v, rightPanelInsetPx);
-    const removeMorph = v.scene.morphComplete.addEventListener(() => applyCameraCenterOffset(v, rightPanelInsetPx));
-    let rafId = 0;
-    const endAt = performance.now() + 360;
-    const tick = () => {
-      if (!v.isDestroyed()) {
-        v.resize();
-        applyCameraCenterOffset(v, rightPanelInsetPx);
-      }
-      if (performance.now() < endAt) rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(rafId);
-      removeMorph();
-    };
-  }, [rightPanelInsetPx, sidebarCollapsed, viewportWidth, loading, applyCameraCenterOffset]);
+    if (!v || v.isDestroyed() || loading) return;
+    if (v.scene.mode === Cesium.SceneMode.MORPHING) return;
+
+    const frustum = v.camera.frustum;
+    if (frustum instanceof Cesium.PerspectiveFrustum && frustum.xOffset !== 0) {
+      frustum.xOffset = 0;
+    }
+
+    const deltaInset = rightPanelInsetPx - appliedRightInsetRef.current;
+    if (deltaInset === 0) {
+      v.resize();
+      v.scene.requestRender();
+      return;
+    }
+    appliedRightInsetRef.current = rightPanelInsetPx;
+
+    const canvasW = Math.max(1, v.canvas.clientWidth || window.innerWidth);
+    const canvasH = Math.max(1, v.canvas.clientHeight || window.innerHeight);
+
+    if (frustum instanceof Cesium.PerspectiveFrustum) {
+      const fovy = frustum.fovy ?? Cesium.Math.toRadians(60);
+      const angle = Math.atan(((deltaInset / 2) * 2 * Math.tan(fovy / 2)) / canvasH);
+      if (angle > 0) v.camera.lookRight(angle);
+      else if (angle < 0) v.camera.lookLeft(-angle);
+    } else if (frustum instanceof Cesium.OrthographicFrustum && typeof frustum.width === 'number') {
+      const meters = (deltaInset / 2) * (frustum.width / canvasW);
+      if (meters > 0) v.camera.moveRight(meters);
+      else if (meters < 0) v.camera.moveLeft(-meters);
+    }
+    v.resize();
+    v.scene.requestRender();
+  }, [rightPanelInsetPx, sidebarCollapsed, loading]);
 
   // Fetch cross-sensor fused events when Intel Feed is active
   useEffect(() => {
