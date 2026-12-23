@@ -36,6 +36,7 @@ export interface GroundWalkState {
   copvPressurePsi?: number;   // 0 to 10,000 PSI (SpaceX air pressure)
   flightAltitudeM?: number;   // height above terrain in meters
   isFlying?: boolean;         // SpaceX cold-gas thruster flight active
+  isAirborne?: boolean;       // Ballistic free flight / cliff jump active
   isLudicrous?: boolean;      // Ludicrous+ 400+ km/h boost
   autoTurntable?: boolean;    // 360° showcase studio spin active
   targaOpen?: boolean;        // Targa open-air convertible mode
@@ -48,6 +49,7 @@ export interface GroundWalkState {
   isRaining?: boolean;        // Rain active (triggers automatic wiper)
   rainMode?: 'auto' | 'rain' | 'clear'; // Rain simulation / sensor mode
   wiperActive?: boolean;      // Automatic windshield wiper currently sweeping
+  wiperCycleProgress?: number;// 0.0 to 1.0 (for realistic windshield wiper clearing sweep)
 }
 
 export type GroundWalkCallback = (state: GroundWalkState) => void;
@@ -66,6 +68,14 @@ export class GroundWalkController {
   private mode: GroundExplorerMode = 'drive';
   private perspective: CameraViewPerspective = 'chase';
 
+  // 3D Vehicle Dynamics, Ballistic Free Jump, Landing & Slope Gravity
+  private carAltitudeM = 0;              // Absolute ellipsoidal/terrain altitude in meters
+  private isAirborne = false;             // Vehicle detached into ballistic free flight / jump
+  private lateralVelocityMps = 0;         // Sideways drift / downhill slide velocity (m/s)
+  private airbornePitch = 0;              // Aerodynamic pitch angle during free flight
+  private airborneRoll = 0;               // Aerodynamic roll angle during free flight
+  private suspensionCompressionM = 0;     // Damped suspension impact compression (m)
+
   // 3D Vehicle Model Primitive
   private roverModel: Cesium.Model | null = null;
   private modelLoadPromise: Promise<void> | null = null;
@@ -82,6 +92,11 @@ export class GroundWalkController {
   private initialYokeMatrix: Cesium.Matrix4 | null = null;
   private wheelRollAngle = 0;
   private currentSteerAngle = 0;
+  private currentSuspensionTravelY = 0; // Dynamic multi-link suspension droop & impact travel
+
+  // Supersonic cold-gas vapor condensation particle system
+  private thrusterParticleSystem: Cesium.ParticleSystem | null = null;
+  private static cachedVaporTexture: string | null = null;
 
   // Vehicle Physics & Dynamics
   private velocityMps = 0; // forward speed in m/s
@@ -133,6 +148,8 @@ export class GroundWalkController {
   private isRaining = false;
   private rainMode: 'auto' | 'rain' | 'clear' = 'auto';
   private rainStage: Cesium.PostProcessStage | null = null;
+  private rainParticleSystem: Cesium.ParticleSystem | null = null;
+  private static cachedRainTexture: string | null = null;
   private lastWeatherCheckTime = 0;
   private rainShaderTime = 0;
 
@@ -198,6 +215,12 @@ export class GroundWalkController {
     this.flightAltitudeM = 0;
     this.verticalVelocityMps = 0;
     this.isFlying = false;
+    this.carAltitudeM = 0;
+    this.isAirborne = false;
+    this.lateralVelocityMps = 0;
+    this.airbornePitch = 0;
+    this.airborneRoll = 0;
+    this.suspensionCompressionM = 0;
     this.manualFlyInput = false;
     this.manualLudicrousInput = false;
     this.manualThrottleInput = 0;
@@ -224,8 +247,19 @@ export class GroundWalkController {
     ctrl.enableTilt = false;
     ctrl.enableLook = false;
 
-    // 3. Sample ground elevation
-    this.currentGroundHeight = this.sampleGroundHeight(this.lat, this.lon);
+    // 3. Sample ground elevation & slope conformity
+    if (this.mode === 'drive') {
+      const sample = this.sampleTerrainMultiPoint(this.lat, this.lon, this.heading, 0, 0);
+      this.currentSlopePitch = sample.targetPitch;
+      this.currentSlopeRoll = sample.targetRoll;
+      this.currentGroundHeight = sample.maxRequiredCenter;
+      this.carAltitudeM = this.currentGroundHeight;
+      this.airbornePitch = this.currentSlopePitch;
+      this.airborneRoll = this.currentSlopeRoll;
+    } else {
+      this.currentGroundHeight = this.sampleGroundHeight(this.lat, this.lon);
+      this.carAltitudeM = this.currentGroundHeight;
+    }
 
     // 4. Spawn 3D Vehicle Model if in drive mode
     if (this.mode === 'drive') {
@@ -291,6 +325,12 @@ export class GroundWalkController {
       ctrl.enableTilt = this.prevTiltState;
       ctrl.enableLook = this.prevLookState;
 
+      const cam = this.viewer.scene.camera as unknown as { frustum?: { near: number; fov?: number } } | undefined;
+      if (cam?.frustum) {
+        cam.frustum.fov = Cesium.Math.toRadians(60);
+        cam.frustum.near = 0.1;
+      }
+
       if (revertAltitude > 0) {
         this.viewer.camera.flyTo({
           destination: Cesium.Cartesian3.fromDegrees(this.lon, this.lat, revertAltitude),
@@ -342,6 +382,7 @@ export class GroundWalkController {
       }
       if (this.roverModel) {
         this.roverModel.show = true; // In cockpit view, dashboard, steering yoke & hood remain visible!
+        this.updateRoofVisibility();
       }
       this.applyCameraTransform();
       this.emitUpdate();
@@ -362,6 +403,7 @@ export class GroundWalkController {
       }
       if (this.roverModel) {
         this.roverModel.show = true;
+        this.updateRoofVisibility();
       }
       this.applyCameraTransform();
       this.emitUpdate();
@@ -391,9 +433,11 @@ export class GroundWalkController {
         brakePct: Math.round(this.throttleInput < 0 ? Math.abs(this.throttleInput) * 100 : (this.keysHeld['KeyS'] || this.keysHeld['ArrowDown'] ? 100 : 0)),
         headlightsOn: this.headlightsOn,
         odometerKm: Math.round(this.odometerKm * 10) / 10,
+        isAirborne: this.isAirborne,
         isRaining: this.isRaining,
         rainMode: this.rainMode,
         wiperActive: this.isRaining || this.currentWiperAngle > 0.01,
+        wiperCycleProgress: Math.min(1.0, this.currentWiperAngle / 1.25),
       });
     }
   }
@@ -402,14 +446,29 @@ export class GroundWalkController {
     this.lat = lat;
     this.lon = lon;
     this.velocityMps = 0;
+    this.lateralVelocityMps = 0;
+    this.verticalVelocityMps = 0;
+    this.isAirborne = false;
+    this.suspensionCompressionM = 0;
     if (typeof headingDeg === 'number') {
       this.heading = Cesium.Math.toRadians(headingDeg);
     }
     if (this.viewer && !this.viewer.isDestroyed()) {
-      this.scratchCarto.latitude = Cesium.Math.toRadians(this.lat);
-      this.scratchCarto.longitude = Cesium.Math.toRadians(this.lon);
-      const h = this.viewer.scene.globe.getHeight(this.scratchCarto);
-      if (typeof h === 'number' && !Number.isNaN(h)) this.currentGroundHeight = h;
+      if (this.mode === 'drive') {
+        const sample = this.sampleTerrainMultiPoint(this.lat, this.lon, this.heading, 0, 0);
+        this.currentSlopePitch = sample.targetPitch;
+        this.currentSlopeRoll = sample.targetRoll;
+        this.currentGroundHeight = sample.maxRequiredCenter;
+        this.carAltitudeM = this.currentGroundHeight;
+        this.airbornePitch = this.currentSlopePitch;
+        this.airborneRoll = this.currentSlopeRoll;
+      } else {
+        this.scratchCarto.latitude = Cesium.Math.toRadians(this.lat);
+        this.scratchCarto.longitude = Cesium.Math.toRadians(this.lon);
+        const h = this.viewer.scene.globe.getHeight(this.scratchCarto);
+        if (typeof h === 'number' && !Number.isNaN(h)) this.currentGroundHeight = h;
+        this.carAltitudeM = this.currentGroundHeight;
+      }
       this.updateVehicleModelMatrix();
       this.applyCameraTransform();
     }
@@ -438,6 +497,106 @@ export class GroundWalkController {
     return this.currentGroundHeight;
   }
 
+  /**
+   * Continuous 3D Multi-Point Terrain Elevation & Hull Anti-Submersion Engine:
+   * Evaluates 14 structural contact locations across the 3D vehicle envelope:
+   * Nose tip, front splitter tips, wheel contact patches, rocker sills, and rear diffusers.
+   * Uses true 3D rotation quaternions so that regardless of pitch, roll, or steep mountain terrain,
+   * every single hull edge, tire, and bumper is mathematically guaranteed to stay above the ground.
+   */
+  private sampleTerrainMultiPoint(
+    lat: number,
+    lon: number,
+    headingRad: number,
+    pitchRad?: number,
+    rollRad?: number
+  ): { targetPitch: number; targetRoll: number; maxRequiredCenter: number; centerH: number } {
+    const radLat = Cesium.Math.toRadians(lat);
+    const mPerDegLat = 111132.954;
+    const mPerDegLon = 111132.954 * Math.max(0.1, Math.cos(radLat));
+
+    // Decoupled vehicle orientation for attitude-aware hull projection:
+    // Vehicle frame: +Y = Forward (Nose), +X = Right, +Z = Up
+    const effPitch = typeof pitchRad === 'number' ? pitchRad : 0;
+    const effRoll = typeof rollRad === 'number' ? rollRad : 0;
+
+    const qHdg = Cesium.Quaternion.fromAxisAngle(Cesium.Cartesian3.UNIT_Z, -headingRad, new Cesium.Quaternion());
+    const qPitch = Cesium.Quaternion.fromAxisAngle(Cesium.Cartesian3.UNIT_X, effPitch, new Cesium.Quaternion());
+    const qRoll = Cesium.Quaternion.fromAxisAngle(Cesium.Cartesian3.UNIT_Y, -effRoll, new Cesium.Quaternion());
+    let qAtt = Cesium.Quaternion.multiply(qHdg, qPitch, new Cesium.Quaternion());
+    qAtt = Cesium.Quaternion.multiply(qAtt, qRoll, qAtt);
+    const rotM = Cesium.Matrix3.fromQuaternion(qAtt, new Cesium.Matrix3());
+
+    // 14 Critical Contact Envelope Points in Vehicle Frame (+Y Forward, +X Right, +Z Up):
+    // Calibrated to 1.5x root scale (4.51m length x 1.97m width):
+    // Tire contact patch lowest point is at z = -0.058m relative to model origin:
+    const contactPoints = [
+      { x: 0, y: 0, z: -0.01 },               // 0: Center Undertray
+      { x: -0.80, y: 1.44, z: -0.058 },      // 1: Front Left Tire Contact Patch
+      { x: 0.80, y: 1.44, z: -0.058 },       // 2: Front Right Tire Contact Patch
+      { x: -0.88, y: -1.43, z: -0.058 },     // 3: Rear Left Tire Contact Patch
+      { x: 0.88, y: -1.43, z: -0.058 },      // 4: Rear Right Tire Contact Patch
+      { x: 0, y: 2.35, z: 0.04 },             // 5: Front Bumper Center
+      { x: -0.85, y: 2.25, z: 0.03 },        // 6: Front Left Splitter Corner
+      { x: 0.85, y: 2.25, z: 0.03 },         // 7: Front Right Splitter Corner
+      { x: 0, y: 2.40, z: 0.05 },             // 8: Front Shark Nose Leading Edge
+      { x: -0.92, y: 0.0, z: -0.01 },        // 9: Left Rocker Sill
+      { x: 0.92, y: 0.0, z: -0.01 },         // 10: Right Rocker Sill
+      { x: 0, y: -2.30, z: 0.03 },           // 11: Rear Diffuser Center
+      { x: -0.90, y: -2.25, z: 0.03 },       // 12: Rear Left Diffuser Corner
+      { x: 0.90, y: -2.25, z: 0.03 },        // 13: Rear Right Diffuser Corner
+    ];
+
+    const elevations: number[] = [];
+    const relUps: number[] = [];
+
+    for (let i = 0; i < contactPoints.length; i++) {
+      const pt = contactPoints[i];
+      const vLocal = new Cesium.Cartesian3(pt.x, pt.y, pt.z);
+      const vENU = Cesium.Matrix3.multiplyByVector(rotM, vLocal, new Cesium.Cartesian3());
+
+      const sLat = lat + vENU.y / mPerDegLat;
+      const sLon = lon + vENU.x / mPerDegLon;
+      const h = this.sampleGroundHeight(sLat, sLon);
+      elevations.push(h);
+      relUps.push(vENU.z);
+    }
+
+    const centerH = elevations[0];
+
+    // Compute slope pitch across wheelbase (points 1,2 vs 3,4) + front nose ridge (point 5,8)
+    const hFrontWheels = (elevations[1] + elevations[2]) * 0.5;
+    const hRearWheels = (elevations[3] + elevations[4]) * 0.5;
+    const hWheelbasePitch = Math.atan2(hFrontWheels - hRearWheels, 2.87);
+
+    // If terrain rises sharply under the nose overhang, pitch up to follow mountain contour
+    const hNoseMax = Math.max(elevations[5], elevations[8]);
+    const hNosePitch = Math.atan2(hNoseMax - hRearWheels, 3.83);
+    const targetPitch = Math.max(hWheelbasePitch, hNosePitch);
+
+    // Compute slope roll across track width (left wheels vs right wheels)
+    const hLeft = (elevations[1] + elevations[3]) * 0.5;
+    const hRight = (elevations[2] + elevations[4]) * 0.5;
+    const targetRoll = Math.atan2(hRight - hLeft, 1.60);
+
+    // Strict Hull Clearance Floor:
+    // For every contact point: Z_center + relUp >= h_terrain + margin
+    // => Z_center >= h_terrain - relUp + margin
+    const antiSubmersionMargin = 0.012;
+    let maxRequiredCenter = centerH + 0.058;
+
+    for (let i = 0; i < contactPoints.length; i++) {
+      const h = elevations[i];
+      const relUp = relUps[i];
+      const reqCenter = h - relUp + antiSubmersionMargin;
+      if (reqCenter > maxRequiredCenter) {
+        maxRequiredCenter = reqCenter;
+      }
+    }
+
+    return { targetPitch, targetRoll, maxRequiredCenter, centerH };
+  }
+
   private spawnVehicleModel(): void {
     if (!this.viewer || this.viewer.isDestroyed() || this.roverModel) return;
 
@@ -445,7 +604,7 @@ export class GroundWalkController {
     this.modelLoadPromise = Cesium.Model.fromGltfAsync({
       url: getTeslaRoadsterGltf({
         targaOpen: this.targaOpen,
-        showThrusterPlumes: this.isFlying,
+        showThrusterPlumes: false, // Always load clean car glTF; thrusters use volumetric GPU particles
       }),
       id: 'terranoetis_rover_vehicle',
       scale: 1.0,
@@ -478,11 +637,12 @@ export class GroundWalkController {
           if (this.wiperNode) {
             this.initialWiperMatrix = Cesium.Matrix4.clone(this.wiperNode.matrix);
           }
+          // Solid geometric cone meshes are permanently disabled to prevent unrealistic white shapes
           if (this.thrusterNode) {
-            this.thrusterNode.show = this.isFlying;
+            this.thrusterNode.show = false;
           }
           if (this.verticalThrusterNode) {
-            this.verticalThrusterNode.show = this.isFlying;
+            this.verticalThrusterNode.show = false;
           }
           if (this.horizontalThrusterNode) {
             this.horizontalThrusterNode.show = false;
@@ -569,6 +729,12 @@ export class GroundWalkController {
       } catch { /* ignore */ }
       this.headlightBeamEntity = null;
     }
+    if (this.thrusterParticleSystem && this.viewer && !this.viewer.isDestroyed()) {
+      try {
+        this.viewer.scene.primitives.remove(this.thrusterParticleSystem);
+      } catch { /* ignore */ }
+      this.thrusterParticleSystem = null;
+    }
     if (this.roverModel && this.viewer && !this.viewer.isDestroyed()) {
       try {
         this.viewer.scene.primitives.remove(this.roverModel);
@@ -582,9 +748,9 @@ export class GroundWalkController {
     if (this.mode !== 'drive') return;
 
     // Linear distance travelled drives wheel roll angle (radius = 0.3645m, Michelin 28.7" tire)
-    // When flying airborne, wheels idle smoothly rather than spinning on phantom pavement
+    // When flying or airborne in jump, wheels idle smoothly rather than spinning on phantom pavement
     const wheelRadius = 0.3645;
-    const rollDistance = this.isFlying ? 0 : this.velocityMps * dt;
+    const rollDistance = (this.isFlying || this.isAirborne) ? (this.velocityMps * dt * 0.15) : this.velocityMps * dt;
     this.wheelRollAngle += rollDistance / wheelRadius;
 
     // Accumulate authentic odometer reading in kilometers
@@ -601,35 +767,44 @@ export class GroundWalkController {
     const steerRot = Cesium.Matrix3.fromRotationY(-this.currentSteerAngle);
     const frontRot = Cesium.Matrix3.multiply(steerRot, rollRot, new Cesium.Matrix3());
 
-    // Front Left Wheel (Steer about Y + Roll about X)
+    // Authentic suspension articulation & in-air droop:
+    // In mid-air (isAirborne / isFlying), suspension unloads under gravity and wheels extend downward (~6.5cm droop).
+    // On touchdown or heavy slope impact, suspension compresses upward.
+    const targetSuspensionTravelY = (this.isAirborne || this.isFlying)
+      ? -0.065 // 6.5cm droop in mid-air
+      : Math.min(0.08, this.suspensionCompressionM * 0.4);
+    this.currentSuspensionTravelY += (targetSuspensionTravelY - this.currentSuspensionTravelY) * Math.min(1.0, dt * 14.0);
+    const suspY = this.currentSuspensionTravelY;
+
+    // Front Left Wheel (Steer about Y + Roll about X + Suspension travel along Y)
     if (this.wheelNodeFL) {
       this.wheelNodeFL.matrix = Cesium.Matrix4.fromRotationTranslation(
         frontRot,
-        new Cesium.Cartesian3(WHEEL_PIVOT_FL[0], WHEEL_PIVOT_FL[1], WHEEL_PIVOT_FL[2])
+        new Cesium.Cartesian3(WHEEL_PIVOT_FL[0], WHEEL_PIVOT_FL[1] + suspY, WHEEL_PIVOT_FL[2])
       );
     }
 
-    // Front Right Wheel (Steer about Y + Roll about X)
+    // Front Right Wheel (Steer about Y + Roll about X + Suspension travel along Y)
     if (this.wheelNodeFR) {
       this.wheelNodeFR.matrix = Cesium.Matrix4.fromRotationTranslation(
         frontRot,
-        new Cesium.Cartesian3(WHEEL_PIVOT_FR[0], WHEEL_PIVOT_FR[1], WHEEL_PIVOT_FR[2])
+        new Cesium.Cartesian3(WHEEL_PIVOT_FR[0], WHEEL_PIVOT_FR[1] + suspY, WHEEL_PIVOT_FR[2])
       );
     }
 
-    // Rear Left Wheel (Roll about X only)
+    // Rear Left Wheel (Roll about X + Suspension travel along Y)
     if (this.wheelNodeRL) {
       this.wheelNodeRL.matrix = Cesium.Matrix4.fromRotationTranslation(
         rollRot,
-        new Cesium.Cartesian3(WHEEL_PIVOT_RL[0], WHEEL_PIVOT_RL[1], WHEEL_PIVOT_RL[2])
+        new Cesium.Cartesian3(WHEEL_PIVOT_RL[0], WHEEL_PIVOT_RL[1] + suspY, WHEEL_PIVOT_RL[2])
       );
     }
 
-    // Rear Right Wheel (Roll about X only)
+    // Rear Right Wheel (Roll about X + Suspension travel along Y)
     if (this.wheelNodeRR) {
       this.wheelNodeRR.matrix = Cesium.Matrix4.fromRotationTranslation(
         rollRot,
-        new Cesium.Cartesian3(WHEEL_PIVOT_RR[0], WHEEL_PIVOT_RR[1], WHEEL_PIVOT_RR[2])
+        new Cesium.Cartesian3(WHEEL_PIVOT_RR[0], WHEEL_PIVOT_RR[1] + suspY, WHEEL_PIVOT_RR[2])
       );
     }
 
@@ -650,34 +825,14 @@ export class GroundWalkController {
       );
     }
 
-    // 60 FPS SpaceX Cold-Gas Thruster Pulsation & Mach Flow Dynamics
-    const isThrusterActive = this.isFlying || (this.isLudicrous && (this.throttleInput > 0.1 || this.manualThrottleInput > 0.1));
-    const forwardThrust = (this.throttleInput > 0.1 || this.manualThrottleInput > 0.1);
-    if (this.verticalThrusterNode) {
-      this.verticalThrusterNode.show = this.isFlying;
-    }
-    if (this.horizontalThrusterNode) {
-      this.horizontalThrusterNode.show = forwardThrust && (this.isLudicrous || this.isFlying);
-    }
-    if (this.thrusterNode) {
-      if (isThrusterActive) {
-        this.thrusterNode.show = true;
-        const now = performance.now();
-        // High-velocity horsepower kinetic vibration and supersonic turbulence
-        const machVibe = 1.0 + Math.sin(now * 0.088) * 0.08 + Math.cos(now * 0.165) * 0.04;
-        const throttleExpand = 1.0 + Math.max(0, this.throttleInput) * 0.28;
-        const pressureScale = Math.max(0.40, Math.min(1.20, this.copvPressurePsi / 7500));
-        const sX = machVibe * pressureScale;
-        const sY = (1.0 + Math.sin(now * 0.105) * 0.06) * throttleExpand * pressureScale;
-        const sZ = (1.0 + Math.cos(now * 0.078) * 0.06) * throttleExpand * pressureScale;
-        this.thrusterNode.matrix = Cesium.Matrix4.fromScale(
-          new Cesium.Cartesian3(sX, sY, sZ),
-          new Cesium.Matrix4()
-        );
-      } else {
-        this.thrusterNode.show = false;
-      }
-    }
+    // 60 FPS SpaceX Cold-Gas Thruster System:
+    // Solid 3D polygon plume meshes are permanently disabled (show = false) to eliminate unrealistic white geometric cones.
+    if (this.verticalThrusterNode) this.verticalThrusterNode.show = false;
+    if (this.horizontalThrusterNode) this.horizontalThrusterNode.show = false;
+    if (this.thrusterNode) this.thrusterNode.show = false;
+
+    // True volumetric supersonic cold-gas condensation vapor particle system (active ONLY during explicit flight)
+    this.updateThrusterParticles();
 
     // Dynamic High-Intensity Brake Stop Lights (Active when braking, decelerating, or stopping)
     if (this.brakeLightNode) {
@@ -748,17 +903,82 @@ export class GroundWalkController {
     }
   }
 
+  private getOrCreateRainDropTexture(): string {
+    if (GroundWalkController.cachedRainTexture) {
+      return GroundWalkController.cachedRainTexture;
+    }
+    try {
+      if (typeof document !== 'undefined') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 16;
+        canvas.height = 48;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const grad = ctx.createLinearGradient(8, 0, 8, 48);
+          grad.addColorStop(0.0, 'rgba(180, 220, 255, 0.0)');
+          grad.addColorStop(0.3, 'rgba(210, 235, 255, 0.45)');
+          grad.addColorStop(0.7, 'rgba(230, 245, 255, 0.75)');
+          grad.addColorStop(1.0, 'rgba(240, 250, 255, 0.85)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(6, 2, 4, 44);
+          GroundWalkController.cachedRainTexture = canvas.toDataURL('image/png');
+          return GroundWalkController.cachedRainTexture;
+        }
+      }
+    } catch { /* degrade gracefully */ }
+    return '';
+  }
+
   private updateRainEffect(dt: number): void {
     if (!this.viewer || this.viewer.isDestroyed()) return;
     if (this.isRaining) {
-      // In enclosed cockpit view (perspective === 'cockpit' and !targaOpen),
-      // we are inside the closed car with windshield and glass roof -
-      // do not draw screen-space rain streaks falling inside the cabin!
+      this.rainShaderTime += dt;
+
+      // 1. True 3D Volumetric Rain Particle System falling on car body and pavement
+      if (this.roverModel) {
+        if (!this.rainParticleSystem) {
+          const texture = this.getOrCreateRainDropTexture();
+          const rotX = Cesium.Matrix3.fromRotationX(Math.PI);
+          const trans = new Cesium.Cartesian3(0, 0, 4.8);
+          const emitterM = Cesium.Matrix4.fromRotationTranslation(rotX, trans, new Cesium.Matrix4());
+
+          this.rainParticleSystem = this.viewer.scene.primitives.add(
+            new Cesium.ParticleSystem({
+              image: texture,
+              startColor: new Cesium.Color(0.82, 0.92, 1.0, 0.55),
+              endColor: new Cesium.Color(0.82, 0.92, 1.0, 0.18),
+              startScale: 0.8,
+              endScale: 1.1,
+              minimumParticleLife: 0.18,
+              maximumParticleLife: 0.25,
+              minimumSpeed: 20.0,
+              maximumSpeed: 26.0,
+              imageSize: new Cesium.Cartesian2(4, 28),
+              emissionRate: 240.0,
+              emitter: new Cesium.BoxEmitter(new Cesium.Cartesian3(8.0, 8.0, 1.0)),
+              lifetime: 1000000.0,
+              modelMatrix: this.roverModel.modelMatrix,
+              emitterModelMatrix: emitterM,
+              show: true,
+            })
+          );
+        } else {
+          this.rainParticleSystem.modelMatrix = this.roverModel.modelMatrix;
+          this.rainParticleSystem.show = true;
+        }
+      }
+
+      // 2. Atmospheric screen-space rain streaks (active in chase/exterior view)
       if (this.perspective === 'cockpit' && !this.targaOpen) {
-        this.stopRainEffect();
+        if (this.rainStage) {
+          try {
+            this.viewer.scene.postProcessStages.remove(this.rainStage);
+          } catch { /* ignore */ }
+          this.rainStage = null;
+        }
         return;
       }
-      this.rainShaderTime += dt;
+
       if (!this.rainStage) {
         try {
           const frag = `
@@ -793,11 +1013,15 @@ export class GroundWalkController {
           this.rainStage = new Cesium.PostProcessStage({
             fragmentShader: sanitizeGlsl(frag),
             uniforms: {
-              time: () => this.rainShaderTime,
+              time: 0.0,
             },
           });
           this.viewer.scene.postProcessStages.add(this.rainStage);
         } catch { /* degrade gracefully */ }
+      } else {
+        try {
+          this.rainStage.uniforms.time = this.rainShaderTime;
+        } catch { /* uniform guard */ }
       }
     } else {
       this.stopRainEffect();
@@ -811,6 +1035,12 @@ export class GroundWalkController {
       } catch { /* ignore */ }
     }
     this.rainStage = null;
+    if (this.rainParticleSystem && this.viewer && !this.viewer.isDestroyed()) {
+      try {
+        this.viewer.scene.primitives.remove(this.rainParticleSystem);
+      } catch { /* ignore */ }
+    }
+    this.rainParticleSystem = null;
   }
 
   private isDaylight(): boolean {
@@ -901,129 +1131,120 @@ export class GroundWalkController {
   }
 
   private updateFlightGroundEffects(): void {
-    if (!this.viewer || this.viewer.isDestroyed() || this.mode !== 'drive') {
-      if (this.hoverCushionEntity) this.hoverCushionEntity.show = false;
-      if (this.thrusterGlowEntity) this.thrusterGlowEntity.show = false;
-      if (this.headlightBeamEntity) this.headlightBeamEntity.show = false;
-      return;
+    // Clean up any residual ground overlay entities to ensure zero curved sheets in the sky
+    if (this.headlightBeamEntity && this.viewer && !this.viewer.isDestroyed()) {
+      try { this.viewer.entities.remove(this.headlightBeamEntity); } catch { /* ignore */ }
+      this.headlightBeamEntity = null;
     }
+    if (this.hoverCushionEntity && this.viewer && !this.viewer.isDestroyed()) {
+      try { this.viewer.entities.remove(this.hoverCushionEntity); } catch { /* ignore */ }
+      this.hoverCushionEntity = null;
+    }
+    if (this.thrusterGlowEntity && this.viewer && !this.viewer.isDestroyed()) {
+      try { this.viewer.entities.remove(this.thrusterGlowEntity); } catch { /* ignore */ }
+      this.thrusterGlowEntity = null;
+    }
+  }
 
-    // 1. Functional Headlights Projector Road Beam
-    // Real automotive physics & strict user light switch control:
-    // When the light switch is OFF (this.headlightsOn === false), ALL lights and ground projector beams are strictly OFF.
-    // When the light switch is ON (this.headlightsOn === true), headlights illuminate and project forward onto terrain/road.
-    const shouldProjectBeam = this.headlightsOn && !this.isFlying && this.flightAltitudeM < 0.4;
-
-    if (shouldProjectBeam) {
-      if (!this.headlightBeamEntity) {
-        const textureUri = this.getOrCreateHeadlightTexture();
-        this.headlightBeamEntity = this.viewer.entities.add({
-          id: 'roadster_headlights_road_beam',
-          position: new Cesium.CallbackProperty(() => {
-            const h = this.heading;
-            const fx = Math.sin(h);
-            const fy = Math.cos(h);
-            const mLat = 1 / 111139;
-            const mLon = 1 / (111139 * Math.max(0.1, Math.cos(Cesium.Math.toRadians(this.lat))));
-            // Centered 11.0m ahead of front bumper along heading
-            return Cesium.Cartesian3.fromDegrees(
-              this.lon + 11.0 * fx * mLon,
-              this.lat + 11.0 * fy * mLat
-            );
-          }, false) as unknown as Cesium.PositionProperty,
-          ellipse: {
-            semiMajorAxis: 13.5, // Reaches ~24.5m forward down the road
-            semiMinorAxis: 4.8,  // Spans full road lane
-            rotation: new Cesium.CallbackProperty(() => -this.heading, false),
-            classificationType: Cesium.ClassificationType.BOTH,
-            material: textureUri ? new Cesium.ImageMaterialProperty({
-              image: textureUri,
-              transparent: true,
-            }) : new Cesium.Color(1.0, 0.98, 0.90, 0.20),
-          },
-        });
-      } else {
-        this.headlightBeamEntity.show = true;
+  private getOrCreateVaporTexture(): string {
+    if (GroundWalkController.cachedVaporTexture) {
+      return GroundWalkController.cachedVaporTexture;
+    }
+    try {
+      if (typeof document !== 'undefined') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          // Soft supersonic condensation vapor puff with Gaussian edge dissipation
+          const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+          grad.addColorStop(0.0, 'rgba(235, 248, 255, 0.70)');
+          grad.addColorStop(0.25, 'rgba(215, 240, 255, 0.38)');
+          grad.addColorStop(0.60, 'rgba(195, 225, 255, 0.12)');
+          grad.addColorStop(1.0, 'rgba(180, 215, 255, 0.0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 64, 64);
+          GroundWalkController.cachedVaporTexture = canvas.toDataURL('image/png');
+          return GroundWalkController.cachedVaporTexture;
+        }
       }
-    } else if (this.headlightBeamEntity) {
-      this.headlightBeamEntity.show = false;
-    }
+    } catch { /* degrade gracefully */ }
+    return '';
+  }
 
-    const isThrusterActive = this.isFlying || (this.isLudicrous && (this.throttleInput > 0.1 || this.manualThrottleInput > 0.1));
-    if (!isThrusterActive || (this.flightAltitudeM < 0.04 && !this.isFlying)) {
-      if (this.hoverCushionEntity) this.hoverCushionEntity.show = false;
-      if (this.thrusterGlowEntity) this.thrusterGlowEntity.show = false;
+  private updateThrusterParticles(): void {
+    if (!this.viewer || this.viewer.isDestroyed() || !this.roverModel) {
+      if (this.thrusterParticleSystem) this.thrusterParticleSystem.show = false;
       return;
     }
 
-    // 2. Dense Billowing White Cold-Gas Condensation Cloud underneath vehicle on terrain
-    if (!this.hoverCushionEntity) {
-      this.hoverCushionEntity = this.viewer.entities.add({
-        id: 'roadster_hover_cushion_ground_wash',
-        position: new Cesium.CallbackProperty(() => Cesium.Cartesian3.fromDegrees(this.lon, this.lat), false) as unknown as Cesium.PositionProperty,
-        ellipse: {
-          semiMajorAxis: new Cesium.CallbackProperty(() => (4.4 + Math.sin(performance.now() * 0.024) * 0.45), false),
-          semiMinorAxis: new Cesium.CallbackProperty(() => (3.5 + Math.cos(performance.now() * 0.022) * 0.35), false),
-          rotation: new Cesium.CallbackProperty(() => -this.heading, false),
-          classificationType: Cesium.ClassificationType.BOTH,
-          material: new Cesium.Color(0.97, 0.98, 1.0, 0.65),
-        },
-      });
-    } else {
-      this.hoverCushionEntity.show = true;
+    // Volumetric particle vapor only fires when user explicitly activates SpaceX cold-gas flight (Space)
+    const shouldEmit = this.isFlying && this.copvPressurePsi > 50;
+    if (!shouldEmit) {
+      if (this.thrusterParticleSystem) this.thrusterParticleSystem.show = false;
+      return;
     }
 
-    // 3. Rear Diffuser Downward Cold-Gas Thruster Impact Cloud on Ground
-    if (!this.thrusterGlowEntity) {
-      this.thrusterGlowEntity = this.viewer.entities.add({
-        id: 'roadster_thruster_ground_glow',
-        position: new Cesium.CallbackProperty(() => {
-          const h = this.heading;
-          const fx = Math.sin(h);
-          const fy = Math.cos(h);
-          const mLat = 1 / 111139;
-          const mLon = 1 / (111139 * Math.max(0.1, Math.cos(Cesium.Math.toRadians(this.lat))));
-          return Cesium.Cartesian3.fromDegrees(this.lon - 1.5 * fx * mLon, this.lat - 1.5 * fy * mLat);
-        }, false) as unknown as Cesium.PositionProperty,
-        ellipse: {
-          semiMajorAxis: new Cesium.CallbackProperty(() => 3.6 + Math.sin(performance.now() * 0.042) * 0.40, false),
-          semiMinorAxis: 2.2,
-          rotation: new Cesium.CallbackProperty(() => -this.heading, false),
-          classificationType: Cesium.ClassificationType.BOTH,
-          material: new Cesium.Color(1.0, 1.0, 1.0, 0.70),
-        },
-      });
+    if (!this.thrusterParticleSystem) {
+      const texture = this.getOrCreateVaporTexture();
+      const rotX = Cesium.Matrix3.fromRotationX(Math.PI);
+      const trans = new Cesium.Cartesian3(0, 0, -0.22); // downward blast from underbody floor
+      const emitterM = Cesium.Matrix4.fromRotationTranslation(rotX, trans, new Cesium.Matrix4());
+
+      this.thrusterParticleSystem = this.viewer.scene.primitives.add(
+        new Cesium.ParticleSystem({
+          image: texture,
+          startColor: new Cesium.Color(0.85, 0.95, 1.0, 0.30),
+          endColor: new Cesium.Color(1.0, 1.0, 1.0, 0.0),
+          startScale: 0.6,
+          endScale: 3.2,
+          minimumParticleLife: 0.10,
+          maximumParticleLife: 0.24,
+          minimumSpeed: 22.0,
+          maximumSpeed: 44.0,
+          imageSize: new Cesium.Cartesian2(24, 24),
+          emissionRate: 85.0,
+          emitter: new Cesium.ConeEmitter(Cesium.Math.toRadians(14.0)),
+          lifetime: 1000000.0,
+          modelMatrix: this.roverModel.modelMatrix,
+          emitterModelMatrix: emitterM,
+          show: true,
+        })
+      );
     } else {
-      this.thrusterGlowEntity.show = true;
+      this.thrusterParticleSystem.modelMatrix = this.roverModel.modelMatrix;
+      this.thrusterParticleSystem.show = true;
     }
   }
 
   private updateVehicleModelMatrix(): void {
     if (!this.roverModel || this.roverModel.isDestroyed()) return;
 
-    // Vehicle ground position + SpaceX cold-gas thruster flight altitude
-    // Multi-point terrain envelope guarantees no part of tires or bumpers can ever penetrate below ground.
-    const groundClearance = 0.14;
-    // When flying, add subtle aerodynamic ground-effect micro-heave breathing
+    // Hover breathing during cold-gas thruster hover
     const hoverBreathing = (this.isFlying && this.flightAltitudeM > 0.15)
       ? Math.sin(performance.now() * 0.011) * 0.022
       : 0;
-    const groundAlt = Math.max(0, this.currentGroundHeight) + groundClearance + this.flightAltitudeM + hoverBreathing;
-    const pos = Cesium.Cartesian3.fromDegrees(this.lon, this.lat, groundAlt);
+    const finalAlt = this.isFlying
+      ? Math.max(0, this.currentGroundHeight + this.flightAltitudeM + hoverBreathing)
+      : Math.max(0, this.carAltitudeM - this.suspensionCompressionM);
+    const pos = Cesium.Cartesian3.fromDegrees(this.lon, this.lat, finalAlt);
 
-    // Orientation: Heading angle around local Z (Up) axis, plus slope pitch/roll and airborne RCS
-    const isAirborne = this.flightAltitudeM > 0.12;
-    const slopeWeight = isAirborne ? Math.max(0, 1.0 - (this.flightAltitudeM - 0.12) / 2.0) : 1.0;
+    // Orientation: Heading angle around local Z (Up) axis, plus slope pitch/roll or airborne trajectory attitude
+    let finalPitch: number;
+    let finalRoll: number;
 
-    const rcsPitch = this.flightAltitudeM > 0.08
-      ? Cesium.Math.toRadians(Math.max(-4.5, Math.min(3.5, this.throttleInput > 0 ? -3.5 : this.throttleInput < 0 ? 3.0 : 0.0)))
-      : (this.throttleInput > 0 ? 0.02 : this.throttleInput < 0 ? -0.03 : 0);
-    const rcsRoll = this.flightAltitudeM > 0.08
-      ? Cesium.Math.toRadians(Math.max(-10.0, Math.min(10.0, this.steeringInput * 9.0)))
-      : (this.steeringInput * -0.015);
-
-    const finalPitch = this.currentSlopePitch * slopeWeight + rcsPitch;
-    const finalRoll = this.currentSlopeRoll * slopeWeight + rcsRoll;
+    if (this.isAirborne) {
+      const rcsPitch = Cesium.Math.toRadians(Math.max(-5.0, Math.min(4.0, this.throttleInput > 0 ? -4.0 : this.throttleInput < 0 ? 3.5 : 0.0)));
+      const rcsRoll = Cesium.Math.toRadians(Math.max(-10.0, Math.min(10.0, this.steeringInput * 8.0)));
+      finalPitch = -(this.airbornePitch + rcsPitch);
+      finalRoll = this.airborneRoll + rcsRoll;
+    } else {
+      const throttlePitch = this.throttleInput > 0 ? -0.025 : this.throttleInput < 0 ? 0.035 : 0;
+      const steerRoll = this.steeringInput * -0.015;
+      finalPitch = -this.currentSlopePitch + throttlePitch;
+      finalRoll = this.currentSlopeRoll + steerRoll;
+    }
 
     // Model is aligned so front headlights point precisely along this.heading:
     // GlTF asset in ENU requires +PI/2 rotation so that headlights and front splitter face precisely along this.heading (0° North, 90° East).
@@ -1244,218 +1465,212 @@ export class GroundWalkController {
     }
 
     if (this.mode === 'drive') {
-      // ── Tesla Roadster Tri-Motor Electric Hypercar Physics ──
-      // Normal cruising: ~135 km/h (37.5 m/s) with instant torque acceleration (18.0 m/s²)
-      // Ludicrous+ / Plaid Thruster Mode (Shift): up to ~400 km/h (111.0 m/s) with 34.0 m/s² launch!
+      // 1. Terrain Multi-Point Elevation & Slope Sampling
+      const estPitch = this.isAirborne ? this.airbornePitch : this.currentSlopePitch;
+      const estRoll = this.isAirborne ? this.airborneRoll : this.currentSlopeRoll;
+      const sample = this.sampleTerrainMultiPoint(this.lat, this.lon, this.heading, estPitch, estRoll);
+
+      if (!this.isAirborne) {
+        const filterK = Math.min(1.0, dt * 14.0);
+        this.currentSlopePitch += (sample.targetPitch - this.currentSlopePitch) * filterK;
+        this.currentSlopeRoll += (sample.targetRoll - this.currentSlopeRoll) * filterK;
+      } else {
+        this.currentSlopePitch = sample.targetPitch;
+        this.currentSlopeRoll = sample.targetRoll;
+      }
+      this.currentGroundHeight = sample.maxRequiredCenter;
+      const hContact = this.currentGroundHeight;
+
+      if ((this.carAltitudeM <= 0.01 && hContact > 0.05) || (!this.isAirborne && !this.isFlying && Math.abs(hContact - this.carAltitudeM) > 10.0)) {
+        this.carAltitudeM = hContact;
+      }
+
+      // 2. Dynamic Steering (Airborne Aerodynamic/RCS vs Ground Tire Grip)
+      if (turn !== 0 && (Math.abs(this.velocityMps) > 0.1 || Math.abs(this.lateralVelocityMps) > 0.1 || this.isAirborne || this.isFlying)) {
+        if (this.isAirborne && !this.isFlying) {
+          // Subtle in-air yaw authority from aerodynamic stabilizer fins
+          this.heading += turn * 1.1 * dt;
+        } else {
+          const speedKmh = Math.hypot(this.velocityMps, this.lateralVelocityMps) * 3.6;
+          const turnSpeedFactor = Math.max(0.20, 1.0 - (speedKmh / 360.0) * 0.70);
+          const steerDir = this.velocityMps >= 0 ? turn : -turn; // invert in reverse
+          this.heading += steerDir * 2.2 * turnSpeedFactor * dt;
+        }
+      }
+
+      // 3. Longitudinal Acceleration & Slope Gravity Dynamics
       const maxForwardMps = sprint ? 112.0 : 38.0;
       const maxReverseMps = 12.0;                 // ~43 km/h
       const accel = sprint ? 34.0 : 18.0;         // m/s² instant electric torque
       const brakeDrag = 32.0;                     // m/s² carbon-ceramic Brembo braking
-      const rollingResistance = 5.0;              // m/s² aero downforce drag
 
-      if (fwd > 0) {
-        this.velocityMps = Math.min(maxForwardMps, this.velocityMps + accel * dt);
-      } else if (fwd < 0) {
-        if (this.velocityMps > 0.5) {
-          // Braking
-          this.velocityMps = Math.max(0, this.velocityMps - brakeDrag * dt);
+      const sinP = Math.sin(this.currentSlopePitch);
+      const slopeGravityAccel = -9.80665 * sinP; // - uphill resistance, + downhill acceleration
+
+      const totalSlopeRad = Math.acos(Math.max(-1, Math.min(1, Math.cos(this.currentSlopePitch) * Math.cos(this.currentSlopeRoll))));
+      const totalSlopeDeg = Cesium.Math.toDegrees(totalSlopeRad);
+
+      if (!this.isAirborne && !this.isFlying) {
+        // Grounded driving physics
+        if (fwd > 0) {
+          this.velocityMps = Math.min(maxForwardMps, this.velocityMps + (accel + slopeGravityAccel) * dt);
+        } else if (fwd < 0) {
+          if (this.velocityMps > 0.5) {
+            // Braking
+            this.velocityMps = Math.max(0, this.velocityMps - (brakeDrag - slopeGravityAccel) * dt);
+          } else {
+            // Reverse
+            this.velocityMps = Math.max(-maxReverseMps, this.velocityMps - (accel * 0.6 - slopeGravityAccel) * dt);
+          }
         } else {
-          // Reverse
-          this.velocityMps = Math.max(-maxReverseMps, this.velocityMps - accel * 0.6 * dt);
+          // Coasting / neutral: gravity rolls car downhill if unbraked!
+          const rollingResistance = 4.0;
+          if (Math.abs(this.velocityMps) < 0.1 && Math.abs(slopeGravityAccel) <= rollingResistance) {
+            this.velocityMps = 0;
+          } else {
+            const resist = this.velocityMps > 0 ? -rollingResistance : (this.velocityMps < 0 ? rollingResistance : 0);
+            this.velocityMps += (slopeGravityAccel + resist) * dt;
+          }
         }
-      } else {
-        // Natural deceleration / friction
-        if (this.velocityMps > 0) {
-          this.velocityMps = Math.max(0, this.velocityMps - rollingResistance * dt);
-        } else if (this.velocityMps < 0) {
-          this.velocityMps = Math.min(0, this.velocityMps + rollingResistance * dt);
+
+        // Steep Mountain Slope Slide Mechanics (Coulomb Friction Failure on Slopes > 38°)
+        // On steep cliffs (>38°), static tire friction (μs ≈ 0.85) fails, causing downhill sliding along fall line
+        if (totalSlopeDeg > 38.0) {
+          const excessSlip = 9.80665 * (Math.sin(totalSlopeRad) - 0.52 * Math.cos(totalSlopeRad));
+          const denom = Math.max(0.1, Math.sin(totalSlopeRad));
+          const slipFwd = -excessSlip * (Math.sin(this.currentSlopePitch) / denom);
+          const slipLat = excessSlip * (Math.sin(this.currentSlopeRoll) / denom);
+          this.velocityMps += slipFwd * dt;
+          this.lateralVelocityMps += slipLat * dt;
+          this.lateralVelocityMps *= Math.max(0, 1.0 - 3.5 * dt);
+        } else {
+          this.lateralVelocityMps *= Math.max(0, 1.0 - 12.0 * dt);
         }
       }
 
-      // Steering with dynamic aerodynamic stability (tighter at low speed, high stability at hypercar speeds)
-      if (turn !== 0 && (Math.abs(this.velocityMps) > 0.1 || this.isFlying)) {
-        const speedKmh = Math.abs(this.velocityMps) * 3.6;
-        const turnSpeedFactor = Math.max(0.20, 1.0 - (speedKmh / 360.0) * 0.70);
-        const steerDir = this.velocityMps >= 0 ? turn : -turn; // invert in reverse
-        this.heading += steerDir * 2.2 * turnSpeedFactor * dt;
-      }
-
-      // ── SpaceX Cold-Gas Thrusters Flight & Ground-Effect Hover System (10,000 PSI COPV) ──
-      // Dynamic Pneumatic Physics: 10,000 PSI compressed air stored in composite overwrapped pressure vessels (COPV).
-      // Firing cold-gas thrusters depletes tank pressure; thrust authority scales with remaining PSI.
+      // 4. Vertical Flight / Airborne Jump / Liftoff & Landing Dynamics
       if (spaceHeld && this.copvPressurePsi > 750) {
+        // ── SpaceX Cold-Gas Thrusters Fired ──
         this.isFlying = true;
-        // Deplete high-pressure compressed air (~320 PSI/s for vertical hover, +120 PSI/s with forward throttle boost)
+        this.isAirborne = true;
         const burnRate = 320 + Math.max(0, fwd) * 120;
         this.copvPressurePsi = Math.max(0, this.copvPressurePsi - burnRate * dt);
 
-        // Thrust authority scales with pressure (nominal hover at >4,000 PSI, settling below 2,000 PSI)
         const thrustAuthority = Math.max(0.20, Math.min(1.0, this.copvPressurePsi / 6000));
-
-        // Ground-effect hovercraft hover (authentic Elon Musk 1.35 to 2.0m leap spec)
         const targetHoverAlt = 1.65 * thrustAuthority;
-        const altDiff = targetHoverAlt - this.flightAltitudeM;
-        // Spring-damper hover controller for rock-solid aerodynamic stability
-        const liftForce = Math.max(-8.0, Math.min(26.0, altDiff * 8.5 + 9.8 - this.verticalVelocityMps * 2.2));
-        this.verticalVelocityMps += (liftForce - 9.8) * dt;
-        this.verticalVelocityMps *= 0.95; // aerodynamic damping
-        this.flightAltitudeM = Math.max(0, this.flightAltitudeM + this.verticalVelocityMps * dt);
+        const currAltAboveGround = Math.max(0, this.carAltitudeM - hContact);
+        const altDiff = targetHoverAlt - currAltAboveGround;
+        const liftForce = Math.max(-8.0, Math.min(26.0, altDiff * 8.5 + 9.80665 - this.verticalVelocityMps * 2.2));
+        this.verticalVelocityMps += (liftForce - 9.80665) * dt;
+        this.verticalVelocityMps *= 0.95;
+        this.carAltitudeM += this.verticalVelocityMps * dt;
+        if (this.carAltitudeM < hContact) {
+          this.carAltitudeM = hContact;
+          this.verticalVelocityMps = Math.max(0, this.verticalVelocityMps);
+        }
+        this.flightAltitudeM = Math.max(0, this.carAltitudeM - hContact);
 
-        // Supersonic forward cold-gas rocket impulse
         if (fwd > 0) {
-          this.velocityMps = Math.min(115.0, this.velocityMps + 44.0 * thrustAuthority * dt); // 0-100 km/h in 1.1s, up to 414 km/h!
+          this.velocityMps = Math.min(115.0, this.velocityMps + 44.0 * thrustAuthority * dt);
         }
       } else {
-        // Not firing thrusters (or pressure depleted): descend with automatic retro-cushion
-        if (this.flightAltitudeM > 0.04) {
-          this.verticalVelocityMps -= 9.8 * dt; // gravity
-          // Retro-thrusters activate near touchdown to cushion landing onto Michelin tires
-          if (this.flightAltitudeM < 1.4 && this.verticalVelocityMps < -1.2) {
-            this.verticalVelocityMps += 16.0 * dt;
-          }
-          this.flightAltitudeM += this.verticalVelocityMps * dt;
-          if (this.flightAltitudeM <= 0) {
-            this.flightAltitudeM = 0;
-            this.verticalVelocityMps = 0;
-            this.isFlying = false;
-          }
-        } else {
-          this.flightAltitudeM = 0;
-          this.verticalVelocityMps = 0;
-          this.isFlying = false;
+        // Not firing thrusters
+        this.isFlying = false;
 
-          // On ground: onboard electric dual compressors recharge COPV tanks back to 10,000 PSI!
+        if (this.isAirborne) {
+          // ── Free Ballistic Projectile Flight (Cliff Jump & Air Dynamics) ──
+          this.verticalVelocityMps -= 9.80665 * dt;
+          this.verticalVelocityMps = Math.max(-80.0, this.verticalVelocityMps);
+          this.carAltitudeM += this.verticalVelocityMps * dt;
+
+          // Atmospheric drag on horizontal speeds
+          this.velocityMps *= Math.max(0, 1.0 - 0.06 * dt);
+          this.lateralVelocityMps *= Math.max(0, 1.0 - 0.08 * dt);
+
+          // Aerodynamic pitch alignment toward 3D flight trajectory vector
+          const trajectoryPitch = Math.atan2(this.verticalVelocityMps, Math.max(8.0, Math.abs(this.velocityMps)));
+          this.airbornePitch += (trajectoryPitch - this.airbornePitch) * Math.min(1.0, 3.2 * dt);
+          this.airborneRoll *= Math.max(0, 1.0 - 2.5 * dt);
+
+          // Touchdown detection & landing absorption
+          if (this.carAltitudeM <= hContact) {
+            const vImpact = -this.verticalVelocityMps;
+            if (vImpact > 6.0) {
+              // High velocity impact: suspension absorption + small rebound
+              this.suspensionCompressionM = Math.min(0.25, vImpact * 0.022);
+              this.verticalVelocityMps = vImpact * 0.15;
+              this.carAltitudeM = hContact + 0.03;
+            } else {
+              // Smooth / soft landing
+              this.suspensionCompressionM = Math.min(0.18, Math.max(0.0, vImpact * 0.015));
+              this.verticalVelocityMps = 0;
+              this.isAirborne = false;
+              this.carAltitudeM = hContact;
+              this.currentSlopePitch = this.airbornePitch;
+              this.currentSlopeRoll = this.airborneRoll;
+            }
+          }
+          this.flightAltitudeM = Math.max(0, this.carAltitudeM - hContact);
+        } else {
+          // ── Grounded State: Detachment / Cliff Jump Check ──
           if (this.copvPressurePsi < 10000) {
             this.copvPressurePsi = Math.min(10000, this.copvPressurePsi + 350 * dt);
           }
+          this.suspensionCompressionM = Math.max(0, this.suspensionCompressionM - dt * 2.5);
+
+          const groundVertVel = this.velocityMps * Math.sin(this.currentSlopePitch);
+          const predZ = this.carAltitudeM + groundVertVel * dt - 0.5 * 9.80665 * dt * dt;
+
+          if (hContact < predZ - 0.08) {
+            // Ground falls away faster than gravity freefall -> DETACH into free jump!
+            this.isAirborne = true;
+            this.verticalVelocityMps = groundVertVel;
+            this.airbornePitch = this.currentSlopePitch;
+            this.airborneRoll = this.currentSlopeRoll;
+            this.flightAltitudeM = Math.max(0, this.carAltitudeM - hContact);
+          } else {
+            this.carAltitudeM = hContact;
+            this.verticalVelocityMps = groundVertVel;
+            this.flightAltitudeM = 0;
+          }
         }
       }
+
+      // Impenetrable anti-submersion floor guarantee
+      if (this.carAltitudeM < hContact) {
+        this.carAltitudeM = hContact;
+      }
     } else if (this.mode === 'walk') {
-      // ── Pedestrian Walking Physics ──
-      const walkSpeed = sprint ? 4.5 : 1.6; // ~16 km/h sprint, 5.8 km/h walk
+      const walkSpeed = sprint ? 4.5 : 1.6;
       this.velocityMps = fwd * walkSpeed;
       if (turn !== 0) {
         this.heading += turn * 2.2 * dt;
       }
+      const sampledGround = this.sampleGroundHeight(this.lat, this.lon);
+      this.currentGroundHeight = sampledGround;
+      this.carAltitudeM = sampledGround;
     } else {
-      // ── Aerial Recon Drone Physics ──
       const droneSpeed = sprint ? 22.0 : 10.0;
       this.velocityMps = fwd * droneSpeed;
       if (turn !== 0) {
         this.heading += turn * 1.6 * dt;
       }
+      const sampledGround = this.sampleGroundHeight(this.lat, this.lon);
+      this.currentGroundHeight = sampledGround;
+      this.carAltitudeM = sampledGround;
     }
 
     // Keep heading in [0, 2PI)
     this.heading = (this.heading % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
 
-    // ── Continuous Multi-Point Ground Elevation & Slope Tracking ──
-    // Samples 7 key contact points (Center, 4 Wheels, Front Bumper, Rear Diffuser)
-    // to calculate real terrain pitch/roll and guarantee zero clipping into mountain slopes.
-    if (this.mode === 'drive') {
-      const radLat = Cesium.Math.toRadians(this.lat);
-      const mPerDegLat = 111132.954;
-      const mPerDegLon = 111132.954 * Math.max(0.1, Math.cos(radLat));
-
-      const fN = Math.cos(this.heading);
-      const fE = Math.sin(this.heading);
-      const rN = -Math.sin(this.heading);
-      const rE = Math.cos(this.heading);
-
-      // Roadster wheelbase ~2.7m (wheels at ±1.35m), track ~1.7m (half-track 0.85m), overhangs to ±2.25m
-      const lFwd = 1.35;
-      const lAft = -1.35;
-      const wHalf = 0.85;
-      const lNose = 2.25;
-      const lTail = -2.25;
-
-      const sampleOffsets = [
-        { x: 0, y: 0 },          // 0: Center
-        { x: lFwd, y: -wHalf },  // 1: FL Wheel
-        { x: lFwd, y: wHalf },   // 2: FR Wheel
-        { x: lAft, y: -wHalf },  // 3: RL Wheel
-        { x: lAft, y: wHalf },   // 4: RR Wheel
-        { x: lNose, y: 0 },      // 5: Front Bumper
-        { x: lTail, y: 0 },      // 6: Rear Diffuser
-        { x: lNose * 0.95, y: -wHalf * 0.90 }, // 7: Front Left Splitter Tip
-        { x: lNose * 0.95, y: wHalf * 0.90 },  // 8: Front Right Splitter Tip
-        { x: lTail * 0.95, y: -wHalf * 0.80 }, // 9: Rear Left Diffuser Edge
-        { x: lTail * 0.95, y: wHalf * 0.80 },  // 10: Rear Right Diffuser Edge
-      ];
-
-      const elevations: number[] = [];
-      let hFront = 0;
-      let hRear = 0;
-      let hLeft = 0;
-      let hRight = 0;
-
-      for (let i = 0; i < sampleOffsets.length; i++) {
-        const smp = sampleOffsets[i];
-        const dNorth = smp.x * fN + smp.y * rN;
-        const dEast = smp.x * fE + smp.y * rE;
-        const sLat = this.lat + dNorth / mPerDegLat;
-        const sLon = this.lon + dEast / mPerDegLon;
-        const h = this.sampleGroundHeight(sLat, sLon);
-        elevations.push(h);
-
-        if (i === 1 || i === 2 || i === 5 || i === 7 || i === 8) hFront += h / 5.0;
-        if (i === 3 || i === 4 || i === 6 || i === 9 || i === 10) hRear += h / 5.0;
-        if (i === 1 || i === 3 || i === 7 || i === 9) hLeft += h / 4.0;
-        if (i === 2 || i === 4 || i === 8 || i === 10) hRight += h / 4.0;
-      }
-
-      const centerH = elevations[0];
-      // Slope pitch (longitudinal incline: + is nose-up uphill, - is nose-down downhill)
-      const targetSlopePitch = Math.atan2(hFront - hRear, lNose - lTail);
-      // Slope roll (lateral banking: + is right side higher, - is left side higher)
-      const targetSlopeRoll = Math.atan2(hRight - hLeft, wHalf * 2.0);
-
-      const filterK = Math.min(1.0, dt * 14.0);
-      this.currentSlopePitch += (targetSlopePitch - this.currentSlopePitch) * filterK;
-      this.currentSlopeRoll += (targetSlopeRoll - this.currentSlopeRoll) * filterK;
-
-      // Strict Anti-Submersion Clearance Floor:
-      // Project each contact point's height relative to center with current pitch/roll
-      const sinP = Math.sin(this.currentSlopePitch);
-      const sinR = Math.sin(this.currentSlopeRoll);
-      let maxRequiredCenter = centerH;
-
-      for (let i = 0; i < sampleOffsets.length; i++) {
-        const smp = sampleOffsets[i];
-        const h = elevations[i];
-        const relZ = smp.x * sinP + smp.y * sinR;
-        const reqCenter = h - relZ;
-        if (reqCenter > maxRequiredCenter) {
-          maxRequiredCenter = reqCenter;
-        }
-      }
-
-      if (this.currentGroundHeight <= 0.01 && maxRequiredCenter > 0.05) {
-        this.currentGroundHeight = maxRequiredCenter;
-      } else if (maxRequiredCenter > -500) {
-        if (maxRequiredCenter > this.currentGroundHeight) {
-          // Instant anti-submersion floor: strictly ensure car center rises immediately so no wheel or bumper penetrates terrain
-          this.currentGroundHeight = maxRequiredCenter;
-        } else {
-          this.currentGroundHeight = this.currentGroundHeight * 0.82 + maxRequiredCenter * 0.18;
-        }
-      }
-    } else {
-      const sampledGround = this.sampleGroundHeight(this.lat, this.lon);
-      if (this.currentGroundHeight <= 0.01 && sampledGround > 0.05) {
-        this.currentGroundHeight = sampledGround;
-      } else if (sampledGround > -500 && Math.abs(sampledGround - this.currentGroundHeight) > 0.02) {
-        this.currentGroundHeight = this.currentGroundHeight * 0.85 + sampledGround * 0.15;
-      }
-    }
-
     // ── Position Displacement along East-North ──
-    const isMoving = Math.abs(this.velocityMps) > 0.05 || this.isFlying;
+    const isMoving = Math.abs(this.velocityMps) > 0.04 || Math.abs(this.lateralVelocityMps) > 0.04 || this.isAirborne || this.isFlying;
     if (isMoving) {
-      const stepDist = this.velocityMps * dt;
+      const stepFwd = this.velocityMps * dt;
+      const stepLat = this.lateralVelocityMps * dt;
       // Heading 0 = North, Heading PI/2 = East
-      const dNorth = stepDist * Math.cos(this.heading);
-      const dEast = stepDist * Math.sin(this.heading);
+      const dNorth = stepFwd * Math.cos(this.heading) - stepLat * Math.sin(this.heading);
+      const dEast = stepFwd * Math.sin(this.heading) + stepLat * Math.cos(this.heading);
 
       const radLat = Cesium.Math.toRadians(this.lat);
       const mPerDegLat = 111132.954;
@@ -1481,7 +1696,7 @@ export class GroundWalkController {
 
     if (this.mode === 'drive') {
       if (this.thrusterNode) {
-        this.thrusterNode.show = this.isFlying || (sprint && (this.throttleInput > 0.1 || this.manualThrottleInput > 0.1));
+        this.thrusterNode.show = false;
       }
       this.wasFlying = this.isFlying;
       if (this.audioEngine) {
@@ -1494,7 +1709,7 @@ export class GroundWalkController {
           copvPressurePsi: this.copvPressurePsi,
           perspective: this.perspective,
           targaOpen: this.targaOpen,
-          onGround: this.flightAltitudeM < 0.3,
+          onGround: !this.isAirborne && this.flightAltitudeM < 0.3,
         });
       }
     }
@@ -1512,6 +1727,7 @@ export class GroundWalkController {
         copvPressurePsi: Math.round(this.copvPressurePsi),
         flightAltitudeM: Math.round(this.flightAltitudeM * 10) / 10,
         isFlying: this.isFlying,
+        isAirborne: this.isAirborne,
         isLudicrous: sprint,
         autoTurntable: this.autoTurntable,
         targaOpen: this.targaOpen,
@@ -1524,6 +1740,7 @@ export class GroundWalkController {
         isRaining: this.isRaining,
         rainMode: this.rainMode,
         wiperActive: this.isRaining || this.currentWiperAngle > 0.01,
+        wiperCycleProgress: Math.min(1.0, this.currentWiperAngle / 1.25),
       });
     }
   }
@@ -1531,17 +1748,17 @@ export class GroundWalkController {
   private applyCameraTransform(): void {
     if (!this.viewer || this.viewer.isDestroyed()) return;
 
-    const groundClearance = 0.08;
-    const baseAlt = Math.max(0, this.currentGroundHeight) + groundClearance;
+    const baseAlt = Math.max(0, this.carAltitudeM);
     let camPos: Cesium.Cartesian3;
     let camHeading = this.heading + this.mouseYawOffset;
     let camPitch = this.pitch + this.mousePitchOffset;
 
     if (this.mode === 'drive') {
       if (this.perspective === 'chase') {
-        const cam = this.viewer?.scene?.camera as unknown as { frustum?: { near: number } } | undefined;
+        const cam = this.viewer?.scene?.camera as unknown as { frustum?: { near: number; fov?: number } } | undefined;
         if (cam?.frustum) {
-          cam.frustum.near = 0.5;
+          cam.frustum.near = 0.2;
+          cam.frustum.fov = Cesium.Math.toRadians(55); // Reset from cockpit wide-angle to cinematic 55°
         }
 
         // ── Third-Person Low-Slung Supercar Spherical Orbit & Chase Camera ──
@@ -1569,12 +1786,12 @@ export class GroundWalkController {
         const dNorth = Math.cos(orbitAngle) * horizDist;
         const dEast = Math.sin(orbitAngle) * horizDist;
 
-        // Vehicle center target height (~0.58m above terrain + flight altitude)
-        const targetHeight = baseAlt + this.flightAltitudeM + 0.58;
+        // Vehicle center target height (~0.58m above car chassis center)
+        const targetHeight = baseAlt + 0.58;
         const camLon = this.lon + dEast / mPerDegLon;
         const camLat = this.lat + dNorth / mPerDegLat;
         const camTerrainH = this.sampleGroundHeight(camLat, camLon);
-        const camHeight = Math.max(camTerrainH + 0.65, Math.max(baseAlt + 0.35, targetHeight + vertDist));
+        const camHeight = Math.max(camTerrainH + 0.65, targetHeight + vertDist);
 
         camPos = Cesium.Cartesian3.fromDegrees(
           camLon,
@@ -1590,16 +1807,20 @@ export class GroundWalkController {
         camPitch = -elevation;
       } else {
         // ── First-Person Driver Cockpit View ──
-        // Positioned comfortably in driver bucket seat headrest looking forward over the steer-by-wire yoke, hood, and road
+        // Positioned comfortably in driver bucket seat looking forward over the steer-by-wire yoke, OLED cluster, and hood
         const cam = this.viewer?.scene?.camera as unknown as { frustum?: { near: number; fov?: number } } | undefined;
         if (cam?.frustum) {
-          cam.frustum.near = 0.04;
-          cam.frustum.fov = Cesium.Math.toRadians(70);
+          cam.frustum.near = 0.05;
+          cam.frustum.fov = Cesium.Math.toRadians(62);
         }
 
-        const driverForwardOffset = 0.12; // Authentic driver bucket seat position along heading
-        const driverLateralOffset = 0.38;  // 0.38m to the left (driver bucket seat center)
-        const camHeight = baseAlt + this.flightAltitudeM + 0.98 + driverForwardOffset * Math.sin(this.currentSlopePitch);
+        // Driver eye line: seated upright looking over the steering yoke onto the road
+        // Steering yoke is at X = -0.40m, Y = 0.76m, Z = -0.70m in scaled model space
+        const driverForwardOffset = 0.15; // Behind the steering column
+        const driverLateralOffset = 0.38; // Centered with driver steering column
+        const activePitch = this.isAirborne ? this.airbornePitch : this.currentSlopePitch;
+        // Height 0.96m places eyes ~20cm above steering yoke (0.76m), looking forward through windshield
+        const camHeight = baseAlt + 0.96 + driverForwardOffset * Math.sin(activePitch);
 
         const radLat = Cesium.Math.toRadians(this.lat);
         const mPerDegLat = 111132.954;
@@ -1612,7 +1833,8 @@ export class GroundWalkController {
         camPos = Cesium.Cartesian3.fromDegrees(this.lon + dEast / mPerDegLon, this.lat + dNorth / mPerDegLat, camHeight);
         camHeading = (this.heading + this.mouseYawOffset) % (Math.PI * 2);
         if (camHeading < 0) camHeading += Math.PI * 2;
-        camPitch = Math.max(-0.6, Math.min(0.6, Cesium.Math.toRadians(-4.0) + this.currentSlopePitch + this.mousePitchOffset));
+        // Pitch ~8.5° down towards road, pitched along with vehicle slope pitch
+        camPitch = Math.max(-0.6, Math.min(0.6, Cesium.Math.toRadians(-8.5) + activePitch + this.mousePitchOffset));
       }
     } else if (this.mode === 'walk') {
       // ── Human Eye-Level Walking Perspective ──
@@ -1701,29 +1923,32 @@ export class GroundWalkController {
 
   private updateRoofVisibility(): void {
     if (!this.roverModel) return;
+    const isCockpit = this.perspective === 'cockpit';
     const roofNodeNames = [
       'back windows_7',
       'back window_8',
       'front windows_6',
-      'targa_roof_panel',
-      'targa_windshield_roof',
       'Object_18',
       'Object_19',
       'Object_21',
       'Object_22',
       'Object_24',
       'Object_25',
-      'Object_ws_roof_trim',
-      'Object_ws_roof_glass',
     ];
     for (const name of roofNodeNames) {
       try {
         const node = (this.roverModel as any).getNode?.(name);
         if (node) {
-          node.show = !this.targaOpen;
+          node.show = !this.targaOpen && !isCockpit;
         }
       } catch { /* degrade gracefully */ }
     }
+    try {
+      const roofPanel = (this.roverModel as any).getNode?.('targa_roof_panel');
+      if (roofPanel) {
+        roofPanel.show = !this.targaOpen && !isCockpit;
+      }
+    } catch { /* degrade gracefully */ }
   }
 
   toggleTargaRoof(): boolean {
@@ -1794,4 +2019,8 @@ export class GroundWalkController {
   getIsRaining(): boolean {
     return this.isRaining;
   }
+}
+
+if (typeof window !== 'undefined') {
+  (window as any).GroundWalkController = GroundWalkController;
 }

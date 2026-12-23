@@ -472,21 +472,21 @@ export function generateRoadsterGlbs() {
   }
 
   // 4 Dynamic Wheel Nodes with individual pivots for 60 FPS steer & roll:
-  // Perfectly symmetric, tucked inside the fender haunches (Left: +0.585m, Right: -0.585m)
+  // Perfectly symmetric, tucked flush inside the front & rear fender arches (Front: ±0.535m, Rear: ±0.585m)
   // wheelLeftMeshIdx has spoke face facing outward towards +X (Left side)
   // wheelRightMeshIdx has spoke face facing outward towards -X (Right side)
   const wheelFLNodeIdx = chassis.nodes.length;
   chassis.nodes.push({
     name: 'wheel_fl',
     mesh: wheelLeftMeshIdx, // rim face points outward towards Left (world -X)
-    translation: [0.585, 0.1852, 0.961],
+    translation: [0.535, 0.1852, 0.961],
   });
 
   const wheelFRNodeIdx = chassis.nodes.length;
   chassis.nodes.push({
     name: 'wheel_fr',
     mesh: wheelRightMeshIdx, // rim face points outward towards Right (world +X)
-    translation: [-0.585, 0.1852, 0.961],
+    translation: [-0.535, 0.1852, 0.961],
   });
 
   const wheelRLNodeIdx = chassis.nodes.length;
@@ -528,10 +528,10 @@ export function generateRoadsterGlbs() {
   // ─────────────────────────────────────────────────────────────────────────────
   for (const mat of chassis.materials) {
     if (mat.name === 'car_paint') {
-      // Signature Tesla Multi-Coat Ultra Red Metallic Candy
+      // Signature Tesla Multi-Coat Ultra Red Metallic Candy (Smooth clearcoat without facet pinching)
       mat.pbrMetallicRoughness.baseColorFactor = [0.78, 0.025, 0.055, 1.0];
-      mat.pbrMetallicRoughness.metallicFactor = 0.70;
-      mat.pbrMetallicRoughness.roughnessFactor = 0.10;
+      mat.pbrMetallicRoughness.metallicFactor = 0.65;
+      mat.pbrMetallicRoughness.roughnessFactor = 0.20;
     }
     if (mat.name === 'glass') {
       // Smoked panoramic solar-tinted glass canopy
@@ -916,155 +916,7 @@ export function generateRoadsterGlbs() {
   sceneRootNode.children.push(targaRoofNodeIdx);
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 0B. EXTRACT TARGA WINDSHIELD ROOF EXTENSION (Mesh 54 & 55 of wind sheild_5)
-  // Isolates the upper roof section of the glass and black trim (Z < 1.05) into
-  // a dedicated node 'targa_windshield_roof' so the cabin is 100% open-air when Targa is open,
-  // leaving only the upright front windshield (Z >= 1.05) in place!
-  // ─────────────────────────────────────────────────────────────────────────────
-  function extractMeshRoofTris(meshIdx: number, splitZ = 1.05) {
-    const prim = chassis.meshes[meshIdx].primitives[0];
-    const posAcc = chassis.accessors[prim.attributes.POSITION];
-    const normAcc = chassis.accessors[prim.attributes.NORMAL];
-    const idxAcc = chassis.accessors[prim.indices];
-    const posOff = (chassis.bufferViews[posAcc.bufferView].byteOffset || 0) + (posAcc.byteOffset || 0);
-    const normOff = (chassis.bufferViews[normAcc.bufferView].byteOffset || 0) + (normAcc.byteOffset || 0);
-    const idxOff = (chassis.bufferViews[idxAcc.bufferView].byteOffset || 0) + (idxAcc.byteOffset || 0);
-    const count = idxAcc.count / 3;
-
-    const roofPositions: number[] = [];
-    const roofNormals: number[] = [];
-    const roofIndices: number[] = [];
-    const oldToNew = new Map<number, number>();
-
-    const wsIdxs: number[] = [];
-
-    for (let i = 0; i < count; i++) {
-      const i0 = chassisBuf.readUInt16LE(idxOff + (i * 3) * 2);
-      const i1 = chassisBuf.readUInt16LE(idxOff + (i * 3 + 1) * 2);
-      const i2 = chassisBuf.readUInt16LE(idxOff + (i * 3 + 2) * 2);
-      const z0 = chassisBuf.readFloatLE(posOff + i0 * 12 + 8);
-      const z1 = chassisBuf.readFloatLE(posOff + i1 * 12 + 8);
-      const z2 = chassisBuf.readFloatLE(posOff + i2 * 12 + 8);
-      const avgZ = (z0 + z1 + z2) / 3;
-
-      if (avgZ < splitZ) {
-        // Roof triangle
-        for (const oldV of [i0, i1, i2]) {
-          let newV = oldToNew.get(oldV);
-          if (newV === undefined) {
-            newV = roofPositions.length / 3;
-            oldToNew.set(oldV, newV);
-            roofPositions.push(
-              chassisBuf.readFloatLE(posOff + oldV * 12),
-              chassisBuf.readFloatLE(posOff + oldV * 12 + 4),
-              chassisBuf.readFloatLE(posOff + oldV * 12 + 8)
-            );
-            roofNormals.push(
-              chassisBuf.readFloatLE(normOff + oldV * 12),
-              chassisBuf.readFloatLE(normOff + oldV * 12 + 4),
-              chassisBuf.readFloatLE(normOff + oldV * 12 + 8)
-            );
-          }
-          roofIndices.push(newV);
-        }
-      } else {
-        // Windshield triangle: retain in original mesh
-        wsIdxs.push(i0, i1, i2);
-      }
-    }
-
-    // Rewrite original indices in-place with wsIdxs
-    for (let i = 0; i < wsIdxs.length; i++) {
-      chassisBuf.writeUInt16LE(wsIdxs[i], idxOff + i * 2);
-    }
-    idxAcc.count = wsIdxs.length;
-
-    return {
-      positions: roofPositions,
-      normals: roofNormals,
-      indices: roofIndices,
-      material: prim.material,
-    };
-  }
-
-  const wsRoofTrim = extractMeshRoofTris(54, 1.05);
-  const wsRoofGlass = extractMeshRoofTris(55, 1.05);
-
-  const wsRoofTrimPrim = appendGeometryPrimitive(
-    chassis,
-    baseBuffers,
-    { positions: wsRoofTrim.positions, normals: wsRoofTrim.normals, indices: wsRoofTrim.indices },
-    wsRoofTrim.material
-  );
-  const wsRoofGlassPrim = appendGeometryPrimitive(
-    chassis,
-    baseBuffers,
-    { positions: wsRoofGlass.positions, normals: wsRoofGlass.normals, indices: wsRoofGlass.indices },
-    wsRoofGlass.material
-  );
-
-  const wsRoofTrimMeshIdx = chassis.meshes.length;
-  chassis.meshes.push({
-    name: 'Tesla_Windshield_Roof_Trim_Mesh',
-    primitives: [wsRoofTrimPrim],
-  });
-  const wsRoofTrimNodeIdx = chassis.nodes.length;
-  chassis.nodes.push({
-    name: 'Object_ws_roof_trim',
-    mesh: wsRoofTrimMeshIdx,
-  });
-
-  const wsRoofGlassMeshIdx = chassis.meshes.length;
-  chassis.meshes.push({
-    name: 'Tesla_Windshield_Roof_Glass_Mesh',
-    primitives: [wsRoofGlassPrim],
-  });
-  const wsRoofGlassNodeIdx = chassis.nodes.length;
-  chassis.nodes.push({
-    name: 'Object_ws_roof_glass',
-    mesh: wsRoofGlassMeshIdx,
-  });
-
-  const windSheildNode = chassis.nodes.find((n: { name: string }) => n.name === 'wind sheild_5');
-  const targaWsRoofNodeIdx = chassis.nodes.length;
-  chassis.nodes.push({
-    name: 'targa_windshield_roof',
-    children: [wsRoofTrimNodeIdx, wsRoofGlassNodeIdx],
-    rotation: windSheildNode?.rotation ? [...windSheildNode.rotation] : undefined,
-    scale: windSheildNode?.scale ? [...windSheildNode.scale] : undefined,
-    translation: windSheildNode?.translation ? [...windSheildNode.translation] : undefined,
-  });
-  sceneRootNode.children.push(targaWsRoofNodeIdx);
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 1. FRAMELESS INTERIOR REARVIEW MIRROR (Windshield Center Header)
-  // (Exterior side mirrors removed for authentic aerodynamic mirrorless Roadster styling)
-  // ─────────────────────────────────────────────────────────────────────────────
-  const topMirrorBracket = buildBoxPrimitive([0.0, 0.665, 0.065], [0.008, 0.018, 0.008], -0.22);
-  const topMirrorHousing = buildBoxPrimitive([0.0, 0.650, 0.070], [0.120, 0.032, 0.006], -0.10);
-  const topMirrorGlass = buildBoxPrimitive([0.0, 0.650, 0.066], [0.116, 0.028, 0.002], -0.10);
-
-  const mirrorPrims = [
-    appendGeometryPrimitive(chassis, baseBuffers, topMirrorBracket, carbonStalkMatIdx !== -1 ? carbonStalkMatIdx : 1),
-    appendGeometryPrimitive(chassis, baseBuffers, topMirrorHousing, carbonStalkMatIdx !== -1 ? carbonStalkMatIdx : 1),
-    appendGeometryPrimitive(chassis, baseBuffers, topMirrorGlass, mirrorChromeGlassMatIdx),
-  ];
-
-  const mirrorsMeshIdx = chassis.meshes.length;
-  chassis.meshes.push({
-    name: 'Cockpit_Interior_Rearview_Mirror_Mesh',
-    primitives: mirrorPrims,
-  });
-
-  const mirrorsNodeIdx = chassis.nodes.length;
-  chassis.nodes.push({
-    name: 'cockpit_interior_rearview_mirror',
-    mesh: mirrorsMeshIdx,
-  });
-  sceneRootNode.children.push(mirrorsNodeIdx);
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 2. WINDSHIELD WIPER (Tesla Aerodynamic Single Blade with Automatic Rain Actuation)
+  // 1. WINDSHIELD WIPER (Tesla Aerodynamic Single Blade with Automatic Rain Actuation)
   // Attached to dedicated dynamic scene node 'windshield_wiper' for 60 FPS rain sweeping
   // ─────────────────────────────────────────────────────────────────────────────
   const wiperMatIdx = carbonStalkMatIdx !== -1 ? carbonStalkMatIdx : 1;
@@ -1461,13 +1313,12 @@ export function generateRoadsterGlbs() {
   writeGlb(path.resolve('public/models/roadster_coupe.glb'), coupeChassis, baseBuffers);
   writeGlb(path.resolve('public/models/roadster_coupe_fire.glb'), coupeChassis, baseBuffers);
 
-  // 2. Targa Convertible (Removes all roof panels, front windshield roof glass extension, side windows and rear canopy)
+  // 2. Targa Convertible (Removes removable roof panel, side windows, and rear canopy)
   const roofNodeNames = [
     'back windows_7',
     'back window_8',
     'front windows_6',
     'targa_roof_panel',
-    'targa_windshield_roof',
   ];
   const roofNodeIndices = roofNodeNames
     .map(name => chassis.nodes.findIndex((n: { name: string }) => n.name === name))

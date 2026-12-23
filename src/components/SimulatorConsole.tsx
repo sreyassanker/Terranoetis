@@ -169,6 +169,7 @@ export function SimulatorConsole({
   const [copvPressurePsi, setCopvPressurePsi] = useState(10000);
   const [flightAltitudeM, setFlightAltitudeM] = useState(0);
   const [isFlying, setIsFlying] = useState(false);
+  const [isAirborne, setIsAirborne] = useState(false);
   const [isLudicrous, setIsLudicrous] = useState(false);
   const [autoTurntable, setAutoTurntable] = useState(false);
   const [targaOpen, setTargaOpen] = useState(false);
@@ -176,6 +177,7 @@ export function SimulatorConsole({
   const [headlightsOn, setHeadlightsOn] = useState(false);
   const [rainMode, setRainMode] = useState<'auto' | 'rain' | 'clear'>('auto');
   const [isRaining, setIsRaining] = useState(false);
+  const [wiperCycleProgress, setWiperCycleProgress] = useState(0);
   const [odometerKm, setOdometerKm] = useState(12480.0);
   const [steerAngleDeg, setSteerAngleDeg] = useState(0);
   const [throttlePct, setThrottlePct] = useState(0);
@@ -345,6 +347,7 @@ export function SimulatorConsole({
         if (state.copvPressurePsi !== undefined) setCopvPressurePsi(state.copvPressurePsi);
         if (state.flightAltitudeM !== undefined) setFlightAltitudeM(state.flightAltitudeM);
         if (state.isFlying !== undefined) setIsFlying(state.isFlying);
+        if (state.isAirborne !== undefined) setIsAirborne(state.isAirborne);
         if (state.isLudicrous !== undefined) setIsLudicrous(state.isLudicrous);
         if (state.autoTurntable !== undefined) setAutoTurntable(state.autoTurntable);
         if (state.targaOpen !== undefined) setTargaOpen(state.targaOpen);
@@ -352,6 +355,7 @@ export function SimulatorConsole({
         if (state.headlightsOn !== undefined) setHeadlightsOn(state.headlightsOn);
         if (state.rainMode !== undefined) setRainMode(state.rainMode);
         if (state.isRaining !== undefined) setIsRaining(state.isRaining);
+        if (state.wiperCycleProgress !== undefined) setWiperCycleProgress(state.wiperCycleProgress);
         if (state.odometerKm !== undefined) setOdometerKm(state.odometerKm);
         if (state.steerAngleDeg !== undefined) setSteerAngleDeg(state.steerAngleDeg);
         if (state.throttlePct !== undefined) setThrottlePct(state.throttlePct);
@@ -363,6 +367,13 @@ export function SimulatorConsole({
     setIsSimulating(true);
     setMinimized(true); // Minimize into floating driving HUD
   }, [viewer, lat, lon, heading]);
+
+  useEffect(() => {
+    (window as any).__startGroundSimulation = startGroundSimulation;
+    return () => {
+      delete (window as any).__startGroundSimulation;
+    };
+  }, [startGroundSimulation]);
 
   const stopGroundSimulation = useCallback(() => {
     if (groundWalkRef.current) {
@@ -451,6 +462,7 @@ export function SimulatorConsole({
             targaOpen={targaOpen}
             headlightsOn={headlightsOn}
             isRaining={isRaining}
+            wiperCycleProgress={wiperCycleProgress}
             odometerKm={odometerKm}
             steerAngleDeg={steerAngleDeg}
             throttlePct={throttlePct}
@@ -513,6 +525,22 @@ export function SimulatorConsole({
                 }}
               >
                 FLYING {flightAltitudeM.toFixed(1)}m
+              </span>
+            )}
+            {!isFlying && isAirborne && (
+              <span
+                style={{
+                  fontSize: 9,
+                  fontWeight: 800,
+                  color: '#fbbf24',
+                  background: 'rgba(251, 191, 36, 0.2)',
+                  border: '1px solid rgba(251, 191, 36, 0.4)',
+                  padding: '1px 5px',
+                  borderRadius: 4,
+                  letterSpacing: '0.04em',
+                }}
+              >
+                AIRBORNE {flightAltitudeM.toFixed(1)}m
               </span>
             )}
             {isLudicrous && !isFlying && (

@@ -44,8 +44,8 @@ import {
 } from './m4';
 
 /* ═══════════════ WHEEL PIVOT ANCHORS ═══════════════ */
-export const WHEEL_PIVOT_FL: [number, number, number] = [ 0.585, 0.1852,  0.961];
-export const WHEEL_PIVOT_FR: [number, number, number] = [-0.585, 0.1852,  0.961];
+export const WHEEL_PIVOT_FL: [number, number, number] = [ 0.535, 0.1852,  0.961];
+export const WHEEL_PIVOT_FR: [number, number, number] = [-0.535, 0.1852,  0.961];
 export const WHEEL_PIVOT_RL: [number, number, number] = [ 0.585, 0.1979, -0.951];
 export const WHEEL_PIVOT_RR: [number, number, number] = [-0.585, 0.1979, -0.951];
 

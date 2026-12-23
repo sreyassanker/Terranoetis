@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Rocket,
   Zap,
@@ -13,6 +13,7 @@ import {
   ArrowDown,
   Lightbulb,
   CloudRain,
+  Smartphone,
 } from 'lucide-react';
 
 export interface TeslaRoadsterCockpitViewProps {
@@ -31,6 +32,7 @@ export interface TeslaRoadsterCockpitViewProps {
   headlightsOn?: boolean;
   odometerKm?: number;
   isRaining?: boolean;
+  wiperCycleProgress?: number;
   onTogglePerspective: () => void;
   onToggleFly: (active: boolean) => void;
   onToggleLudicrous: () => void;
@@ -41,6 +43,226 @@ export interface TeslaRoadsterCockpitViewProps {
   onResetCamera: () => void;
   onManualThrottle?: (fwd: number) => void;
   onManualSteer?: (turn: number) => void;
+}
+
+interface RainDrop {
+  x: number;
+  y: number;
+  r: number;
+  alpha: number;
+  speed: number;
+  length: number;
+}
+
+function TeslaWindshieldRainLayer({
+  isRaining,
+  speedKmh,
+  wiperCycleProgress = 0,
+}: {
+  isRaining: boolean;
+  speedKmh: number;
+  wiperCycleProgress?: number;
+}) {
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const dropsRef = React.useRef<RainDrop[]>([]);
+  const lastTimeRef = React.useRef<number>(performance.now());
+  const prevWiperAngleRef = React.useRef<number>(-0.10);
+
+  React.useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animId: number;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const render = (time: number) => {
+      const dt = Math.min(0.08, (time - lastTimeRef.current) / 1000);
+      lastTimeRef.current = time;
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Wiper pivot geometry: base of cowl on passenger/center side
+      const pivotX = w * 0.72;
+      const pivotY = h * 1.06;
+      const bladeLen = Math.hypot(w, h) * 0.76;
+
+      // Wiper angle: 0 progress = parked cowl (-0.10 rad / ~6°), 1.0 progress = full sweep (-1.46 rad / ~84°)
+      const parkedAngle = -0.10;
+      const sweptAngle = -1.46;
+      const wiperAngle = parkedAngle + (sweptAngle - parkedAngle) * wiperCycleProgress;
+
+      const minAngle = Math.min(prevWiperAngleRef.current, wiperAngle);
+      const maxAngle = Math.max(prevWiperAngleRef.current, wiperAngle);
+      prevWiperAngleRef.current = wiperAngle;
+
+      // 1. Spawn new raindrops if raining
+      if (isRaining) {
+        const spawnCount = Math.floor(dt * 65);
+        for (let i = 0; i < spawnCount; i++) {
+          dropsRef.current.push({
+            x: Math.random() * w,
+            y: Math.random() * (h * 0.85),
+            r: 1.2 + Math.random() * 2.6,
+            alpha: 0.35 + Math.random() * 0.50,
+            speed: 5 + Math.random() * 12 + (speedKmh / 100) * 22,
+            length: 2 + Math.random() * 4,
+          });
+        }
+      }
+
+      // Limit max droplets for smooth 60 FPS
+      if (dropsRef.current.length > 350) {
+        dropsRef.current.splice(0, dropsRef.current.length - 350);
+      }
+
+      // 2. Wiper clearing & droplet update
+      const activeDrops: RainDrop[] = [];
+      const isWiping = isRaining || wiperCycleProgress > 0.02;
+
+      for (const drop of dropsRef.current) {
+        // Slowly glide down / back
+        drop.y += drop.speed * dt;
+        drop.x += (Math.random() - 0.5) * 0.5;
+
+        // If not raining, fade out
+        if (!isRaining) {
+          drop.alpha -= dt * 0.8;
+          if (drop.alpha <= 0) continue;
+        }
+
+        // Check if droplet falls inside current wiper sweep sector
+        if (isWiping) {
+          const dx = drop.x - pivotX;
+          const dy = drop.y - pivotY;
+          const dist = Math.hypot(dx, dy);
+          const dropAngle = Math.atan2(dy, dx);
+
+          // Wiper blade sweep clears droplets within radial range and active sweep angle band
+          if (dist > 80 && dist < bladeLen) {
+            const angleTolerance = 0.12;
+            if (dropAngle >= minAngle - angleTolerance && dropAngle <= maxAngle + angleTolerance) {
+              // Wiped away by squeegee blade!
+              continue;
+            }
+          }
+        }
+
+        if (drop.y < h + 10 && drop.alpha > 0.05) {
+          activeDrops.push(drop);
+
+          // Draw realistic bead on hydrophobic glass
+          ctx.save();
+          // Drop shadow
+          ctx.beginPath();
+          ctx.arc(drop.x + 1, drop.y + 1, drop.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(0, 5, 15, ${drop.alpha * 0.35})`;
+          ctx.fill();
+
+          // Refraction body
+          ctx.beginPath();
+          ctx.arc(drop.x, drop.y, drop.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(215, 235, 255, ${drop.alpha * 0.45})`;
+          ctx.fill();
+
+          // Specular gleam highlight
+          ctx.beginPath();
+          ctx.arc(drop.x - drop.r * 0.35, drop.y - drop.r * 0.35, drop.r * 0.35, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${drop.alpha * 0.95})`;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      dropsRef.current = activeDrops;
+
+      // 3. Draw 2D Windshield Wiper Blade overlay in Cockpit
+      if (isWiping) {
+        const tipX = pivotX + Math.cos(wiperAngle) * bladeLen;
+        const tipY = pivotY + Math.sin(wiperAngle) * bladeLen;
+
+        const bladeStartX = pivotX + Math.cos(wiperAngle) * (bladeLen * 0.30);
+        const bladeStartY = pivotY + Math.sin(wiperAngle) * (bladeLen * 0.30);
+
+        ctx.save();
+        // Wiper Arm (Cowl to Blade Clip)
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(bladeStartX, bladeStartY);
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(20, 24, 30, 0.92)';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Arm highlight
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(bladeStartX, bladeStartY);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(120, 130, 145, 0.45)';
+        ctx.stroke();
+
+        // Rubber Squeegee & Aerodynamic Blade Spine
+        ctx.beginPath();
+        ctx.moveTo(bladeStartX, bladeStartY);
+        ctx.lineTo(tipX, tipY);
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = 'rgba(10, 12, 16, 0.96)';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Rubber blade edge water bead reflection line
+        ctx.beginPath();
+        ctx.moveTo(bladeStartX, bladeStartY);
+        ctx.lineTo(tipX, tipY);
+        ctx.lineWidth = 1.0;
+        ctx.strokeStyle = 'rgba(230, 245, 255, 0.65)';
+        ctx.stroke();
+
+        // Wiper Arm Spindle Pivot Cap
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 9, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 18, 22, 0.95)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(80, 90, 105, 0.5)';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      animId = requestAnimationFrame(render);
+    };
+
+    animId = requestAnimationFrame(render);
+
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', resize);
+    };
+  }, [isRaining, speedKmh, wiperCycleProgress]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        pointerEvents: 'none',
+        zIndex: 15,
+        width: '100%',
+        height: '100%',
+      }}
+    />
+  );
 }
 
 export function TeslaRoadsterCockpitView({
@@ -59,6 +281,7 @@ export function TeslaRoadsterCockpitView({
   headlightsOn = false,
   odometerKm = 12480.0,
   isRaining = false,
+  wiperCycleProgress = 0,
   onTogglePerspective,
   onToggleFly,
   onToggleLudicrous,
@@ -85,6 +308,8 @@ export function TeslaRoadsterCockpitView({
   // Active gear
   const gear = speedKmh === 0 && throttlePct === 0 ? 'P' : throttlePct < 0 ? 'R' : 'D';
 
+  const [showTouchControls, setShowTouchControls] = useState(false);
+
   return (
     <div
       style={{
@@ -98,53 +323,18 @@ export function TeslaRoadsterCockpitView({
       }}
     >
       {/* ══════════════════════════════════════════════════════════════════════
-          1. PERIMETER WINDSHIELD FRAMING & A-PILLARS
+          ULTRA-REALISTIC RAIN & WINDSHIELD WIPER SIMULATION LAYER
+          Procedural water droplets, droplet sliding, and animated wiper clearing sweep!
           ══════════════════════════════════════════════════════════════════════ */}
-      {/* Top Header Canopy Frame */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 38,
-          background: 'linear-gradient(180deg, rgba(8, 10, 15, 0.96) 0%, rgba(15, 20, 28, 0.82) 65%, transparent 100%)',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.7)',
-        }}
+      <TeslaWindshieldRainLayer
+        isRaining={isRaining}
+        speedKmh={speedKmh}
+        wiperCycleProgress={wiperCycleProgress}
       />
-
-      {/* Left A-Pillar (Driver Side) */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          left: 0,
-          width: 82,
-          background: 'linear-gradient(90deg, rgba(8, 10, 15, 0.98) 0%, rgba(18, 22, 30, 0.88) 60%, transparent 100%)',
-          clipPath: 'polygon(0 0, 72px 0, 42px 100%, 0 100%)',
-          pointerEvents: 'none',
-        }}
-      />
-
-      {/* Right A-Pillar (Passenger Side) */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          right: 0,
-          width: 82,
-          background: 'linear-gradient(270deg, rgba(8, 10, 15, 0.98) 0%, rgba(18, 22, 30, 0.88) 60%, transparent 100%)',
-          clipPath: 'polygon(10px 0, 100% 0, 100% 100%, 40px 100%)',
-          pointerEvents: 'none',
-        }}
-      />
-
       {/* ══════════════════════════════════════════════════════════════════════
-          2. SLIM LOW-PROFILE HYPERCAR STATUS RIBBON
-          Docked at bottom-center (height 38px) leaving steering yoke 100% visible!
+          1. SLIM LOW-PROFILE HYPERCAR STATUS RIBBON
+          Docked at bottom-center leaving true 3D carbon A-pillars, windshield,
+          and steering yoke 100% visible and unobstructed!
           ══════════════════════════════════════════════════════════════════════ */}
       <div
         style={{
@@ -290,6 +480,27 @@ export function TeslaRoadsterCockpitView({
             <Sun size={10} /> {targaOpen ? 'TARGA' : 'COUPE'}
           </button>
 
+          {/* Rain & Wiper Toggle */}
+          <button
+            onClick={() => onToggleRain?.()}
+            title="Toggle Rain & Automatic Windshield Wiper [P]"
+            style={{
+              background: isRaining ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.06)',
+              border: `1px solid ${isRaining ? '#38bdf8' : 'rgba(255,255,255,0.12)'}`,
+              borderRadius: 5,
+              padding: '3px 6px',
+              color: isRaining ? '#38bdf8' : '#94a3b8',
+              fontSize: 8.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+            }}
+          >
+            <CloudRain size={10} /> {isRaining ? 'RAIN' : 'CLEAR'}
+          </button>
+
           {/* Boost Toggle */}
           <button
             onClick={() => onToggleLudicrous()}
@@ -332,6 +543,27 @@ export function TeslaRoadsterCockpitView({
             {!isAudioMuted ? <Volume2 size={10} /> : <VolumeX size={10} />}
           </button>
 
+          {/* Touch Controls Toggle */}
+          <button
+            onClick={() => setShowTouchControls(v => !v)}
+            title={showTouchControls ? "Hide Touch Pedals" : "Show On-Screen Touch Pedals"}
+            style={{
+              background: showTouchControls ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.06)',
+              border: `1px solid ${showTouchControls ? '#38bdf8' : 'rgba(255,255,255,0.12)'}`,
+              borderRadius: 5,
+              padding: '3px 6px',
+              color: showTouchControls ? '#38bdf8' : '#94a3b8',
+              fontSize: 8.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+            }}
+          >
+            <Smartphone size={10} /> {showTouchControls ? 'TOUCH' : 'KEYS'}
+          </button>
+
           {/* Exit Cockpit */}
           <button
             onClick={() => onTogglePerspective()}
@@ -356,130 +588,131 @@ export function TeslaRoadsterCockpitView({
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════
-          3. INTERACTIVE STEERING CONTROLS (Bottom Left)
+          2. OPTIONAL ON-SCREEN TOUCH PEDALS & STEER OVERLAY (Hidden on desktop)
           ══════════════════════════════════════════════════════════════════════ */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 8,
-          left: 14,
-          display: 'flex',
-          gap: 6,
-          pointerEvents: 'auto',
-          zIndex: 20,
-        }}
-      >
-        <button
-          onMouseDown={(e) => { e.preventDefault(); onManualSteer?.(-1); }}
-          onMouseUp={(e) => { e.preventDefault(); onManualSteer?.(0); }}
-          onTouchStart={(e) => { e.preventDefault(); onManualSteer?.(-1); }}
-          onTouchEnd={(e) => { e.preventDefault(); onManualSteer?.(0); }}
-          title="Turn Wheels Left [A / Left Arrow]"
-          style={{
-            background: steerAngleDeg < -5 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(15, 23, 42, 0.85)',
-            border: `1.5px solid ${steerAngleDeg < -5 ? '#ef4444' : 'rgba(255, 255, 255, 0.2)'}`,
-            color: '#fff',
-            borderRadius: 8,
-            padding: '7px 12px',
-            fontSize: 10,
-            fontWeight: 700,
-            cursor: 'pointer',
-            backdropFilter: 'blur(12px)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-          }}
-        >
-          <ArrowLeft size={12} /> STEER LEFT
-        </button>
+      {showTouchControls && (
+        <>
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 8,
+              left: 14,
+              display: 'flex',
+              gap: 6,
+              pointerEvents: 'auto',
+              zIndex: 20,
+            }}
+          >
+            <button
+              onMouseDown={(e) => { e.preventDefault(); onManualSteer?.(-1); }}
+              onMouseUp={(e) => { e.preventDefault(); onManualSteer?.(0); }}
+              onTouchStart={(e) => { e.preventDefault(); onManualSteer?.(-1); }}
+              onTouchEnd={(e) => { e.preventDefault(); onManualSteer?.(0); }}
+              title="Turn Wheels Left [A / Left Arrow]"
+              style={{
+                background: steerAngleDeg < -5 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(15, 23, 42, 0.85)',
+                border: `1.5px solid ${steerAngleDeg < -5 ? '#ef4444' : 'rgba(255, 255, 255, 0.2)'}`,
+                color: '#fff',
+                borderRadius: 8,
+                padding: '7px 12px',
+                fontSize: 10,
+                fontWeight: 700,
+                cursor: 'pointer',
+                backdropFilter: 'blur(12px)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              <ArrowLeft size={12} /> STEER LEFT
+            </button>
 
-        <button
-          onMouseDown={(e) => { e.preventDefault(); onManualSteer?.(1); }}
-          onMouseUp={(e) => { e.preventDefault(); onManualSteer?.(0); }}
-          onTouchStart={(e) => { e.preventDefault(); onManualSteer?.(1); }}
-          onTouchEnd={(e) => { e.preventDefault(); onManualSteer?.(0); }}
-          title="Turn Wheels Right [D / Right Arrow]"
-          style={{
-            background: steerAngleDeg > 5 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(15, 23, 42, 0.85)',
-            border: `1.5px solid ${steerAngleDeg > 5 ? '#ef4444' : 'rgba(255, 255, 255, 0.2)'}`,
-            color: '#fff',
-            borderRadius: 8,
-            padding: '7px 12px',
-            fontSize: 10,
-            fontWeight: 700,
-            cursor: 'pointer',
-            backdropFilter: 'blur(12px)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-          }}
-        >
-          STEER RIGHT <ArrowRight size={12} />
-        </button>
-      </div>
+            <button
+              onMouseDown={(e) => { e.preventDefault(); onManualSteer?.(1); }}
+              onMouseUp={(e) => { e.preventDefault(); onManualSteer?.(0); }}
+              onTouchStart={(e) => { e.preventDefault(); onManualSteer?.(1); }}
+              onTouchEnd={(e) => { e.preventDefault(); onManualSteer?.(0); }}
+              title="Turn Wheels Right [D / Right Arrow]"
+              style={{
+                background: steerAngleDeg > 5 ? 'rgba(239, 68, 68, 0.35)' : 'rgba(15, 23, 42, 0.85)',
+                border: `1.5px solid ${steerAngleDeg > 5 ? '#ef4444' : 'rgba(255, 255, 255, 0.2)'}`,
+                color: '#fff',
+                borderRadius: 8,
+                padding: '7px 12px',
+                fontSize: 10,
+                fontWeight: 700,
+                cursor: 'pointer',
+                backdropFilter: 'blur(12px)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              STEER RIGHT <ArrowRight size={12} />
+            </button>
+          </div>
 
-      {/* ══════════════════════════════════════════════════════════════════════
-          4. INTERACTIVE PEDAL BUTTONS (Bottom Right)
-          ══════════════════════════════════════════════════════════════════════ */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 8,
-          right: 14,
-          display: 'flex',
-          gap: 6,
-          pointerEvents: 'auto',
-          zIndex: 20,
-        }}
-      >
-        <button
-          onMouseDown={(e) => { e.preventDefault(); onManualThrottle?.(-1); }}
-          onMouseUp={(e) => { e.preventDefault(); onManualThrottle?.(0); }}
-          onTouchStart={(e) => { e.preventDefault(); onManualThrottle?.(-1); }}
-          onTouchEnd={(e) => { e.preventDefault(); onManualThrottle?.(0); }}
-          title="Brembo Regenerative Brakes & Reverse [S / Down Arrow]"
-          style={{
-            background: brakePct > 10 ? 'rgba(239, 68, 68, 0.45)' : 'rgba(15, 23, 42, 0.85)',
-            border: `1.5px solid ${brakePct > 10 ? '#ef4444' : 'rgba(239, 68, 68, 0.3)'}`,
-            borderRadius: 8,
-            padding: '7px 12px',
-            cursor: 'pointer',
-            backdropFilter: 'blur(12px)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-          }}
-        >
-          <span style={{ fontSize: 10, fontWeight: 700, color: brakePct > 10 ? '#fca5a5' : '#f87171' }}>
-            <ArrowDown size={11} style={{ display: 'inline', marginRight: 2 }} />
-            BRAKE {brakePct > 0 ? `${Math.round(brakePct)}%` : ''}
-          </span>
-        </button>
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 8,
+              right: 14,
+              display: 'flex',
+              gap: 6,
+              pointerEvents: 'auto',
+              zIndex: 20,
+            }}
+          >
+            <button
+              onMouseDown={(e) => { e.preventDefault(); onManualThrottle?.(-1); }}
+              onMouseUp={(e) => { e.preventDefault(); onManualThrottle?.(0); }}
+              onTouchStart={(e) => { e.preventDefault(); onManualThrottle?.(-1); }}
+              onTouchEnd={(e) => { e.preventDefault(); onManualThrottle?.(0); }}
+              title="Brembo Regenerative Brakes & Reverse [S / Down Arrow]"
+              style={{
+                background: brakePct > 10 ? 'rgba(239, 68, 68, 0.45)' : 'rgba(15, 23, 42, 0.85)',
+                border: `1.5px solid ${brakePct > 10 ? '#ef4444' : 'rgba(239, 68, 68, 0.3)'}`,
+                borderRadius: 8,
+                padding: '7px 12px',
+                cursor: 'pointer',
+                backdropFilter: 'blur(12px)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              <span style={{ fontSize: 10, fontWeight: 700, color: brakePct > 10 ? '#fca5a5' : '#f87171' }}>
+                <ArrowDown size={11} style={{ display: 'inline', marginRight: 2 }} />
+                BRAKE {brakePct > 0 ? `${Math.round(brakePct)}%` : ''}
+              </span>
+            </button>
 
-        <button
-          onMouseDown={(e) => { e.preventDefault(); onManualThrottle?.(1); }}
-          onMouseUp={(e) => { e.preventDefault(); onManualThrottle?.(0); }}
-          onTouchStart={(e) => { e.preventDefault(); onManualThrottle?.(1); }}
-          onTouchEnd={(e) => { e.preventDefault(); onManualThrottle?.(0); }}
-          title="Tri-Motor Throttle [W / Up Arrow]"
-          style={{
-            background: throttlePct > 10 ? 'rgba(16, 185, 129, 0.45)' : 'rgba(15, 23, 42, 0.85)',
-            border: `1.5px solid ${throttlePct > 10 ? '#10b981' : 'rgba(16, 185, 129, 0.3)'}`,
-            borderRadius: 8,
-            padding: '7px 12px',
-            cursor: 'pointer',
-            backdropFilter: 'blur(12px)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-          }}
-        >
-          <span style={{ fontSize: 10, fontWeight: 700, color: throttlePct > 10 ? '#6ee7b7' : '#34d399' }}>
-            <ArrowUp size={11} style={{ display: 'inline', marginRight: 2 }} />
-            THROTTLE {throttlePct > 0 ? `${Math.round(throttlePct)}%` : ''}
-          </span>
-        </button>
-      </div>
+            <button
+              onMouseDown={(e) => { e.preventDefault(); onManualThrottle?.(1); }}
+              onMouseUp={(e) => { e.preventDefault(); onManualThrottle?.(0); }}
+              onTouchStart={(e) => { e.preventDefault(); onManualThrottle?.(1); }}
+              onTouchEnd={(e) => { e.preventDefault(); onManualThrottle?.(0); }}
+              title="Tri-Motor Throttle [W / Up Arrow]"
+              style={{
+                background: throttlePct > 10 ? 'rgba(16, 185, 129, 0.45)' : 'rgba(15, 23, 42, 0.85)',
+                border: `1.5px solid ${throttlePct > 10 ? '#10b981' : 'rgba(16, 185, 129, 0.3)'}`,
+                borderRadius: 8,
+                padding: '7px 12px',
+                cursor: 'pointer',
+                backdropFilter: 'blur(12px)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              <span style={{ fontSize: 10, fontWeight: 700, color: throttlePct > 10 ? '#6ee7b7' : '#34d399' }}>
+                <ArrowUp size={11} style={{ display: 'inline', marginRight: 2 }} />
+                THROTTLE {throttlePct > 0 ? `${Math.round(throttlePct)}%` : ''}
+              </span>
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
