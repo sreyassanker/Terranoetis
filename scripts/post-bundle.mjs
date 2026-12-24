@@ -76,7 +76,7 @@ if (isDarwin && existsSync(APP_DIR)) {
   } catch { /* ignore */ }
 
   // Ensure bundled airspaces asset inside .app (prefers compact .geojson.gz)
-  for (const rel of ['data/combined_airspaces.geojson.gz', 'data/combined_airspaces.geojson', 'combined_airspaces.geojson']) {
+  for (const rel of ['data/combined_airspaces.geojson.gz', 'data/combined_airspaces.geojson', 'combined_airspaces.geojson', 'data/ucs-satellites.json']) {
     const src = resolve('dist-server', rel);
     const dest = resolve(BUNDLE_DIST_SERVER, rel);
     if (existsSync(src) && !existsSync(dest)) {
@@ -100,7 +100,7 @@ if (existsSync(releaseDir) && existsSync(localNm)) {
     console.log('✅ [post-bundle] Embedded minimal production node_modules into standalone release resources.');
   } catch { /* ignore */ }
 
-  for (const rel of ['data/combined_airspaces.geojson.gz', 'data/combined_airspaces.geojson']) {
+  for (const rel of ['data/combined_airspaces.geojson.gz', 'data/combined_airspaces.geojson', 'data/ucs-satellites.json']) {
     const src = resolve('dist-server', rel);
     const dest = resolve(winResources, rel);
     if (existsSync(src) && !existsSync(dest)) {

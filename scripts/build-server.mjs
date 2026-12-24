@@ -74,6 +74,13 @@ async function compile() {
     console.log('📋 Copied combined_airspaces.geojson -> dist-server/data');
   }
 
+  // Copy UCS satellite metadata used by /api/ucs-satellites and the tracker catalog
+  const ucsSrc = path.join(ROOT, 'public/data/ucs-satellites.json');
+  if (fs.existsSync(ucsSrc)) {
+    fs.copyFileSync(ucsSrc, path.join(airspaceAltDir, 'ucs-satellites.json'));
+    console.log('📋 Copied ucs-satellites.json -> dist-server/data');
+  }
+
   // Generate package.json
   const pkgJson = {
     name: 'terranoetis-server-bundle',

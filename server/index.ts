@@ -5814,7 +5814,12 @@ app.get('/api/satnogs/transmitters', async (_req: express.Request, res: express.
 });
 
 // UCS Satellite Database — satellite metadata served from static JSON file under public/data/
-const UCS_JSON_PATH = path.join(__dirname, '..', 'public', 'data', 'ucs-satellites.json');
+// Resolves both the dev tree (../public/data) and the bundled dist-server (data/).
+const UCS_JSON_PATH =
+  [
+    path.join(__dirname, 'data', 'ucs-satellites.json'),
+    path.join(__dirname, '..', 'public', 'data', 'ucs-satellites.json'),
+  ].find((p) => fs.existsSync(p)) ?? path.join(__dirname, '..', 'public', 'data', 'ucs-satellites.json');
 app.get('/api/ucs-satellites', (_req: express.Request, res: express.Response) => {
   try {
     const data = JSON.parse(fs.readFileSync(UCS_JSON_PATH, 'utf-8'));
@@ -7430,90 +7435,134 @@ async function fetchSatellites(): Promise<any[]> {
   //    Sequential per-group round-trips made the first (cold) call take
   //    2-3 minutes; running up to 6 groups at once keeps the cold start to
   //    a few seconds while still staying polite to the upstream API.
+  // Build one propagated satellite record from a TLE pair. Shared by every
+  // TLE source (CelesTrak, SatNOGS fallback) so propagation stays consistent.
+  const addTleRecord = (rawName: string, rawLine1: string, rawLine2: string, source: string): void => {
+    const line1 = rawLine1.trim();
+    const line2 = rawLine2.trim();
+    if (!line1.startsWith('1 ') || !line2.startsWith('2 ')) return;
+    const noradCat = line1.slice(2, 7).trim();
+    if (!noradCat || seenIds.has(noradCat)) return;
+    try {
+      const rec = satellite.twoline2satrec(line1, line2);
+      const pv = satellite.propagate(rec, now);
+      if (!pv || !pv.position || !isFinite(pv.position.x)) return;
+      const gmst = satellite.gstime(now);
+      const gd = satellite.eciToGeodetic(pv.position, gmst);
+      const lat = satellite.degreesLat(gd.latitude);
+      const lon = satellite.degreesLong(gd.longitude);
+      if (!isFinite(lat) || !isFinite(lon)) return;
+      seenIds.add(noradCat);
+      const meanMotion = +(line2.slice(52, 63).trim() ?? 0);
+      results.push({
+        id: `${noradCat}`,
+        name: rawName.trim().replace(/^0\s+/, '') || `${noradCat}`,
+        lat: +lat.toFixed(4),
+        lon: +lon.toFixed(4),
+        altitude: Math.round(gd.height * 1000),
+        inclination: +(line2.slice(8, 16).trim() ?? 0),
+        meanMotion,
+        epoch: line1.slice(18, 32).trim(),
+        value: Math.round(meanMotion * 10),
+        source,
+        hasTle: true,
+        tle1: line1,
+        tle2: line2,
+      });
+    } catch {
+      // unparseable TLE — skip this object only
+    }
+  };
+
   const fetchTleGroup = async (group: string): Promise<void> => {
     try {
       const resp = await fetch(
         `https://celestrak.org/NORAD/elements/gp.php?GROUP=${group}&FORMAT=tle`,
-        { signal: AbortSignal.timeout(20000) },
+        { signal: AbortSignal.timeout(8000) },
       );
       if (!resp.ok) return;
       const text = await resp.text();
       if (text.includes('GP data has not updated') || text.includes('Invalid query')) return;
       const lines = text.trim().split('\n');
       for (let i = 0; i + 2 < lines.length; i += 3) {
-        const name = lines[i].trim();
-        const line1 = lines[i + 1].trim();
-        const line2 = lines[i + 2].trim();
-        if (!line1.startsWith('1 ') || !line2.startsWith('2 ')) continue;
-        const noradCat = line1.slice(2, 7).trim();
-        if (seenIds.has(noradCat)) continue;
-        try {
-          const rec = satellite.twoline2satrec(line1, line2);
-          const pv = satellite.propagate(rec, now);
-          if (!pv || !pv.position || !isFinite(pv.position.x)) continue;
-          const gmst = satellite.gstime(now);
-          const gd = satellite.eciToGeodetic(pv.position, gmst);
-          const lat = satellite.degreesLat(gd.latitude);
-          const lon = satellite.degreesLong(gd.longitude);
-          if (!isFinite(lat) || !isFinite(lon)) continue;
-          seenIds.add(noradCat);
-          results.push({
-            id: `${noradCat}`,
-            name: name || `${noradCat}`,
-            lat: +lat.toFixed(4),
-            lon: +lon.toFixed(4),
-            altitude: Math.round(gd.height * 1000),
-            inclination: +(line2.slice(8, 16).trim() ?? 0),
-            meanMotion: +(line2.slice(52, 63).trim() ?? 0),
-            epoch: line1.slice(18, 32).trim(),
-            value: Math.round(+(line2.slice(52, 63).trim() ?? 0) * 10),
-            source: 'CelesTrak',
-            hasTle: true,
-            tle1: line1,
-            tle2: line2,
-          });
-        } catch (e) {
-          continue;
-        }
+        addTleRecord(lines[i], lines[i + 1], lines[i + 2], 'CelesTrak');
       }
-    } catch (e) {
+    } catch {
       // upstream unavailable — group skipped, other groups still resolve
     }
   };
 
   const TLE_CONCURRENCY = 6;
   let tleHead = 0;
-  await Promise.all(new Array(Math.min(TLE_CONCURRENCY, CELESTRAK_TLE_GROUPS.length)).fill(0).map(async () => {
-    for (; tleHead < CELESTRAK_TLE_GROUPS.length; tleHead++) {
-      await fetchTleGroup(CELESTRAK_TLE_GROUPS[tleHead]);
+  const celestrakWork = Promise.all(
+    new Array(Math.min(TLE_CONCURRENCY, CELESTRAK_TLE_GROUPS.length)).fill(0).map(async () => {
+      for (; tleHead < CELESTRAK_TLE_GROUPS.length; tleHead++) {
+        await fetchTleGroup(CELESTRAK_TLE_GROUPS[tleHead]);
+      }
+    }),
+  );
+  // Cap the total CelesTrak wait so a network block does not stall the first
+  // request for minutes; the fallback source then fills the catalog.
+  await Promise.race([celestrakWork, new Promise((resolve) => setTimeout(resolve, 15000))]);
+
+  // 1b) Fallback TLE source: SatNOGS DB (Space-Track derived, JSON). Used when
+  //     CelesTrak is unreachable or returns no usable records.
+  if (results.length === 0) {
+    try {
+      const resp = await fetch('https://db.satnogs.org/api/tle/?format=json', {
+        signal: AbortSignal.timeout(20000),
+      });
+      if (resp.ok) {
+        const rows = (await resp.json()) as Array<{ tle0?: string; tle1?: string; tle2?: string }>;
+        if (Array.isArray(rows)) {
+          for (const row of rows) {
+            if (typeof row?.tle1 === 'string' && typeof row?.tle2 === 'string') {
+              addTleRecord(row.tle0 ?? '', row.tle1, row.tle2, 'SatNOGS');
+            }
+          }
+        }
+      }
+    } catch (e) {
+      logger.warn({ err: e }, 'SatNOGS TLE fallback failed');
     }
-  }));
+  }
 
   // 2) UCS Satellite Database (static orbital elements, no TLE)
   //    Merges metadata into existing CelesTrak entries when NORAD ID matches
   const resultsById = new Map<string, any>(results.map(r => [r.id, r]));
   try {
-    const ucsPath = path.join(__dirname, '..', 'public', 'data', 'ucs-satellites.json');
+    const ucsPath = UCS_JSON_PATH;
     if (fs.existsSync(ucsPath)) {
       const raw = fs.readFileSync(ucsPath, 'utf-8');
       const ucsRecords = JSON.parse(raw) as any[];
+      const pick = (o: any, ...keys: string[]): any => {
+        for (const k of keys) if (o?.[k] != null && o[k] !== '') return o[k];
+        return undefined;
+      };
       for (const u of ucsRecords) {
-        const noradId = String(u.norad_id ?? u.NORAD_ID ?? '').trim();
+        const noradId = String(pick(u, 'norad_id', 'NORAD_ID', 'NORAD Number', 'NORAD') ?? '').trim();
+        const country = pick(u, 'country', 'country_org', 'Country/Org of UN Registry', 'Country of Operator/Owner') ?? null;
+        const purpose = pick(u, 'purpose', 'Purpose') ?? null;
+        const orbitClass = pick(u, 'orbit_class', 'Class of Orbit') ?? null;
         const existing = noradId ? resultsById.get(noradId) : null;
         if (existing) {
-          if (u.country) existing.country = u.country;
-          if (u.purpose) existing.purpose = u.purpose;
-          if (u.orbit_class) existing.orbitClass = u.orbit_class;
+          if (country) existing.country = country;
+          if (purpose) existing.purpose = purpose;
+          if (orbitClass) existing.orbitClass = orbitClass;
           continue;
         }
-        const uInclination = u.inclination ?? 0;
-        const uEccentricity = u.eccentricity ?? 0;
-        const uPeriod = u.period; // minutes
+        const name = String(
+          pick(u, 'name', 'OBJECT_NAME', 'Current Official Name of Satellite', 'Name of Satellite, Alternate Names') ?? 'Unknown',
+        );
+        const uInclination = Number(pick(u, 'inclination', 'Inclination (degrees)') ?? 0) || 0;
+        const uPeriod = Number(pick(u, 'period', 'Period (minutes)') ?? 0) || 0;
+        const uApogee = Number(pick(u, 'apogee', 'Apogee (km)') ?? 0) || 0;
+        const uPerigee = Number(pick(u, 'perigee', 'Perigee (km)') ?? uApogee) || 0;
         const uMeanMotion = uPeriod ? 1440 / uPeriod : 15; // rev/day
-        const uAltitude = u.apogee ? Math.round((u.apogee + (u.perigee ?? u.apogee)) / 2 * 1000) : null;
+        const uAltitude = uApogee ? Math.round((uApogee + uPerigee) / 2 * 1000) : null;
         const entry = {
-          id: noradId || `ucs_${u.name ?? u.OBJECT_NAME ?? 'unknown'}`,
-          name: u.name ?? u.OBJECT_NAME ?? 'Unknown',
+          id: noradId || `ucs_${name}`,
+          name,
           lat: null,
           lon: null,
           altitude: uAltitude,
@@ -7525,11 +7574,11 @@ async function fetchSatellites(): Promise<any[]> {
           hasTle: false,
           tle1: null,
           tle2: null,
-          country: u.country ?? null,
-          purpose: u.purpose ?? null,
-          orbitClass: u.orbit_class ?? null,
-          apogee: u.apogee ?? null,
-          perigee: u.perigee ?? null,
+          country,
+          purpose,
+          orbitClass,
+          apogee: uApogee || null,
+          perigee: uPerigee || null,
         };
         results.push(entry);
         resultsById.set(entry.id, entry);
@@ -7586,7 +7635,8 @@ async function fetchSatellites(): Promise<any[]> {
     logger.warn({ err: e }, 'Failed to load Starlink data');
   }
 
-  cache.set(cacheKey, results, 3600);
+  // Never pin an empty catalog for an hour: retry soon after an outage.
+  cache.set(cacheKey, results, results.length > 0 ? 3600 : 60);
   return results;
 }
 

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Satellite, Search, Loader2, MapPin, Globe, EyeOff } from 'lucide-react';
 import Panel from '@/components/ui/Panel';
+import { apiGet } from '@/lib/api';
 
 interface SatelliteData {
   id: string;
@@ -24,12 +25,14 @@ interface SatelliteData {
 
 const SOURCE_COLORS: Record<string, string> = {
   CelesTrak: '#00D4FF',
+  SatNOGS: '#a78bfa',
   UCS: '#22c55e',
   Starlink: '#f59e0b',
 };
 
 const SOURCE_BG: Record<string, string> = {
   CelesTrak: 'rgba(0,212,255,0.15)',
+  SatNOGS: 'rgba(167,139,250,0.15)',
   UCS: 'rgba(34,197,94,0.15)',
   Starlink: 'rgba(245,158,11,0.15)',
 };
@@ -38,17 +41,20 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
   const [query, setQuery] = useState('');
   const [allSats, setAllSats] = useState<SatelliteData[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<SatelliteData | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const loadSats = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      const r = await fetch('/api/satellites/tle');
-      const data = (await r.json()) as SatelliteData[];
-      setAllSats(data);
-    } catch { /* silent */ }
-    finally { setLoading(false); }
+      const data = await apiGet<SatelliteData[]>('/satellites/tle');
+      setAllSats(Array.isArray(data) ? data : []);
+      if (!Array.isArray(data) || data.length === 0) setLoadError('Orbital catalog is empty — upstream TLE source unavailable.');
+    } catch {
+      setLoadError('Unable to load the orbital catalog.');
+    } finally { setLoading(false); }
   }, []);
 
   useEffect(() => {
@@ -193,8 +199,8 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
               <div style={{ color: 'var(--text-secondary)', fontSize: 10, lineHeight: 1.4, marginBottom: 8 }}>
                 Select a featured mission above or enter any satellite name or NORAD ID to track orbits, compute altitude, and render ground tracks.
               </div>
-              <div style={{ fontSize: 9, color: '#38bdf8', fontFamily: 'monospace' }}>
-                {allSats.length > 0 ? `● ${allSats.length.toLocaleString()} orbital objects loaded` : 'Loading orbital catalog...'}
+              <div style={{ fontSize: 9, color: loadError ? '#f87171' : '#38bdf8', fontFamily: 'monospace' }}>
+                {allSats.length > 0 ? `● ${allSats.length.toLocaleString()} orbital objects loaded` : loadError ?? 'Loading orbital catalog...'}
               </div>
             </div>
           )}
