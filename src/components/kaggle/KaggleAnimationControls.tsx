@@ -77,7 +77,7 @@ export default function KaggleAnimationControls({
   const curTime = times[Math.min(frame, times.length - 1)] ?? 0;
 
   return (
-    <div style={{ marginTop: 6, borderTop: '1px solid rgba(255,255,255,0.15)', paddingTop: 6 }}>
+    <div style={{ marginTop: 6, borderTop: '1px solid var(--subtle-border)', paddingTop: 6 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <button
           onClick={onTogglePlay}

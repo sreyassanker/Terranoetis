@@ -427,9 +427,9 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
             style={{
               padding: size === 'small' ? '3px 6px' : '5px 8px',
               borderRadius: 6,
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              color: '#94a3b8',
+              background: 'var(--subtle-bg)',
+              border: '1px solid var(--subtle-border)',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
               fontSize: 10,
             }}
@@ -515,10 +515,10 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                 <Cpu size={18} />
               </div>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#f1f5f9' }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--panel-solid)' }}>
                   {deviceSpecs.cpu} {deviceSpecs.isAppleSilicon && <span style={{ color: '#38bdf8', fontSize: 11, marginLeft: 4 }}>(Metal GPU Accelerated)</span>}
                 </div>
-                <div style={{ fontSize: 11, color: '#94a3b8' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                   {deviceSpecs.ramTotalGb} GB Total RAM · {deviceSpecs.cores} CPU Cores · {deviceSpecs.platform.toUpperCase()}
                 </div>
               </div>
@@ -534,7 +534,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
             </div>
           </div>
 
-          <div style={{ fontSize: 11, color: '#cbd5e1', lineHeight: 1.5, background: 'rgba(0,0,0,0.2)', padding: '8px 12px', borderRadius: 8 }}>
+          <div style={{ fontSize: 11, color: 'var(--text)', lineHeight: 1.5, background: 'var(--input-bg)', padding: '8px 12px', borderRadius: 8 }}>
             <span style={{ color: '#60a5fa', fontWeight: 600 }}>Device Analysis: </span>
             {deviceSpecs.recommendation}
           </div>
@@ -579,9 +579,9 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                 onClick={() => setDownloadStatus(null)}
                 style={{
                   padding: '6px 14px', borderRadius: 6,
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  color: '#e2e8f0', fontSize: 11, cursor: 'pointer', fontWeight: 500,
+                  background: 'var(--subtle-bg)',
+                  border: '1px solid var(--subtle-border)',
+                  color: 'var(--text)', fontSize: 11, cursor: 'pointer', fontWeight: 500,
                 }}
               >
                 Dismiss
@@ -642,7 +642,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
               </div>
 
               {/* Progress Stats & Real-time Metrics */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#cbd5e1', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: 'var(--text)', flexWrap: 'wrap', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <HardDrive size={13} style={{ color: '#38bdf8' }} />
                   <span style={{ fontFamily: 'monospace' }}>
@@ -665,7 +665,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                   )}
                   {downloadStatus.etaSeconds > 0 && (
                     <span style={{
-                      color: '#94a3b8', background: 'rgba(255, 255, 255, 0.05)',
+                      color: 'var(--text-secondary)', background: 'var(--subtle-bg)',
                       padding: '2px 8px', borderRadius: 4, fontFamily: 'monospace',
                     }}>
                       ⏱ ~{formatEta(downloadStatus.etaSeconds)} left
@@ -681,12 +681,12 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
       {/* ── Search Bar & Filter Header ── */}
       <div style={{
         display: 'flex', flexDirection: 'column', gap: 12,
-        background: 'rgba(255, 255, 255, 0.02)', padding: 14, borderRadius: 12,
-        border: '1px solid rgba(255, 255, 255, 0.06)',
+        background: 'var(--subtle-bg)', padding: 14, borderRadius: 12,
+        border: '1px solid var(--subtle-border)',
       }}>
         {/* Search Input */}
         <div style={{ position: 'relative', width: '100%' }}>
-          <Search size={15} style={{ position: 'absolute', left: 12, top: 12, color: '#64748b' }} />
+          <Search size={15} style={{ position: 'absolute', left: 12, top: 12, color: 'var(--text-dim)' }} />
           <input
             type="text"
             placeholder="Search any model on Hugging Face (e.g. Qwen, Llama, Mistral, Gemma, Phi, DeepSeek, Vision)..."
@@ -701,7 +701,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
               width: '100%',
               padding: '10px 38px 10px 36px',
               background: 'rgba(15, 23, 42, 0.6)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              border: '1px solid var(--subtle-border)',
               borderRadius: 8,
               color: '#f8fafc',
               fontSize: 12,
@@ -714,7 +714,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
               onClick={() => { setSearchQuery(''); setActiveTab('recommended'); }}
               style={{
                 position: 'absolute', right: 10, top: 10,
-                background: 'transparent', border: 'none', color: '#64748b',
+                background: 'transparent', border: 'none', color: 'var(--text-dim)',
                 cursor: 'pointer', padding: 2,
               }}
             >
@@ -731,7 +731,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
               padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 500, cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 5, border: 'none',
               background: activeTab === 'recommended' ? '#2563eb' : 'rgba(255, 255, 255, 0.05)',
-              color: activeTab === 'recommended' ? '#fff' : '#94a3b8',
+              color: activeTab === 'recommended' ? '#fff' : 'var(--text-secondary)',
               transition: 'all 0.15s',
             }}
           >
@@ -745,7 +745,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
               padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 500, cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 5, border: 'none',
               background: activeTab === 'under1gb' ? '#2563eb' : 'rgba(255, 255, 255, 0.05)',
-              color: activeTab === 'under1gb' ? '#fff' : '#94a3b8',
+              color: activeTab === 'under1gb' ? '#fff' : 'var(--text-secondary)',
             }}
           >
             <span>&lt; 1 GB (Ultra-Fast)</span>
@@ -757,7 +757,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
               padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 500, cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 5, border: 'none',
               background: activeTab === 'under2gb' ? '#2563eb' : 'rgba(255, 255, 255, 0.05)',
-              color: activeTab === 'under2gb' ? '#fff' : '#94a3b8',
+              color: activeTab === 'under2gb' ? '#fff' : 'var(--text-secondary)',
             }}
           >
             <span>&lt; 2 GB (Balanced)</span>
@@ -769,7 +769,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
               padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 500, cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 5, border: 'none',
               background: activeTab === 'vision' ? '#7c3aed' : 'rgba(255, 255, 255, 0.05)',
-              color: activeTab === 'vision' ? '#fff' : '#94a3b8',
+              color: activeTab === 'vision' ? '#fff' : 'var(--text-secondary)',
             }}
           >
             <Eye size={12} style={{ color: activeTab === 'vision' ? '#e9d5ff' : '#a855f7' }} />
@@ -782,7 +782,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
               padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 500, cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 5, border: 'none',
               background: activeTab === 'allRounder' ? '#0891b2' : 'rgba(255, 255, 255, 0.05)',
-              color: activeTab === 'allRounder' ? '#fff' : '#94a3b8',
+              color: activeTab === 'allRounder' ? '#fff' : 'var(--text-secondary)',
             }}
           >
             <Sparkles size={12} style={{ color: activeTab === 'allRounder' ? '#a5f3fc' : '#06b6d4' }} />
@@ -795,7 +795,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
               padding: '6px 12px', borderRadius: 6, fontSize: 11, fontWeight: 500, cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 5, border: 'none', marginLeft: 'auto',
               background: activeTab === 'installed' ? '#059669' : 'rgba(255, 255, 255, 0.05)',
-              color: activeTab === 'installed' ? '#fff' : '#94a3b8',
+              color: activeTab === 'installed' ? '#fff' : 'var(--text-secondary)',
             }}
           >
             <HardDrive size={12} style={{ color: activeTab === 'installed' ? '#a7f3d0' : '#10b981' }} />
@@ -824,7 +824,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                     <div
                       key={`curated-${model.id}`}
                       style={{
-                        background: 'rgba(255, 255, 255, 0.03)',
+                        background: 'var(--subtle-bg)',
                         border: '1px solid rgba(56, 189, 248, 0.35)',
                         borderRadius: 10,
                         padding: 14,
@@ -841,7 +841,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                             <div style={{ fontSize: 13, fontWeight: 600, color: '#f8fafc' }}>
                               {model.name}
                             </div>
-                            <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
+                            <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 2 }}>
                               {model.repo}
                             </div>
                           </div>
@@ -854,7 +854,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                           </div>
                         </div>
 
-                        <div style={{ fontSize: 11, color: '#94a3b8', margin: '8px 0', lineHeight: 1.45 }}>
+                        <div style={{ fontSize: 11, color: 'var(--text-secondary)', margin: '8px 0', lineHeight: 1.45 }}>
                           {model.description}
                         </div>
 
@@ -875,14 +875,14 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                               <Sparkles size={10} /> All-Rounder Chat
                             </span>
                           )}
-                          <span style={{ fontSize: 9, color: '#cbd5e1', background: 'rgba(255, 255, 255, 0.05)', padding: '1px 6px', borderRadius: 4 }}>
+                          <span style={{ fontSize: 9, color: 'var(--text)', background: 'var(--subtle-bg)', padding: '1px 6px', borderRadius: 4 }}>
                             {model.contextWindow} Context
                           </span>
                         </div>
                       </div>
 
                       {/* Actions */}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--subtle-border)' }}>
                         {installed ? (
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <span style={{ fontSize: 11, color: '#22c55e', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -949,13 +949,13 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
 
           {/* Hugging Face Hub Community Repositories */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#94a3b8' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--text-secondary)' }}>
               <span>Hugging Face Hub Repositories for &quot;{searchQuery}&quot;</span>
               {isSearching && <span style={{ color: '#60a5fa' }}>Searching Hub…</span>}
             </div>
 
             {searchResults.length === 0 && !isSearching && matchingCurated.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '30px 20px', color: '#64748b', fontSize: 12 }}>
+              <div style={{ textAlign: 'center', padding: '30px 20px', color: 'var(--text-dim)', fontSize: 12 }}>
                 No models found matching &quot;{searchQuery}&quot;. Try searching for &quot;llama-3.2&quot;, &quot;qwen2.5&quot;, or &quot;gemma&quot;.
               </div>
             )}
@@ -970,8 +970,8 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                 <div
                   key={repo.id}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
+                    background: 'var(--subtle-bg)',
+                    border: '1px solid var(--subtle-border)',
                     borderRadius: 10,
                     padding: 14,
                     display: 'flex',
@@ -981,10 +981,10 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '#f1f5f9' }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--panel-solid)' }}>
                         {repo.id}
                       </div>
-                      <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>
                         {repo.downloads.toLocaleString()} downloads · {repo.likes.toLocaleString()} likes · {repo.pipelineTag}
                       </div>
                     </div>
@@ -994,8 +994,8 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                       style={{
                         padding: '6px 12px', borderRadius: 6,
                         background: isExpanded ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        color: isExpanded ? '#60a5fa' : '#cbd5e1',
+                        border: '1px solid var(--subtle-border)',
+                        color: isExpanded ? '#60a5fa' : 'var(--text)',
                         cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4,
                       }}
                     >
@@ -1007,21 +1007,21 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                   {/* Expanded File List for this Repo */}
                   {isExpanded && (
                     <div style={{
-                      background: 'rgba(0, 0, 0, 0.25)',
+                      background: 'var(--input-bg)',
                       borderRadius: 8, padding: 12,
                       display: 'flex', flexDirection: 'column', gap: 8,
-                      borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                      borderTop: '1px solid var(--subtle-border)',
                     }}>
-                      <div style={{ fontSize: 11, fontWeight: 500, color: '#94a3b8' }}>
+                      <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)' }}>
                         Available GGUF Quantizations:
                       </div>
 
                       {isLoadingFiles && (
-                        <div style={{ fontSize: 11, color: '#64748b' }}>Inspecting repository files…</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Inspecting repository files…</div>
                       )}
 
                       {!isLoadingFiles && files.length === 0 && (
-                        <div style={{ fontSize: 11, color: '#64748b' }}>No .gguf files found in this repository.</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>No .gguf files found in this repository.</div>
                       )}
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1035,12 +1035,12 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                               style={{
                                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                                 padding: '6px 10px', borderRadius: 6,
-                                background: 'rgba(255, 255, 255, 0.02)',
+                                background: 'var(--subtle-bg)',
                                 border: file.isRecommendedQuant ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid rgba(255, 255, 255, 0.04)',
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span style={{ fontSize: 11, color: '#e2e8f0', fontFamily: 'monospace' }}>
+                                <span style={{ fontSize: 11, color: 'var(--text)', fontFamily: 'monospace' }}>
                                   {file.name}
                                 </span>
                                 <span style={{ fontSize: 10, color: '#38bdf8', background: 'rgba(56, 189, 248, 0.1)', padding: '1px 6px', borderRadius: 4 }}>
@@ -1093,7 +1093,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
       {/* ── Installed Models Management Tab ── */}
       {activeTab === 'installed' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#94a3b8' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--text-secondary)' }}>
             <span>Installed GGUF Models on Local Disk</span>
             <span style={{ color: '#22c55e' }}>{installedModels.length} models ready</span>
           </div>
@@ -1101,8 +1101,8 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
           {installedModels.length === 0 ? (
             <div style={{
               textAlign: 'center', padding: '36px 20px',
-              background: 'rgba(255, 255, 255, 0.02)', borderRadius: 10,
-              border: '1px solid rgba(255, 255, 255, 0.06)', color: '#64748b', fontSize: 12,
+              background: 'var(--subtle-bg)', borderRadius: 10,
+              border: '1px solid var(--subtle-border)', color: 'var(--text-dim)', fontSize: 12,
             }}>
               No models downloaded yet. Choose a recommended model from the tabs above or search Hugging Face to download one.
             </div>
@@ -1127,7 +1127,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                   >
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: '#f1f5f9', fontFamily: 'monospace' }}>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>
                           {model.filename}
                         </span>
                         {isActive && (
@@ -1139,7 +1139,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4 }}>
                         Size: {model.sizeFormatted} · Stored in {model.path.includes('Application Support') ? 'Application Support' : 'Workspace Models'}
                       </div>
                     </div>
@@ -1219,13 +1219,13 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
                         <div style={{
                           width: 8, height: 8, borderRadius: '50%',
-                          background: isActive ? '#22c55e' : '#64748b',
+                          background: isActive ? '#22c55e' : 'var(--text-dim)',
                           boxShadow: isActive ? '0 0 8px #22c55e' : 'none',
                           flexShrink: 0,
                         }} />
                         <div style={{ minWidth: 0, overflow: 'hidden' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: 12, fontWeight: 600, color: '#f1f5f9', fontFamily: 'monospace' }}>
+                            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>
                               {model.filename}
                             </span>
                             {isActive && (
@@ -1237,7 +1237,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                               </span>
                             )}
                           </div>
-                          <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>
+                          <div style={{ fontSize: 10, color: 'var(--text-secondary)', marginTop: 2 }}>
                             Size: {model.sizeFormatted} · Available locally
                           </div>
                         </div>
@@ -1271,18 +1271,18 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
           ) : (
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-              background: 'rgba(255, 255, 255, 0.02)', border: '1px dashed rgba(255, 255, 255, 0.12)',
-              borderRadius: 10, padding: '12px 16px', color: '#94a3b8', fontSize: 11,
+              background: 'var(--subtle-bg)', border: '1px dashed var(--subtle-border)',
+              borderRadius: 10, padding: '12px 16px', color: 'var(--text-secondary)', fontSize: 11,
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <HardDrive size={15} style={{ color: '#64748b' }} />
+                <HardDrive size={15} style={{ color: 'var(--text-dim)' }} />
                 <span>No local AI models downloaded yet. Pick a recommended model below to start 100% offline inference.</span>
               </div>
             </div>
           )}
 
           {/* Curated Catalog Section Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#94a3b8' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--text-secondary)' }}>
             <span>Available Pre-Tested Models</span>
             <span>{filteredCurated.length} options</span>
           </div>
@@ -1298,7 +1298,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                 <div
                   key={model.id}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.03)',
+                    background: 'var(--subtle-bg)',
                     border: isActive
                       ? '1px solid rgba(34, 197, 94, 0.6)'
                       : installed
@@ -1325,7 +1325,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                         <div style={{ fontSize: 13, fontWeight: 600, color: '#f8fafc' }}>
                           {model.name}
                         </div>
-                        <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
+                        <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 2 }}>
                           {model.repo}
                         </div>
                       </div>
@@ -1338,7 +1338,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                       </div>
                     </div>
 
-                    <div style={{ fontSize: 11, color: '#94a3b8', margin: '8px 0', lineHeight: 1.45 }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-secondary)', margin: '8px 0', lineHeight: 1.45 }}>
                       {model.description}
                     </div>
 
@@ -1359,14 +1359,14 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                           <Sparkles size={10} /> All-Rounder Chat
                         </span>
                       )}
-                      <span style={{ fontSize: 9, color: '#cbd5e1', background: 'rgba(255, 255, 255, 0.05)', padding: '1px 6px', borderRadius: 4 }}>
+                      <span style={{ fontSize: 9, color: 'var(--text)', background: 'var(--subtle-bg)', padding: '1px 6px', borderRadius: 4 }}>
                         {model.contextWindow} Context
                       </span>
                     </div>
                   </div>
 
                   {/* Actions */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--subtle-border)' }}>
                     {installed ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 11, color: '#22c55e', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 600 }}>

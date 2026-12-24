@@ -170,10 +170,10 @@ export default function LoginModal() {
             gap: 6,
             padding: '7px 14px',
             borderRadius: 9999,
-            border: '1px solid rgba(255, 255, 255, 0.12)',
+            border: '1px solid var(--subtle-border)',
             background: 'rgba(15, 23, 42, 0.75)',
             backdropFilter: 'blur(12px)',
-            color: '#e2e8f0',
+            color: 'var(--text)',
             fontSize: 12,
             fontWeight: 500,
             cursor: 'pointer',
@@ -188,7 +188,7 @@ export default function LoginModal() {
           onMouseLeave={(e) => {
             e.currentTarget.style.background = 'rgba(15, 23, 42, 0.75)';
             e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.12)';
-            e.currentTarget.style.color = '#e2e8f0';
+            e.currentTarget.style.color = 'var(--text)';
           }}
         >
           <Globe size={13} color="#38bdf8" />
@@ -207,7 +207,7 @@ export default function LoginModal() {
           background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%)',
           backdropFilter: 'blur(32px) saturate(190%)',
           WebkitBackdropFilter: 'blur(32px) saturate(190%)',
-          border: '1.5px solid rgba(255, 255, 255, 0.18)',
+          border: '1.5px solid var(--subtle-border)',
           borderRadius: 28,
           padding: '36px 32px 30px',
           boxShadow: '0 25px 65px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 40px rgba(56, 189, 248, 0.08)',
@@ -229,8 +229,8 @@ export default function LoginModal() {
             width: 28,
             height: 28,
             borderRadius: '50%',
-            border: '1px solid rgba(255, 255, 255, 0.18)',
-            background: 'rgba(255, 255, 255, 0.06)',
+            border: '1px solid var(--subtle-border)',
+            background: 'var(--subtle-bg)',
             color: 'rgba(255, 255, 255, 0.75)',
             cursor: 'pointer',
             display: 'flex',
@@ -320,8 +320,8 @@ export default function LoginModal() {
                 width: '100%',
                 padding: '13px 44px 13px 20px',
                 borderRadius: 9999,
-                border: '1.5px solid rgba(255, 255, 255, 0.25)',
-                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1.5px solid var(--subtle-border)',
+                background: 'var(--subtle-bg)',
                 color: '#ffffff',
                 fontSize: 14,
                 outline: 'none',
@@ -367,8 +367,8 @@ export default function LoginModal() {
                 width: '100%',
                 padding: '13px 44px 13px 20px',
                 borderRadius: 9999,
-                border: '1.5px solid rgba(255, 255, 255, 0.25)',
-                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1.5px solid var(--subtle-border)',
+                background: 'var(--subtle-bg)',
                 color: '#ffffff',
                 fontSize: 14,
                 outline: 'none',
@@ -422,8 +422,8 @@ export default function LoginModal() {
                   width: '100%',
                   padding: '13px 44px 13px 20px',
                   borderRadius: 9999,
-                  border: '1.5px solid rgba(255, 255, 255, 0.25)',
-                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: '1.5px solid var(--subtle-border)',
+                  background: 'var(--subtle-bg)',
                   color: '#ffffff',
                   fontSize: 14,
                   outline: 'none',
@@ -595,8 +595,8 @@ export default function LoginModal() {
               style={{
                 padding: '11px 20px',
                 borderRadius: 9999,
-                border: '1.5px solid rgba(255, 255, 255, 0.25)',
-                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1.5px solid var(--subtle-border)',
+                background: 'var(--subtle-bg)',
                 color: '#ffffff',
                 fontSize: 13,
                 fontWeight: 600,

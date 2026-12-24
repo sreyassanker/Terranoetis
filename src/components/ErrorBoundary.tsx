@@ -47,7 +47,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             {this.props.label ? `${this.props.label} Error` : 'Component Error'}
           </div>
           <div style={{
-            fontSize: 10, color: '#94a3b8', maxWidth: 320, lineHeight: 1.5,
+            fontSize: 10, color: 'var(--text-secondary)', maxWidth: 320, lineHeight: 1.5,
             fontFamily: 'JetBrains Mono, monospace',
             padding: '8px 12px', borderRadius: 6,
             background: 'rgba(239,68,68,0.05)', border: '1px solid rgba(239,68,68,0.15)',

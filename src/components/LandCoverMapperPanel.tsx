@@ -337,17 +337,17 @@ export const LandCoverMapperPanel: React.FC<LandCoverMapperPanelProps> = ({
           </div>
 
           <div style={{ display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '2px 0' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#cbd5e1', cursor: 'pointer', fontSize: 11 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text)', cursor: 'pointer', fontSize: 11 }}>
               <input
                 type="checkbox"
                 checked={topDown}
                 onChange={e => setTopDown(e.target.checked)}
                 disabled={running}
               />
-              <span style={{ color: '#94a3b8' }}>Top-down framing</span>
+              <span style={{ color: 'var(--text-secondary)' }}>Top-down framing</span>
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
-              <span style={{ color: '#94a3b8' }}>Opacity {Math.round(opacity * 100)}%</span>
+              <span style={{ color: 'var(--text-secondary)' }}>Opacity {Math.round(opacity * 100)}%</span>
               <input
                 type="range"
                 min="0"
@@ -359,7 +359,7 @@ export const LandCoverMapperPanel: React.FC<LandCoverMapperPanelProps> = ({
               />
             </div>
           </div>
-          <div style={{ fontSize: 10, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontSize: 10, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 6 }}>
             <span>●</span>
             <span>Multi-spectral CIE L*a*b* + VARI + Spatial regularizer (11 standardized GIS classes)</span>
           </div>
@@ -396,18 +396,18 @@ export const LandCoverMapperPanel: React.FC<LandCoverMapperPanelProps> = ({
                         ? '#f59e0b'
                         : s.status === 'error'
                         ? '#ef4444'
-                        : '#334155',
+                        : 'var(--text-muted)',
                     boxShadow: s.status === 'running' ? '0 0 8px #f59e0b' : undefined,
                   }}
                 />
-                <span style={{ color: s.status === 'error' ? '#f87171' : '#cbd5e1', width: 130, flexShrink: 0 }}>
+                <span style={{ color: s.status === 'error' ? '#f87171' : 'var(--text)', width: 130, flexShrink: 0 }}>
                   {s.label}
                 </span>
                 {s.status === 'running' && <span style={{ color: '#f59e0b' }}>▸</span>}
                 {s.status === 'done' && <span style={{ color: '#22c55e' }}>✓</span>}
                 {s.status === 'error' && <span style={{ color: '#ef4444' }}>✕</span>}
                 {s.msg && (
-                  <span style={{ color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span style={{ color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {s.msg}
                   </span>
                 )}
@@ -435,7 +435,7 @@ export const LandCoverMapperPanel: React.FC<LandCoverMapperPanelProps> = ({
                   alt="Captured scene"
                   style={{ width: '100%', borderRadius: 6, border: '1px solid rgba(34,197,94,0.3)' }}
                 />
-                <span style={{ position: 'absolute', top: 4, left: 4, background: 'rgba(0,0,0,0.6)', color: '#86efac', fontSize: 9, padding: '1px 5px', borderRadius: 4 }}>
+                <span style={{ position: 'absolute', top: 4, left: 4, background: 'var(--input-bg)', color: '#86efac', fontSize: 9, padding: '1px 5px', borderRadius: 4 }}>
                   SOURCE
                 </span>
               </div>
@@ -446,7 +446,7 @@ export const LandCoverMapperPanel: React.FC<LandCoverMapperPanelProps> = ({
                     alt="Region clusters"
                     style={{ width: '100%', borderRadius: 6, border: '1px solid rgba(34,197,94,0.3)' }}
                   />
-                  <span style={{ position: 'absolute', top: 4, left: 4, background: 'rgba(0,0,0,0.6)', color: '#86efac', fontSize: 9, padding: '1px 5px', borderRadius: 4 }}>
+                  <span style={{ position: 'absolute', top: 4, left: 4, background: 'var(--input-bg)', color: '#86efac', fontSize: 9, padding: '1px 5px', borderRadius: 4 }}>
                     REGIONS
                   </span>
                 </div>
@@ -457,8 +457,8 @@ export const LandCoverMapperPanel: React.FC<LandCoverMapperPanelProps> = ({
               {result.regionStats.map(s => (
                 <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
                   <span style={{ width: 10, height: 10, borderRadius: 3, background: s.color, flexShrink: 0 }} />
-                  <span style={{ color: '#e2e8f0', flex: 1 }}>{s.name}</span>
-                  <span style={{ color: '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>{s.pct.toFixed(1)}%</span>
+                  <span style={{ color: 'var(--text)', flex: 1 }}>{s.name}</span>
+                  <span style={{ color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{s.pct.toFixed(1)}%</span>
                 </div>
               ))}
             </div>
@@ -495,7 +495,7 @@ export const LandCoverMapperPanel: React.FC<LandCoverMapperPanelProps> = ({
                   borderRadius: 6,
                   border: '1px solid rgba(148,163,184,0.4)',
                   background: 'transparent',
-                  color: '#cbd5e1',
+                  color: 'var(--text)',
                   cursor: 'pointer',
                   fontSize: 11,
                   fontFamily: 'monospace',
@@ -509,7 +509,7 @@ export const LandCoverMapperPanel: React.FC<LandCoverMapperPanelProps> = ({
               </button>
             </div>
 
-            <div style={{ color: '#64748b', fontSize: 10 }}>
+            <div style={{ color: 'var(--text-dim)', fontSize: 10 }}>
               {(() => {
                 const fmtLat = (v: number) => `${Math.abs(v).toFixed(3)}°${v >= 0 ? 'N' : 'S'}`;
                 const fmtLon = (v: number) => `${Math.abs(v).toFixed(3)}°${v >= 0 ? 'E' : 'W'}`;

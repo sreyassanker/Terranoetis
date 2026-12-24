@@ -53,7 +53,7 @@ function utcClock(): string {
   return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}Z`;
 }
 
-const C = { amber: '#fbbf24', green: '#4ade80', cyan: '#7dd3fc', red: '#ef4444', white: '#eef7f0', dim: '#94a3b8' };
+const C = { amber: '#fbbf24', green: '#4ade80', cyan: '#7dd3fc', red: '#ef4444', white: '#eef7f0', dim: 'var(--text-secondary)' };
 
 /* ───────────────────────── interactive control widgets ───────────────────────── */
 
@@ -80,7 +80,7 @@ function LeverBar({ value, onChange, label, color, accent, detents, locked }: {
         {(detents ?? []).map((d) => (
           <span key={d.t} className="hxf-detent" style={{ bottom: `calc(${d.v * 100}% - 1px)` }} />
         ))}
-        <div className="hxf-lever-knob" style={{ bottom: `calc(${value * 100}% - 6px)`, borderColor: locked ? '#64748b' : accent }} />
+        <div className="hxf-lever-knob" style={{ bottom: `calc(${value * 100}% - 6px)`, borderColor: locked ? 'var(--text-dim)' : accent }} />
         {locked && <div className="hxf-lock" style={{ bottom: `calc(${value * 100}% - 13px)` }} />}
       </div>
       <div className="hxf-lever-label">{label}{locked ? '·LK' : ''}</div>
@@ -245,7 +245,7 @@ export function DualLeverFlightPod({
           {hoverDetent !== undefined && (
             <span className="hxf-detent" style={{ bottom: `calc(${hoverDetent * 100}% - 1px)` }} title="Hover Detent" />
           )}
-          <div className="hxf-lever-knob" style={{ bottom: `calc(${collective * 100}% - 6px)`, borderColor: locked ? '#64748b' : '#4ade80' }} />
+          <div className="hxf-lever-knob" style={{ bottom: `calc(${collective * 100}% - 6px)`, borderColor: locked ? 'var(--text-dim)' : '#4ade80' }} />
           {locked && <div className="hxf-lock" style={{ bottom: `calc(${collective * 100}% - 13px)` }} />}
         </div>
         <button

@@ -67,7 +67,7 @@ export function PlanCardView({ plan, onExecute, onToggleStep }: {
               <div style={{ flex: 1 }}>
                 <div style={{ color: 'var(--text)' }}>{step.description}</div>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 2 }}>
-                  <span style={{ fontSize: 10, padding: '1px 5px', borderRadius: 3, background: `${AGENT_COLORS[step.agent] || '#64748b'}22`, color: AGENT_COLORS[step.agent] || '#64748b' }}>{step.agent}</span>
+                  <span style={{ fontSize: 10, padding: '1px 5px', borderRadius: 3, background: `${AGENT_COLORS[step.agent] || 'var(--text-dim)'}22`, color: AGENT_COLORS[step.agent] || 'var(--text-dim)' }}>{step.agent}</span>
                   {step.requiresApproval && <Shield size={9} style={{ color: '#f59e0b' }} />}
                   {step.tools && step.tools.map(t => <span key={t} style={{ fontSize: 10, color: 'var(--text-dim)' }}>{t}</span>)}
                   {step.status === 'running' && <Loader size={10} className="spin" style={{ color: '#60a5fa' }} />}
@@ -123,7 +123,7 @@ export function SubAgentActivityView({ activities }: { activities: SubAgentActiv
             return (
               <div key={role} style={{ padding: '3px 0', fontSize: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <span style={{ padding: '0 4px', borderRadius: 3, background: `${AGENT_COLORS[role] || '#64748b'}22`, color: AGENT_COLORS[role] || '#64748b', fontWeight: 600 }}>{role}</span>
+                  <span style={{ padding: '0 4px', borderRadius: 3, background: `${AGENT_COLORS[role] || 'var(--text-dim)'}22`, color: AGENT_COLORS[role] || 'var(--text-dim)', fontWeight: 600 }}>{role}</span>
                   <span style={{ color: 'var(--text-dim)' }}>{last.text}</span>
                   {last.status === 'partial' && <Loader size={9} className="spin" />}
                   {last.status === 'thinking' && <Loader size={9} className="spin" />}
@@ -211,8 +211,8 @@ export function InlineChartView({ artifact }: { artifact: ArtifactData }) {
           {type === 'line' ? (
             <LineChart data={data} margin={{ top: 8, right: 12, bottom: 8, left: -16 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-              <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} />
-              <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
+              <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'var(--text-dim)' }} />
+              <YAxis tick={{ fontSize: 10, fill: 'var(--text-dim)' }} />
               <Tooltip contentStyle={{ borderRadius: 6, fontSize: 11 }} />
               <Line type="monotone" dataKey="value" stroke="#0284c7" strokeWidth={2} dot={{ r: 3 }} />
             </LineChart>
@@ -221,14 +221,14 @@ export function InlineChartView({ artifact }: { artifact: ArtifactData }) {
               <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="45%" outerRadius={50} innerRadius={22} paddingAngle={3}>
                 {data.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} stroke="rgba(255,255,255,0.2)" strokeWidth={1.5} />)}
               </Pie>
-              <Tooltip contentStyle={{ borderRadius: 6, fontSize: 11, background: 'rgba(15, 23, 42, 0.9)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff' }} />
+              <Tooltip contentStyle={{ borderRadius: 6, fontSize: 11, background: 'rgba(15, 23, 42, 0.9)', border: '1px solid var(--subtle-border)', color: '#fff' }} />
               <Legend wrapperStyle={{ fontSize: 10, paddingTop: 6 }} iconSize={8} iconType="circle" />
             </PieChart>
           ) : (
             <BarChart data={data} margin={{ top: 8, right: 12, bottom: 8, left: -16 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
-              <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} />
-              <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
+              <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'var(--text-dim)' }} />
+              <YAxis tick={{ fontSize: 10, fill: 'var(--text-dim)' }} />
               <Tooltip contentStyle={{ borderRadius: 6, fontSize: 11 }} />
               <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                 {data.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
@@ -287,7 +287,7 @@ export function ToolApprovalView({ event, onApprove, onDeny }: {
 }) {
   const [approving, setApproving] = useState(false);
   if (event.status !== 'blocked' && !event.approvalRequired) return null;
-  const riskColor = event.riskLevel === 'destructive' ? '#ef4444' : event.riskLevel === 'high' ? '#f59e0b' : '#64748b';
+  const riskColor = event.riskLevel === 'destructive' ? '#ef4444' : event.riskLevel === 'high' ? '#f59e0b' : 'var(--text-dim)';
   const handleApprove = async () => {
     setApproving(true);
     try {
@@ -307,7 +307,7 @@ export function ToolApprovalView({ event, onApprove, onDeny }: {
       </div>
       <div style={{ fontSize: 10, color: 'var(--text-dim)', marginBottom: 6 }}>{event.description || event.error || 'This tool modifies state and needs confirmation.'}</div>
       {event.args && Object.keys(event.args).length > 0 && (
-        <pre style={{ fontSize: 10, color: 'var(--text-dim)', background: 'rgba(0,0,0,0.2)', padding: 4, borderRadius: 4, margin: '4px 0', maxHeight: 60, overflow: 'auto' }}>{JSON.stringify(event.args, null, 2)}</pre>
+        <pre style={{ fontSize: 10, color: 'var(--text-dim)', background: 'var(--input-bg)', padding: 4, borderRadius: 4, margin: '4px 0', maxHeight: 60, overflow: 'auto' }}>{JSON.stringify(event.args, null, 2)}</pre>
       )}
       <div style={{ display: 'flex', gap: 6 }}>
         <button onClick={handleApprove} disabled={approving} style={{ flex: 1, fontSize: 10, padding: '4px', background: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.4)', color: '#34d399', borderRadius: 4, cursor: approving ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
@@ -433,7 +433,7 @@ export function TraceExpander({ traceId }: { traceId: string }) {
       </button>
 
       {expanded && (
-        <div style={{ marginTop: 4, padding: 8, background: 'rgba(0,0,0,0.25)', border: '1px solid var(--border)', borderRadius: 6, fontSize: 10, color: 'var(--text-dim)', maxHeight: 240, overflow: 'auto' }}>
+        <div style={{ marginTop: 4, padding: 8, background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 6, fontSize: 10, color: 'var(--text-dim)', maxHeight: 240, overflow: 'auto' }}>
           {/* Sub-tabs */}
           <div style={{ display: 'flex', gap: 4, borderBottom: '1px solid var(--border)', paddingBottom: 4, marginBottom: 6 }}>
             <button
@@ -473,7 +473,7 @@ export function TraceExpander({ traceId }: { traceId: string }) {
                 <div key={i} style={{ display: 'flex', gap: 4, padding: '3px 0', borderTop: i > 0 ? '1px solid var(--border)' : 'none' }}>
                   <span style={{ color: '#60a5fa', minWidth: 70 }}>{s.type}</span>
                   <span>{s.description}</span>
-                  {s.durationMs && <span style={{ marginLeft: 'auto', color: '#64748b' }}>{s.durationMs}ms</span>}
+                  {s.durationMs && <span style={{ marginLeft: 'auto', color: 'var(--text-dim)' }}>{s.durationMs}ms</span>}
                 </div>
               ))}
             </div>
@@ -515,7 +515,7 @@ export function TraceExpander({ traceId }: { traceId: string }) {
                   {Array.isArray(evidenceData.chain) && evidenceData.chain.map((link, idx) => (
                     <div key={idx} style={{
                       padding: 6, marginBottom: 4, borderRadius: 4,
-                      background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)',
+                      background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                     }}>
                       <div style={{ color: 'var(--text)', fontWeight: 600, fontSize: 9, marginBottom: 2 }}>
                         "{link.claim}"

@@ -46,9 +46,9 @@ const TrendBar: React.FC<{
   return (
     <div style={{ marginBottom: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-        <span style={{ fontSize: 11, color: '#e2e8f0' }}>{label}</span>
+        <span style={{ fontSize: 11, color: 'var(--text)' }}>{label}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#e2e8f0' }}>
+          <span style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text)' }}>
             {current.toLocaleString()}{unit}
           </span>
           <span style={{
@@ -60,7 +60,7 @@ const TrendBar: React.FC<{
           </span>
         </div>
       </div>
-      <div style={{ height: 4, background: 'rgba(255,255,255,0.06)', borderRadius: 2 }}>
+      <div style={{ height: 4, background: 'var(--subtle-bg)', borderRadius: 2 }}>
         <div style={{ height: '100%', width: `${Math.min(100, (current / max) * 100)}%`, background: color, borderRadius: 2, transition: 'width 0.5s ease' }} />
       </div>
     </div>
@@ -183,18 +183,18 @@ export const AnalysisTab: React.FC = () => {
   return (
     <div style={{ padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <BarChart3 size={12} /> Cross-Domain Analysis
         </div>
         <RefreshCw
           size={12}
-          style={{ color: '#64748b', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
+          style={{ color: 'var(--text-dim)', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
           onClick={() => fetchData(true)}
         />
       </div>
-      {loading && <div style={{ color: '#64748b', fontSize: 12, padding: 12 }}>Loading analysis data...</div>}
+      {loading && <div style={{ color: 'var(--text-dim)', fontSize: 12, padding: 12 }}>Loading analysis data...</div>}
       {!loading && placeholderSeries.length === 0 && (
-        <div style={{ color: '#64748b', fontSize: 12, textAlign: 'center', padding: 20 }}>
+        <div style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', padding: 20 }}>
           <Info size={20} style={{ marginBottom: 8, opacity: 0.4 }} />
           <div>No analysis data available</div>
           <div style={{ marginTop: 4, fontSize: 10 }}>Data: USGS Earthquakes, Open-Meteo Weather, NOAA Space Weather, NASA EONET.</div>
@@ -203,7 +203,7 @@ export const AnalysisTab: React.FC = () => {
 
       {/* Trend Sparklines — each expandable */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <TrendingUp size={12} /> Trend Analysis
         </div>
         {placeholderSeries.map((series) => {
@@ -221,8 +221,8 @@ export const AnalysisTab: React.FC = () => {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    {isExpanded ? <ChevronDown size={10} color="#818cf8" /> : <ChevronRight size={10} color="#64748b" />}
-                    <span style={{ fontSize: 11, color: '#e2e8f0', fontWeight: 500 }}>{series.label}</span>
+                    {isExpanded ? <ChevronDown size={10} color="#818cf8" /> : <ChevronRight size={10} color="var(--text-dim)" />}
+                    <span style={{ fontSize: 11, color: 'var(--text)', fontWeight: 500 }}>{series.label}</span>
                   </div>
                   <span style={{ fontSize: 10, color: series.color, fontFamily: 'monospace' }}>
                     {series.values[series.values.length - 1]?.toFixed(series.unit === ' %' ? 2 : 1)}{series.unit}
@@ -244,32 +244,32 @@ export const AnalysisTab: React.FC = () => {
                   <div style={{ marginBottom: 10 }}>
                     <DetailLineChart data={series.values} color={series.color} width={340} height={100} showArea showGrid />
                   </div>
-                  <div style={{ padding: '6px 8px', background: 'rgba(0,0,0,0.2)', borderRadius: 4 }}>
+                  <div style={{ padding: '6px 8px', background: 'var(--input-bg)', borderRadius: 4 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
-                      <span style={{ fontSize: 9, color: '#64748b' }}>Latest</span>
+                      <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>Latest</span>
                       <span style={{ fontSize: 9, color: series.color, fontFamily: 'monospace' }}>
                         {series.values[series.values.length - 1]?.toFixed(series.unit === ' %' ? 3 : 2)}{series.unit}
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
-                      <span style={{ fontSize: 9, color: '#64748b' }}>Min</span>
-                      <span style={{ fontSize: 9, color: '#e2e8f0', fontFamily: 'monospace' }}>
+                      <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>Min</span>
+                      <span style={{ fontSize: 9, color: 'var(--text)', fontFamily: 'monospace' }}>
                         {Math.min(...series.values).toFixed(series.unit === ' %' ? 3 : 2)}{series.unit}
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
-                      <span style={{ fontSize: 9, color: '#64748b' }}>Max</span>
-                      <span style={{ fontSize: 9, color: '#e2e8f0', fontFamily: 'monospace' }}>
+                      <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>Max</span>
+                      <span style={{ fontSize: 9, color: 'var(--text)', fontFamily: 'monospace' }}>
                         {Math.max(...series.values).toFixed(series.unit === ' %' ? 3 : 2)}{series.unit}
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
-                      <span style={{ fontSize: 9, color: '#64748b' }}>Data Points</span>
-                      <span style={{ fontSize: 9, color: '#e2e8f0' }}>{series.values.length}</span>
+                      <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>Data Points</span>
+                      <span style={{ fontSize: 9, color: 'var(--text)' }}>{series.values.length}</span>
                     </div>
                     {series.source && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
-                        <span style={{ fontSize: 9, color: '#64748b' }}>Source</span>
+                        <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>Source</span>
                         <span style={{ fontSize: 9, color: '#818cf8' }}>{series.source}</span>
                       </div>
                     )}
@@ -283,14 +283,14 @@ export const AnalysisTab: React.FC = () => {
 
       {/* Correlation Heatmap */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Globe size={12} /> Correlation Matrix
         </div>
-        <div style={{ padding: '12px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'center' }}>
+        <div style={{ padding: '12px', borderRadius: 8, background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', display: 'flex', justifyContent: 'center', flexDirection: 'column', alignItems: 'center' }}>
           {correlationLabels.length >= 2 ? (
             <CorrelationHeatmap data={correlationCells} labels={correlationLabels} size={280} />
           ) : (
-            <div style={{ color: '#64748b', fontSize: 11, textAlign: 'center', padding: 20 }}>
+            <div style={{ color: 'var(--text-dim)', fontSize: 11, textAlign: 'center', padding: 20 }}>
               <div>Insufficient data for correlation analysis</div>
               <div style={{ fontSize: 9, marginTop: 4 }}>Need at least 2 data series with 2+ points each</div>
             </div>
@@ -299,25 +299,25 @@ export const AnalysisTab: React.FC = () => {
         <div style={{ display: 'flex', justifyContent: 'center', gap: 16, marginTop: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <div style={{ width: 10, height: 10, borderRadius: 2, background: '#ef4444' }} />
-            <span style={{ fontSize: 9, color: '#64748b' }}>Negative</span>
+            <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>Negative</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <div style={{ width: 10, height: 10, borderRadius: 2, background: '#1e293b' }} />
-            <span style={{ fontSize: 9, color: '#64748b' }}>Neutral</span>
+            <div style={{ width: 10, height: 10, borderRadius: 2, background: 'var(--panel-solid)' }} />
+            <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>Neutral</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <div style={{ width: 10, height: 10, borderRadius: 2, background: '#22c55e' }} />
-            <span style={{ fontSize: 9, color: '#64748b' }}>Positive</span>
+            <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>Positive</span>
           </div>
         </div>
       </div>
 
       {/* Signal Strength Bars */}
       <div>
-        <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Activity size={12} /> Signal Strength
         </div>
-        <div style={{ padding: '10px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div style={{ padding: '10px 12px', borderRadius: 8, background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)' }}>
           {placeholderSeries.slice(0, 5).map(s => {
             const latest = s.values[s.values.length - 1] ?? 0;
             const prev = s.values[s.values.length - 2] ?? latest;

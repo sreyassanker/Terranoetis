@@ -195,16 +195,16 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
     <div style={{ position: 'fixed', top: 60, right: 10, bottom: 56, zIndex, width: 440, maxWidth: 'calc(100vw - 32px)', display: open ? 'block' : 'none' }}>
       <Panel title="ANALYTICS WORKBENCH" icon={<FlaskConical size={16} />} accentColor="#8b5cf6" iconColor="#a78bfa" titleColor="#c4b5fd" onClose={onClose} style={{ height: '100%', animation: 'slideInRight 0.25s ease' }}>
         {/* Search Bar */}
-        <div style={{ padding: '10px 12px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 6, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(139,92,246,0.2)' }}>
-            <Search size={12} color="#64748b" />
-            <input ref={searchInputRef} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tools, equations, keywords..." style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: '#e2e8f0', fontSize: 12, fontFamily: 'Inter, sans-serif' }} />
-            {search && <button onClick={() => setSearch('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: 2, display: 'flex' }}><X size={12} /></button>}
+        <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--subtle-border)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 6, background: 'var(--subtle-bg)', border: '1px solid rgba(139,92,246,0.2)' }}>
+            <Search size={12} color="var(--text-dim)" />
+            <input ref={searchInputRef} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tools, equations, keywords..." style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 12, fontFamily: 'Inter, sans-serif' }} />
+            {search && <button onClick={() => setSearch('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-dim)', padding: 2, display: 'flex' }}><X size={12} /></button>}
           </div>
         </div>
 
         {/* Domain Category Filter Tabs */}
-        <div style={{ padding: '6px 12px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', gap: 5, overflowX: 'auto', scrollbarWidth: 'thin' }}>
+        <div style={{ padding: '6px 12px', borderBottom: '1px solid var(--subtle-border)', display: 'flex', gap: 5, overflowX: 'auto', scrollbarWidth: 'thin' }}>
           <button
             type="button"
             onClick={() => setDomainFilter('all')}
@@ -212,7 +212,7 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
               padding: '3px 8px', borderRadius: 5, fontSize: 10, cursor: 'pointer', whiteSpace: 'nowrap',
               border: domainFilter === 'all' ? '1px solid #a78bfa' : '1px solid rgba(255,255,255,0.1)',
               background: domainFilter === 'all' ? 'rgba(139,92,246,0.25)' : 'rgba(255,255,255,0.03)',
-              color: domainFilter === 'all' ? '#c4b5fd' : '#94a3b8',
+              color: domainFilter === 'all' ? '#c4b5fd' : 'var(--text-secondary)',
               fontWeight: domainFilter === 'all' ? 600 : 400
             }}
           >
@@ -229,7 +229,7 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
                   padding: '3px 8px', borderRadius: 5, fontSize: 10, cursor: 'pointer', whiteSpace: 'nowrap',
                   border: isActive ? `1px solid ${cat.color}` : '1px solid rgba(255,255,255,0.1)',
                   background: isActive ? `${cat.color}25` : 'rgba(255,255,255,0.03)',
-                  color: isActive ? '#f8fafc' : '#cbd5e1',
+                  color: isActive ? '#f8fafc' : 'var(--text)',
                   fontWeight: isActive ? 600 : 400,
                   display: 'flex', alignItems: 'center', gap: 4
                 }}
@@ -243,18 +243,18 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
         </div>
 
         {/* Toolbar: domain filter + view toggle + stats */}
-        <div style={{ padding: '6px 12px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-          <div style={{ fontSize: 10, color: '#64748b', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ padding: '6px 12px', borderBottom: '1px solid var(--subtle-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          <div style={{ fontSize: 10, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 6 }}>
             <Wifi size={10} />
             {hasSearch || domainFilter !== 'all' ? `${totalResults} of ${TOTAL_EQUATIONS}` : `${TOTAL_EQUATIONS} tools`}
             {!hasBbox && <span style={{ color: '#f59e0b' }} title="No study area active — using default location">· no study area</span>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <div style={{ display: 'flex', borderRadius: 4, overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <button onClick={() => setViewMode('tree')} style={{ padding: '2px 6px', fontSize: 9, cursor: 'pointer', border: 'none', background: viewMode === 'tree' ? 'rgba(139,92,246,0.2)' : 'transparent', color: viewMode === 'tree' ? '#a78bfa' : '#64748b' }} title="Tree view">
+            <div style={{ display: 'flex', borderRadius: 4, overflow: 'hidden', border: '1px solid var(--subtle-border)' }}>
+              <button onClick={() => setViewMode('tree')} style={{ padding: '2px 6px', fontSize: 9, cursor: 'pointer', border: 'none', background: viewMode === 'tree' ? 'rgba(139,92,246,0.2)' : 'transparent', color: viewMode === 'tree' ? '#a78bfa' : 'var(--text-dim)' }} title="Tree view">
                 <Layers size={11} />
               </button>
-              <button onClick={() => setViewMode('flat')} style={{ padding: '2px 6px', fontSize: 9, cursor: 'pointer', border: 'none', background: viewMode === 'flat' ? 'rgba(139,92,246,0.2)' : 'transparent', color: viewMode === 'flat' ? '#a78bfa' : '#64748b' }} title="Flat list view">
+              <button onClick={() => setViewMode('flat')} style={{ padding: '2px 6px', fontSize: 9, cursor: 'pointer', border: 'none', background: viewMode === 'flat' ? 'rgba(139,92,246,0.2)' : 'transparent', color: viewMode === 'flat' ? '#a78bfa' : 'var(--text-dim)' }} title="Flat list view">
                 <Calculator size={11} />
               </button>
             </div>
@@ -287,7 +287,7 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
                         display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px',
                         borderRadius: 6, cursor: 'pointer', transition: 'all 0.15s',
                         border: '1px solid transparent',
-                        background: 'rgba(255,255,255,0.02)',
+                        background: 'var(--subtle-bg)',
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.background = `${domain.color}08`; e.currentTarget.style.borderColor = `${domain.color}20`; }}
                       onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; e.currentTarget.style.borderColor = 'transparent'; }}>
@@ -296,8 +296,8 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontSize: 11, color: '#cbd5e1', fontWeight: 500, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</span>
-                          <span style={{ fontSize: 8, color: '#475569', fontFamily: 'JetBrains Mono, monospace', flexShrink: 0 }}>#{tool.id}</span>
+                          <span style={{ fontSize: 11, color: 'var(--text)', fontWeight: 500, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</span>
+                          <span style={{ fontSize: 8, color: 'var(--text-dim)', fontFamily: 'JetBrains Mono, monospace', flexShrink: 0 }}>#{tool.id}</span>
                         </div>
                         {tool.equation && (
                           <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: domain.color, opacity: 0.7, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tool.equation}</div>
@@ -325,14 +325,14 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
                 return (
                   <div key={part.id} style={{ marginBottom: 6 }}>
                     <div onClick={() => togglePart(part.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, cursor: 'pointer', background: isPartExpanded ? `${part.color}10` : 'rgba(255,255,255,0.03)', border: `1px solid ${isPartExpanded ? `${part.color}30` : 'rgba(255,255,255,0.06)'}`, transition: 'all 0.15s', marginBottom: isPartExpanded ? 6 : 2 }}>
-                      {isPartExpanded ? <ChevronDown size={12} color={part.color} /> : <ChevronRight size={12} color="#475569" />}
+                      {isPartExpanded ? <ChevronDown size={12} color={part.color} /> : <ChevronRight size={12} color="var(--text-dim)" />}
                       <div style={{ color: part.color, flexShrink: 0 }}>{getPartIcon(part.iconId)}</div>
                       <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 11, fontWeight: 600, color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
                           <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: part.color, background: `${part.color}15`, padding: '1px 5px', borderRadius: 3 }}>{part.label}</span>{part.title}
                         </div>
                       </div>
-                      <span style={{ fontSize: 9, color: '#64748b', fontFamily: 'JetBrains Mono, monospace', background: 'rgba(255,255,255,0.05)', padding: '2px 6px', borderRadius: 4 }}>{partToolCount}</span>
+                      <span style={{ fontSize: 9, color: 'var(--text-dim)', fontFamily: 'JetBrains Mono, monospace', background: 'var(--subtle-bg)', padding: '2px 6px', borderRadius: 4 }}>{partToolCount}</span>
                     </div>
 
                     {isPartExpanded && (
@@ -342,10 +342,10 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
                           return (
                             <div key={domain.id} style={{ marginBottom: 4 }}>
                               <div onClick={() => toggleDomain(domain.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 6, cursor: 'pointer' }}>
-                                {isDomainExpanded ? <ChevronDown size={10} color={domain.color} /> : <ChevronRight size={10} color="#475569" />}
+                                {isDomainExpanded ? <ChevronDown size={10} color={domain.color} /> : <ChevronRight size={10} color="var(--text-dim)" />}
                                 <div style={{ width: 6, height: 6, borderRadius: '50%', background: domain.color, flexShrink: 0 }} />
-                                <div style={{ flex: 1, fontSize: 11, fontWeight: 500, color: '#94a3b8' }}>{domain.name}</div>
-                                <span style={{ fontSize: 9, color: '#475569', fontFamily: 'JetBrains Mono, monospace' }}>{domain.tools.length}</span>
+                                <div style={{ flex: 1, fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)' }}>{domain.name}</div>
+                                <span style={{ fontSize: 9, color: 'var(--text-dim)', fontFamily: 'JetBrains Mono, monospace' }}>{domain.tools.length}</span>
                               </div>
                               {isDomainExpanded && (
                                 <div style={{ paddingLeft: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -364,8 +364,8 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
                                         <MapPin size={10} color={domain.color} style={{ flexShrink: 0, marginTop: 2 }} />
                                         <div style={{ flex: 1, minWidth: 0 }}>
                                           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                            <span style={{ fontSize: 11, color: '#cbd5e1', lineHeight: 1.3, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</span>
-                                            <span style={{ fontSize: 9, color: '#475569', fontFamily: 'JetBrains Mono, monospace', flexShrink: 0 }}>#{tool.id}</span>
+                                            <span style={{ fontSize: 11, color: 'var(--text)', lineHeight: 1.3, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</span>
+                                            <span style={{ fontSize: 9, color: 'var(--text-dim)', fontFamily: 'JetBrains Mono, monospace', flexShrink: 0 }}>#{tool.id}</span>
                                           </div>
                                           {tool.equation && (
                                             <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: domain.color, opacity: 0.8, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tool.equation}</div>
@@ -398,18 +398,18 @@ export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, on
             )}
 
             {filteredParts.length === 0 && flatFiltered.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '40px 20px', color: '#64748b' }}>
+              <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-dim)' }}>
                 <Search size={24} style={{ marginBottom: 8, opacity: 0.3 }} />
                 <div style={{ fontSize: 12 }}>No tools match "{search}"</div>
-                <div style={{ fontSize: 10, marginTop: 4, color: '#475569' }}>Try searching by tool name, equation, keyword, or domain</div>
+                <div style={{ fontSize: 10, marginTop: 4, color: 'var(--text-dim)' }}>Try searching by tool name, equation, keyword, or domain</div>
               </div>
             )}
           </div>
         )}
 
-        <div style={{ padding: '8px 14px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ fontSize: 9, color: '#475569', display: 'flex', alignItems: 'center', gap: 4 }}><FlaskConical size={9} /> All tools non-ML, peer-reviewed</div>
-          <div style={{ fontSize: 9, color: '#475569', display: 'flex', alignItems: 'center', gap: 4 }}>
+        <div style={{ padding: '8px 14px', borderTop: '1px solid var(--subtle-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ fontSize: 9, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 4 }}><FlaskConical size={9} /> All tools non-ML, peer-reviewed</div>
+          <div style={{ fontSize: 9, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 4 }}>
             <Zap size={9} /> {TOTAL_EQUATIONS} verified · {TOTAL_DOMAINS} domains
           </div>
         </div>

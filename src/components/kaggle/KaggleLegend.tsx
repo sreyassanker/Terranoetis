@@ -49,7 +49,7 @@ export default function KaggleLegend({
   const fmt = (v: number) => v.toFixed(decimals);
 
   return (
-    <div style={{ marginTop: 6, borderTop: '1px solid rgba(255,255,255,0.15)', paddingTop: 6 }}>
+    <div style={{ marginTop: 6, borderTop: '1px solid var(--subtle-border)', paddingTop: 6 }}>
       <div style={{ fontWeight: 600, fontSize: 10, color: '#e5e7eb', marginBottom: 4 }}>
         {title} <span style={{ opacity: 0.6 }}>({unit})</span>
       </div>
@@ -65,7 +65,7 @@ export default function KaggleLegend({
             width: 14,
             borderRadius: 3,
             background: gradientCss,
-            border: '1px solid rgba(255,255,255,0.25)',
+            border: '1px solid var(--subtle-border)',
             minHeight: 54,
           }}
         />
@@ -78,16 +78,16 @@ export default function KaggleLegend({
           onChange={e => onSchemeChange(e.target.value)}
           style={{
             flex: 1,
-            background: 'rgba(255,255,255,0.08)',
+            background: 'var(--subtle-bg)',
             color: '#fff',
-            border: '1px solid rgba(255,255,255,0.25)',
+            border: '1px solid var(--subtle-border)',
             borderRadius: 4,
             fontSize: 10,
             padding: '2px 4px',
           }}
         >
           {schemes.map(s => (
-            <option key={s.name} value={s.name} style={{ background: '#1f2937', color: '#fff' }}>
+            <option key={s.name} value={s.name} style={{ background: 'var(--panel-solid)', color: '#fff' }}>
               {s.label}
             </option>
           ))}

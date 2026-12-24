@@ -46,7 +46,7 @@ function calcMach(kts: number, altFt: number): string {
 }
 
 /* ─── constants ─── */
-const H = { amber: '#fbbf24', cyan: '#7dd3fc', green: '#4ade80', red: '#ef4444', white: '#e2f3ff', dim: '#94a3b8' };
+const H = { amber: '#fbbf24', cyan: '#7dd3fc', green: '#4ade80', red: '#ef4444', white: '#e2f3ff', dim: 'var(--text-secondary)' };
 const PX_DEG_PITCH = 3.2;
 const PX_DEG_HEADING = 2.4;
 

@@ -877,7 +877,7 @@ export default function ScenarioEditor({
             {/* Mode toggle: Parameter (what-if sliders) vs Real data (ERA5 wind) */}
             <div style={{
               display: 'flex', gap: 4, marginBottom: 6,
-              background: 'rgba(255,255,255,0.05)', borderRadius: 6, padding: 3,
+              background: 'var(--subtle-bg)', borderRadius: 6, padding: 3,
             }}>
               <button
                 className="glass-button"
@@ -925,8 +925,8 @@ export default function ScenarioEditor({
                     disabled={volcanoUqRunning || formDisabled}
                     style={{
                       flex: 1, fontSize: 10, padding: '4px 6px',
-                      background: 'rgba(255,255,255,0.08)', color: '#fff',
-                      border: '1px solid rgba(255,255,255,0.25)', borderRadius: 4,
+                      background: 'var(--subtle-bg)', color: '#fff',
+                      border: '1px solid var(--subtle-border)', borderRadius: 4,
                     }}
                   />
                 </div>
@@ -1050,7 +1050,7 @@ export default function ScenarioEditor({
                 {kaggle.jobId && <span style={{ opacity: 0.6, fontSize: 9 }}>{kaggle.jobId.slice(0, 16)}</span>}
               </div>
               <div style={{ fontSize: 9, color: 'var(--text-muted)', marginBottom: 4 }}>{kaggle.progress.detail}</div>
-              <div style={{ height: 3, background: 'rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' }}>
+              <div style={{ height: 3, background: 'var(--subtle-bg)', borderRadius: 2, overflow: 'hidden' }}>
                 <div
                   role="progressbar"
                   aria-valuemin={0}

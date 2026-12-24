@@ -397,9 +397,9 @@ module.exports.init = function(api) {
         justifyContent: 'space-between',
         gap: 12,
         padding: '12px 16px',
-        background: 'rgba(255, 255, 255, 0.03)',
+        background: 'var(--subtle-bg)',
         borderRadius: 12,
-        border: '1px solid rgba(255, 255, 255, 0.07)',
+        border: '1px solid var(--subtle-border)',
       }}>
         {/* Navigation Tabs */}
         <div style={{ display: 'flex', gap: 6 }}>
@@ -422,7 +422,7 @@ module.exports.init = function(api) {
                   fontSize: 12,
                   fontWeight: isActive ? 600 : 500,
                   background: isActive ? '#2563eb' : 'rgba(255, 255, 255, 0.04)',
-                  color: isActive ? '#ffffff' : '#94a3b8',
+                  color: isActive ? '#ffffff' : 'var(--text-secondary)',
                   border: isActive ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.06)',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
@@ -436,7 +436,7 @@ module.exports.init = function(api) {
                     padding: '1px 6px',
                     borderRadius: 10,
                     background: isActive ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.08)',
-                    color: isActive ? '#fff' : '#cbd5e1',
+                    color: isActive ? '#fff' : 'var(--text)',
                   }}>
                     {t.count}
                   </span>
@@ -450,7 +450,7 @@ module.exports.init = function(api) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{
             fontSize: 12,
-            color: '#94a3b8',
+            color: 'var(--text-secondary)',
             display: 'flex',
             alignItems: 'center',
             gap: 6,
@@ -459,7 +459,7 @@ module.exports.init = function(api) {
               width: 8,
               height: 8,
               borderRadius: '50%',
-              background: activeCount > 0 ? '#22c55e' : '#64748b',
+              background: activeCount > 0 ? '#22c55e' : 'var(--text-dim)',
               boxShadow: activeCount > 0 ? '0 0 8px #22c55e' : 'none',
               display: 'inline-block',
             }} />
@@ -474,11 +474,11 @@ module.exports.init = function(api) {
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
+              background: 'var(--subtle-bg)',
+              border: '1px solid var(--subtle-border)',
               borderRadius: 6,
               padding: '6px 10px',
-              color: '#e2e8f0',
+              color: 'var(--text)',
               fontSize: 12,
               cursor: loading ? 'not-allowed' : 'pointer',
             }}
@@ -494,7 +494,7 @@ module.exports.init = function(api) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Search bar */}
           <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+            <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
             <input
               type="text"
               placeholder="Search plugins by name, description, or tool functions..."
@@ -507,7 +507,7 @@ module.exports.init = function(api) {
                 borderRadius: 8,
                 fontSize: 12,
                 background: 'rgba(15, 23, 42, 0.6)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
+                border: '1px solid var(--subtle-border)',
                 color: '#f8fafc',
                 outline: 'none',
               }}
@@ -516,7 +516,7 @@ module.exports.init = function(api) {
 
           {/* Plugin list */}
           {filteredPlugins.length === 0 ? (
-            <div style={{ padding: 40, textAlign: 'center', color: '#64748b', background: 'rgba(255,255,255,0.02)', borderRadius: 10 }}>
+            <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-dim)', background: 'var(--subtle-bg)', borderRadius: 10 }}>
               No plugins found matching &ldquo;{searchQuery}&rdquo;.
             </div>
           ) : (
@@ -526,7 +526,7 @@ module.exports.init = function(api) {
                 <div
                   key={p.id}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.03)',
+                    background: 'var(--subtle-bg)',
                     borderRadius: 10,
                     border: `1px solid ${p.enabled ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.04)'}`,
                     opacity: p.enabled ? 1 : 0.65,
@@ -548,8 +548,8 @@ module.exports.init = function(api) {
                         width: 38,
                         height: 38,
                         borderRadius: 8,
-                        background: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        background: 'var(--subtle-bg)',
+                        border: '1px solid var(--subtle-border)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -561,10 +561,10 @@ module.exports.init = function(api) {
 
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: '#f1f5f9' }}>
+                          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--panel-solid)' }}>
                             {p.name}
                           </span>
-                          <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(255,255,255,0.08)', color: '#94a3b8' }}>
+                          <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'var(--subtle-bg)', color: 'var(--text-secondary)' }}>
                             v{p.version}
                           </span>
                           {p.isBuiltin ? (
@@ -598,12 +598,12 @@ module.exports.init = function(api) {
                               Custom Plugin
                             </span>
                           )}
-                          <span style={{ fontSize: 11, color: '#64748b' }}>
+                          <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>
                             by {p.author}
                           </span>
                         </div>
 
-                        <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4, lineHeight: 1.4 }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.4 }}>
                           {p.description}
                         </div>
 
@@ -637,7 +637,7 @@ module.exports.init = function(api) {
                           gap: 6,
                           background: isExpanded ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255, 255, 255, 0.05)',
                           border: isExpanded ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid rgba(255, 255, 255, 0.1)',
-                          color: isExpanded ? '#60a5fa' : '#cbd5e1',
+                          color: isExpanded ? '#60a5fa' : 'var(--text)',
                           padding: '6px 12px',
                           borderRadius: 6,
                           fontSize: 11,
@@ -708,11 +708,11 @@ module.exports.init = function(api) {
                   {/* Expandable Tools List & Test Runner */}
                   {isExpanded && (
                     <div style={{
-                      background: 'rgba(0, 0, 0, 0.25)',
-                      borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                      background: 'var(--input-bg)',
+                      borderTop: '1px solid var(--subtle-border)',
                       padding: '12px 16px',
                     }}>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', marginBottom: 8, letterSpacing: '0.04em' }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8, letterSpacing: '0.04em' }}>
                         AVAILABLE TOOLS &amp; NEURAL AGENT HANDLERS
                       </div>
 
@@ -725,8 +725,8 @@ module.exports.init = function(api) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'space-between',
-                                background: 'rgba(255, 255, 255, 0.02)',
-                                border: '1px solid rgba(255, 255, 255, 0.05)',
+                                background: 'var(--subtle-bg)',
+                                border: '1px solid var(--subtle-border)',
                                 borderRadius: 6,
                                 padding: '8px 12px',
                                 gap: 12,
@@ -737,11 +737,11 @@ module.exports.init = function(api) {
                                   <code style={{ fontSize: 12, color: '#38bdf8', fontWeight: 600 }}>
                                     {tool.name}
                                   </code>
-                                  <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: 'rgba(255,255,255,0.06)', color: '#64748b' }}>
+                                  <span style={{ fontSize: 10, padding: '1px 6px', borderRadius: 4, background: 'var(--subtle-bg)', color: 'var(--text-dim)' }}>
                                     {tool.category}
                                   </span>
                                 </div>
-                                <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
+                                <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
                                   {tool.description}
                                 </div>
                                 {tool.schema && Object.keys(tool.schema).length > 0 && (
@@ -774,7 +774,7 @@ module.exports.init = function(api) {
                                   gap: 5,
                                   background: p.enabled ? 'rgba(34, 197, 94, 0.12)' : 'rgba(255, 255, 255, 0.03)',
                                   border: p.enabled ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid rgba(255, 255, 255, 0.05)',
-                                  color: p.enabled ? '#4ade80' : '#64748b',
+                                  color: p.enabled ? '#4ade80' : 'var(--text-dim)',
                                   padding: '5px 10px',
                                   borderRadius: 5,
                                   fontSize: 11,
@@ -788,7 +788,7 @@ module.exports.init = function(api) {
                             </div>
                           ))
                         ) : (
-                          <div style={{ fontSize: 11, color: '#64748b' }}>No tool handlers exposed by this extension.</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>No tool handlers exposed by this extension.</div>
                         )}
                       </div>
                     </div>
@@ -803,7 +803,7 @@ module.exports.init = function(api) {
       {/* ── TAB 2: CURATED GALLERY ── */}
       {tab === 'gallery' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8' }}>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             Production-grade geospatial and environmental intelligence extensions ready for one-click deployment:
           </div>
 
@@ -814,9 +814,9 @@ module.exports.init = function(api) {
                 <div
                   key={tpl.id}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.03)',
+                    background: 'var(--subtle-bg)',
                     borderRadius: 10,
-                    border: '1px solid rgba(255, 255, 255, 0.07)',
+                    border: '1px solid var(--subtle-border)',
                     padding: '16px',
                     display: 'flex',
                     flexDirection: 'column',
@@ -827,30 +827,30 @@ module.exports.init = function(api) {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                       <div>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: '#f1f5f9' }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--panel-solid)' }}>
                           {tpl.name}
                         </div>
                         <div style={{ fontSize: 11, color: '#38bdf8', marginTop: 2 }}>
                           {tpl.category}
                         </div>
                       </div>
-                      <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(255,255,255,0.06)', color: '#94a3b8' }}>
+                      <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'var(--subtle-bg)', color: 'var(--text-secondary)' }}>
                         v{tpl.version}
                       </span>
                     </div>
 
-                    <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 8, lineHeight: 1.4 }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 8, lineHeight: 1.4 }}>
                       {tpl.description}
                     </div>
 
-                    <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 6 }}>
                       Source: {tpl.author}
                     </div>
                   </div>
 
                   {/* Install Action */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: 10 }}>
-                    <code style={{ fontSize: 10, color: '#64748b' }}>{tpl.filename}</code>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--subtle-border)', paddingTop: 10 }}>
+                    <code style={{ fontSize: 10, color: 'var(--text-dim)' }}>{tpl.filename}</code>
 
                     {alreadyInstalled ? (
                       <span style={{
@@ -897,9 +897,9 @@ module.exports.init = function(api) {
       {/* ── TAB 3: INSTALL CUSTOM EXTENSIONS ── */}
       {tab === 'install' && (
         <div style={{
-          background: 'rgba(255, 255, 255, 0.03)',
+          background: 'var(--subtle-bg)',
           borderRadius: 10,
-          border: '1px solid rgba(255, 255, 255, 0.07)',
+          border: '1px solid var(--subtle-border)',
           padding: 16,
           display: 'flex',
           flexDirection: 'column',
@@ -927,7 +927,7 @@ module.exports.init = function(api) {
                     fontSize: 11,
                     fontWeight: active ? 600 : 500,
                     background: active ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255, 255, 255, 0.04)',
-                    color: active ? '#60a5fa' : '#94a3b8',
+                    color: active ? '#60a5fa' : 'var(--text-secondary)',
                     border: active ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid rgba(255, 255, 255, 0.08)',
                     cursor: 'pointer',
                   }}
@@ -943,7 +943,7 @@ module.exports.init = function(api) {
           {installMode === 'code' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div>
-                <label style={{ fontSize: 11, color: '#94a3b8', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                   Extension Filename (.ts)
                 </label>
                 <input
@@ -958,7 +958,7 @@ module.exports.init = function(api) {
                     borderRadius: 6,
                     fontSize: 12,
                     background: 'rgba(15, 23, 42, 0.7)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    border: '1px solid var(--subtle-border)',
                     color: '#f8fafc',
                     outline: 'none',
                   }}
@@ -966,7 +966,7 @@ module.exports.init = function(api) {
               </div>
 
               <div>
-                <label style={{ fontSize: 11, color: '#94a3b8', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                   TypeScript / JavaScript Code
                 </label>
                 <textarea
@@ -981,8 +981,8 @@ module.exports.init = function(api) {
                     fontSize: 11,
                     fontFamily: 'monospace',
                     background: 'rgba(15, 23, 42, 0.8)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    color: '#e2e8f0',
+                    border: '1px solid var(--subtle-border)',
+                    color: 'var(--text)',
                     outline: 'none',
                     lineHeight: 1.5,
                   }}
@@ -993,7 +993,7 @@ module.exports.init = function(api) {
 
           {installMode === 'url' && (
             <div>
-              <label style={{ fontSize: 11, color: '#94a3b8', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                 Public TypeScript Plugin URL
               </label>
               <input
@@ -1008,7 +1008,7 @@ module.exports.init = function(api) {
                   borderRadius: 6,
                   fontSize: 12,
                   background: 'rgba(15, 23, 42, 0.7)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  border: '1px solid var(--subtle-border)',
                   color: '#f8fafc',
                   outline: 'none',
                 }}
@@ -1018,7 +1018,7 @@ module.exports.init = function(api) {
 
           {installMode === 'github' && (
             <div>
-              <label style={{ fontSize: 11, color: '#94a3b8', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                 GitHub Repository or Raw Link
               </label>
               <input
@@ -1033,7 +1033,7 @@ module.exports.init = function(api) {
                   borderRadius: 6,
                   fontSize: 12,
                   background: 'rgba(15, 23, 42, 0.7)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  border: '1px solid var(--subtle-border)',
                   color: '#f8fafc',
                   outline: 'none',
                 }}
@@ -1043,7 +1043,7 @@ module.exports.init = function(api) {
 
           {installMode === 'zip' && (
             <div>
-              <label style={{ fontSize: 11, color: '#94a3b8', display: 'block', marginBottom: 4 }}>
+              <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                 Select Extension Zip Bundle
               </label>
               <input
@@ -1057,7 +1057,7 @@ module.exports.init = function(api) {
                   borderRadius: 6,
                   fontSize: 12,
                   background: 'rgba(15, 23, 42, 0.7)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  border: '1px solid var(--subtle-border)',
                   color: '#f8fafc',
                 }}
               />
@@ -1108,7 +1108,7 @@ module.exports.init = function(api) {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'rgba(0, 0, 0, 0.75)',
+          background: 'var(--input-bg)',
           backdropFilter: 'blur(6px)',
           display: 'flex',
           alignItems: 'center',
@@ -1118,7 +1118,7 @@ module.exports.init = function(api) {
         }}>
           <div style={{
             background: 'rgba(15, 23, 42, 0.95)',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
+            border: '1px solid var(--subtle-border)',
             borderRadius: 14,
             width: '100%',
             maxWidth: 640,
@@ -1131,7 +1131,7 @@ module.exports.init = function(api) {
             {/* Modal Header */}
             <div style={{
               padding: '16px 20px',
-              borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+              borderBottom: '1px solid var(--subtle-border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -1145,7 +1145,7 @@ module.exports.init = function(api) {
                     {testTool.pluginName}
                   </span>
                 </div>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
                   {testTool.tool.description}
                 </div>
               </div>
@@ -1155,7 +1155,7 @@ module.exports.init = function(api) {
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#94a3b8',
+                  color: 'var(--text-secondary)',
                   fontSize: 18,
                   cursor: 'pointer',
                   padding: 4,
@@ -1168,7 +1168,7 @@ module.exports.init = function(api) {
             {/* Modal Body */}
             <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto' }}>
               <div>
-                <label style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', display: 'block', marginBottom: 4 }}>
+                <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                   INPUT ARGUMENTS (JSON):
                 </label>
                 <textarea
@@ -1182,8 +1182,8 @@ module.exports.init = function(api) {
                     borderRadius: 6,
                     fontFamily: 'monospace',
                     fontSize: 12,
-                    background: 'rgba(0, 0, 0, 0.35)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--subtle-border)',
                     color: '#f8fafc',
                     outline: 'none',
                   }}
@@ -1193,7 +1193,7 @@ module.exports.init = function(api) {
               {/* Execution Result */}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8' }}>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>
                     EXECUTION OUTPUT:
                   </span>
                   {testTool.durationMs !== null && (
@@ -1204,8 +1204,8 @@ module.exports.init = function(api) {
                 </div>
 
                 <div style={{
-                  background: 'rgba(0, 0, 0, 0.4)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  background: 'var(--input-bg)',
+                  border: '1px solid var(--subtle-border)',
                   borderRadius: 6,
                   padding: 12,
                   minHeight: 120,
@@ -1213,7 +1213,7 @@ module.exports.init = function(api) {
                   overflowY: 'auto',
                   fontFamily: 'monospace',
                   fontSize: 11,
-                  color: testTool.error ? '#f87171' : '#e2e8f0',
+                  color: testTool.error ? '#f87171' : 'var(--text)',
                 }}>
                   {testTool.running ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#38bdf8' }}>
@@ -1227,7 +1227,7 @@ module.exports.init = function(api) {
                       {JSON.stringify(testTool.result, null, 2)}
                     </pre>
                   ) : (
-                    <div style={{ color: '#64748b' }}>Click &ldquo;Run Execution&rdquo; to test tool.</div>
+                    <div style={{ color: 'var(--text-dim)' }}>Click &ldquo;Run Execution&rdquo; to test tool.</div>
                   )}
                 </div>
               </div>
@@ -1236,7 +1236,7 @@ module.exports.init = function(api) {
             {/* Modal Footer */}
             <div style={{
               padding: '12px 20px',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+              borderTop: '1px solid var(--subtle-border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -1252,9 +1252,9 @@ module.exports.init = function(api) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    color: copiedResult ? '#4ade80' : '#cbd5e1',
+                    background: 'var(--subtle-bg)',
+                    border: '1px solid var(--subtle-border)',
+                    color: copiedResult ? '#4ade80' : 'var(--text)',
                     borderRadius: 6,
                     padding: '6px 12px',
                     fontSize: 11,
@@ -1271,8 +1271,8 @@ module.exports.init = function(api) {
                   onClick={() => setTestTool(null)}
                   style={{
                     background: 'transparent',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    color: '#94a3b8',
+                    border: '1px solid var(--subtle-border)',
+                    color: 'var(--text-secondary)',
                     borderRadius: 6,
                     padding: '6px 14px',
                     fontSize: 12,
@@ -1313,7 +1313,7 @@ module.exports.init = function(api) {
           position: 'fixed',
           inset: 0,
           zIndex: 9999,
-          background: 'rgba(0, 0, 0, 0.75)',
+          background: 'var(--input-bg)',
           backdropFilter: 'blur(6px)',
           display: 'flex',
           alignItems: 'center',
@@ -1323,7 +1323,7 @@ module.exports.init = function(api) {
           <div style={{
             width: '100%',
             maxWidth: 440,
-            background: '#0f172a',
+            background: 'var(--panel-solid)',
             border: '1px solid rgba(239, 68, 68, 0.35)',
             boxShadow: '0 20px 40px rgba(0, 0, 0, 0.7), 0 0 30px rgba(239, 68, 68, 0.15)',
             borderRadius: 12,
@@ -1350,23 +1350,23 @@ module.exports.init = function(api) {
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>
                   Delete Extension
                 </h3>
-                <p style={{ margin: '2px 0 0', fontSize: 12, color: '#94a3b8' }}>
+                <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-secondary)' }}>
                   Permanent removal from disk and runtime
                 </p>
               </div>
             </div>
 
-            <div style={{ fontSize: 13, color: '#cbd5e1', lineHeight: 1.5 }}>
-              Are you sure you want to delete <strong style={{ color: '#f1f5f9' }}>{pluginToDelete.name}</strong>?
+            <div style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>
+              Are you sure you want to delete <strong style={{ color: 'var(--panel-solid)' }}>{pluginToDelete.name}</strong>?
               <div style={{
                 marginTop: 10,
                 padding: '8px 12px',
                 borderRadius: 6,
-                background: 'rgba(0, 0, 0, 0.3)',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
+                background: 'var(--input-bg)',
+                border: '1px solid var(--subtle-border)',
                 fontSize: 11,
                 fontFamily: 'monospace',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
               }}>
                 File: {pluginToDelete.id.replace(/^file:/, '')}
                 <br />
@@ -1396,9 +1396,9 @@ module.exports.init = function(api) {
                 style={{
                   padding: '8px 16px',
                   borderRadius: 6,
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  color: '#cbd5e1',
+                  background: 'var(--subtle-bg)',
+                  border: '1px solid var(--subtle-border)',
+                  color: 'var(--text)',
                   fontSize: 12,
                   fontWeight: 500,
                   cursor: deleting ? 'not-allowed' : 'pointer',

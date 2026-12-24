@@ -61,7 +61,7 @@ test('diagnose helicopter simulation views and issues', async ({ page }) => {
     const model = w.__HELI?.modelRef?.current;
     const mode = w.__HELI?.modeRef?.current || 'unknown';
     
-    let modelBBoxCenter = null;
+    const modelBBoxCenter = null;
     let heliScreenPos = null;
     if (v && st) {
       const pos = Cesium.Cartesian3.fromDegrees(st.lon, st.lat, st.altM);

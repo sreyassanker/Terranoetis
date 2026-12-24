@@ -174,8 +174,8 @@ const INPUT_STYLE = {
   width: '100%',
   minWidth: 0,
   boxSizing: 'border-box' as const,
-  background: 'rgba(255,255,255,0.06)',
-  border: '1px solid rgba(255,255,255,0.14)',
+  background: 'var(--subtle-bg)',
+  border: '1px solid var(--subtle-border)',
   borderRadius: 6,
   padding: '6px 8px',
   color: '#f8fafc',
@@ -188,8 +188,8 @@ const CARD_STYLE = {
   flexShrink: 0,
   padding: 9,
   borderRadius: 8,
-  background: 'rgba(255,255,255,0.03)',
-  border: '1px solid rgba(255,255,255,0.08)',
+  background: 'var(--subtle-bg)',
+  border: '1px solid var(--subtle-border)',
   minWidth: 0,
 };
 
@@ -251,7 +251,7 @@ function studyAreaSummary(bbox: StudyAreaBounds): {
 }
 
 function Badge({ label, level }: { label: string; level: string }) {
-  const color = LEVEL_COLORS[level] || '#94a3b8';
+  const color = LEVEL_COLORS[level] || 'var(--text-secondary)';
   return (
     <span
       style={{
@@ -324,7 +324,7 @@ function drawAssessmentEntities(
   const ents: Cesium.Entity[] = [buildOriginEntity(viewer, origin.lat, origin.lon)];
 
   shelters.slice(0, 25).forEach((s, idx) => {
-    const css = !s.safe ? '#94a3b8' : isFallback ? '#f59e0b' : SHELTER_KIND_COLORS[s.kind] || '#22c55e';
+    const css = !s.safe ? 'var(--text-secondary)' : isFallback ? '#f59e0b' : SHELTER_KIND_COLORS[s.kind] || '#22c55e';
     const shortName = s.name.length > 22 ? `${s.name.slice(0, 21)}…` : s.name;
     ents.push(
       viewer.entities.add({
@@ -863,7 +863,7 @@ export default function LifelinePanel({
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
+          borderBottom: '1px solid var(--subtle-border)',
           background: 'rgba(10,12,26,0.55)',
           boxSizing: 'border-box',
           width: '100%',
@@ -878,7 +878,7 @@ export default function LifelinePanel({
           }}
         >
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 9, color: '#94a3b8', letterSpacing: 0.4 }}>ORIGIN LAT</span>
+            <span style={{ fontSize: 9, color: 'var(--text-secondary)', letterSpacing: 0.4 }}>ORIGIN LAT</span>
             <input
               aria-label="Latitude"
               value={latInput}
@@ -888,7 +888,7 @@ export default function LifelinePanel({
             />
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 9, color: '#94a3b8', letterSpacing: 0.4 }}>ORIGIN LON</span>
+            <span style={{ fontSize: 9, color: 'var(--text-secondary)', letterSpacing: 0.4 }}>ORIGIN LON</span>
             <input
               aria-label="Longitude"
               value={lonInput}
@@ -898,7 +898,7 @@ export default function LifelinePanel({
             />
           </label>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ fontSize: 9, color: '#94a3b8', letterSpacing: 0.4 }}>RADIUS</span>
+            <span style={{ fontSize: 9, color: 'var(--text-secondary)', letterSpacing: 0.4 }}>RADIUS</span>
             <input
               aria-label="Radius km"
               type="number"
@@ -950,7 +950,7 @@ export default function LifelinePanel({
               borderRadius: 7,
               border: pickingOrigin ? '1px solid rgba(245,158,11,0.7)' : '1px solid rgba(255,255,255,0.15)',
               background: pickingOrigin ? 'rgba(245,158,11,0.22)' : 'rgba(255,255,255,0.06)',
-              color: pickingOrigin ? '#fde68a' : '#cbd5e1',
+              color: pickingOrigin ? '#fde68a' : 'var(--text)',
               fontSize: 10,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
@@ -969,9 +969,9 @@ export default function LifelinePanel({
               gap: 3,
               padding: '7px 7px',
               borderRadius: 7,
-              border: '1px solid rgba(255,255,255,0.15)',
-              background: 'rgba(255,255,255,0.06)',
-              color: '#cbd5e1',
+              border: '1px solid var(--subtle-border)',
+              background: 'var(--subtle-bg)',
+              color: 'var(--text)',
               fontSize: 10,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
@@ -990,9 +990,9 @@ export default function LifelinePanel({
               alignItems: 'center',
               padding: '7px 7px',
               borderRadius: 7,
-              border: '1px solid rgba(255,255,255,0.15)',
-              background: 'rgba(255,255,255,0.06)',
-              color: '#cbd5e1',
+              border: '1px solid var(--subtle-border)',
+              background: 'var(--subtle-bg)',
+              color: 'var(--text)',
               cursor: 'pointer',
             }}
           >
@@ -1006,9 +1006,9 @@ export default function LifelinePanel({
               flexShrink: 0,
               padding: '7px 7px',
               borderRadius: 7,
-              border: '1px solid rgba(255,255,255,0.15)',
-              background: 'rgba(255,255,255,0.06)',
-              color: '#cbd5e1',
+              border: '1px solid var(--subtle-border)',
+              background: 'var(--subtle-bg)',
+              color: 'var(--text)',
               fontSize: 10,
               cursor: 'pointer',
               textTransform: 'uppercase',
@@ -1029,9 +1029,9 @@ export default function LifelinePanel({
                 alignItems: 'center',
                 padding: '7px 6px',
                 borderRadius: 7,
-                border: '1px solid rgba(255,255,255,0.12)',
-                background: 'rgba(255,255,255,0.04)',
-                color: '#94a3b8',
+                border: '1px solid var(--subtle-border)',
+                background: 'var(--subtle-bg)',
+                color: 'var(--text-secondary)',
                 cursor: 'pointer',
               }}
             >
@@ -1096,7 +1096,7 @@ export default function LifelinePanel({
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
-          color: '#e2e8f0',
+          color: 'var(--text)',
           boxSizing: 'border-box',
           width: '100%',
         }}
@@ -1169,7 +1169,7 @@ export default function LifelinePanel({
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#bbf7d0', fontWeight: 700, fontSize: 11 }}>
               <Crosshair size={14} /> Select ORIGIN inside {studyAreaName || 'rectangle'}
             </div>
-            <div style={{ color: '#cbd5e1' }}>
+            <div style={{ color: 'var(--text)' }}>
               Your drawn rectangle sets the search boundary. Now choose your exact starting{' '}
               <b>ORIGIN</b> inside it to assess hazards and list safe shelters strictly inside the box.
             </div>
@@ -1246,17 +1246,17 @@ export default function LifelinePanel({
               flexShrink: 0,
               padding: '16px 14px',
               borderRadius: 10,
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px dashed rgba(255,255,255,0.14)',
+              background: 'var(--subtle-bg)',
+              border: '1px dashed var(--subtle-border)',
               display: 'flex',
               flexDirection: 'column',
               gap: 8,
               fontSize: 10,
               lineHeight: 1.55,
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: '#e2e8f0', fontWeight: 700, fontSize: 11 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--text)', fontWeight: 700, fontSize: 11 }}>
               <ShieldAlert size={14} color="#f87171" /> Ready for Multi-Hazard Assessment
             </div>
             <div>
@@ -1273,7 +1273,7 @@ export default function LifelinePanel({
         )}
 
         {loading && !data && (
-          <div style={{ flexShrink: 0, padding: 14, borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', fontSize: 10, color: '#cbd5e1' }}>
+          <div style={{ flexShrink: 0, padding: 14, borderRadius: 8, background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', fontSize: 10, color: 'var(--text)' }}>
             Querying Open-Meteo rainfall & heat, GloFAS river discharge, GDACS/CAP alerts, and Overpass shelters…
           </div>
         )}
@@ -1282,7 +1282,7 @@ export default function LifelinePanel({
           <>
             <div style={{ ...CARD_STYLE, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 10px' }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 10, color: '#94a3b8' }}>Overall Hazard Status</div>
+                <div style={{ fontSize: 10, color: 'var(--text-secondary)' }}>Overall Hazard Status</div>
                 <div style={{ fontSize: 11, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                   {data.location.lat.toFixed(4)}, {data.location.lon.toFixed(4)} · Elev {data.location.elevationM ?? '—'}m
                 </div>
@@ -1302,12 +1302,12 @@ export default function LifelinePanel({
                   <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: 10, minWidth: 0 }}><Mountain size={12} /> LANDSLIDE E–D THRESHOLD</span>
                   <Badge label={data.landslide.alertLevel} level={data.landslide.alertLevel} />
                 </div>
-                <div style={{ fontSize: 10, color: '#cbd5e1', lineHeight: 1.5 }}>
+                <div style={{ fontSize: 10, color: 'var(--text)', lineHeight: 1.5 }}>
                   5d antecedent: <b>{data.landslide.antecedent5dMm} mm</b> · 24h fcst: <b>{data.landslide.forecast24hMm} mm</b><br />
                   Peak {data.landslide.peakWindow.durationDays}d: <b>{data.landslide.peakWindow.cumulativeMm}</b> / {data.landslide.peakWindow.threshold50Mm} mm ({data.landslide.peakWindow.exceedanceRatio50}×)
                   {data.landslide.estimatedLeadTimeHours !== null ? ` · Lead: ${data.landslide.estimatedLeadTimeHours}h` : ''}
                 </div>
-                <div style={{ fontSize: 9, color: '#94a3b8', marginTop: 4 }}>{data.landslide.guidance}</div>
+                <div style={{ fontSize: 9, color: 'var(--text-secondary)', marginTop: 4 }}>{data.landslide.guidance}</div>
               </div>
             )}
 
@@ -1317,7 +1317,7 @@ export default function LifelinePanel({
                   <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: 10, minWidth: 0 }}><Flame size={12} /> HEAT SURVIVAL (WET-BULB)</span>
                   <Badge label={data.heat.riskLevel} level={data.heat.riskLevel} />
                 </div>
-                <div style={{ fontSize: 10, color: '#cbd5e1', lineHeight: 1.5 }}>
+                <div style={{ fontSize: 10, color: 'var(--text)', lineHeight: 1.5 }}>
                   Peak Tw: <b>{data.heat.maxWetBulbC}°C</b> · Air: <b>{data.heat.maxTempC}°C</b> · Night Tw: <b>{data.heat.maxNightWetBulbC}°C</b><br />
                   Uncompensable hrs (young/older): <b>{data.heat.uncompensableHoursYoung}h / {data.heat.uncompensableHoursOlder}h</b> · Warm nights ≥25°C Tw: <b>{data.heat.dangerousNightHours}h</b>
                 </div>
@@ -1326,7 +1326,7 @@ export default function LifelinePanel({
 
             <div style={CARD_STYLE}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: 10, marginBottom: 3 }}><Waves size={12} /> RIVER FLOOD DISCHARGE</div>
-              <div style={{ fontSize: 10, color: '#cbd5e1' }}>
+              <div style={{ fontSize: 10, color: 'var(--text)' }}>
                 Current: <b>{data.flood.currentDischargeM3s ?? 'N/A'} m³/s</b> · 7d peak: <b>{data.flood.peakDischargeM3s ?? 'N/A'} m³/s</b>
               </div>
             </div>
@@ -1335,8 +1335,8 @@ export default function LifelinePanel({
               <div style={CARD_STYLE}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: 10, marginBottom: 5 }}><AlertTriangle size={12} /> NEARBY OFFICIAL ALERTS ({data.alerts.length})</div>
                 {data.alerts.slice(0, 4).map((a) => (
-                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, fontSize: 9, padding: '3px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    <span style={{ color: '#e2e8f0', minWidth: 0, wordBreak: 'break-word' }}>{a.title}{a.distanceKm !== undefined ? ` (${a.distanceKm} km)` : ''}</span>
+                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, fontSize: 9, padding: '3px 0', borderBottom: '1px solid var(--subtle-border)' }}>
+                    <span style={{ color: 'var(--text)', minWidth: 0, wordBreak: 'break-word' }}>{a.title}{a.distanceKm !== undefined ? ` (${a.distanceKm} km)` : ''}</span>
                     <Badge label={a.severity} level={a.severity} />
                   </div>
                 ))}
@@ -1356,7 +1356,7 @@ export default function LifelinePanel({
 
               {insideShelters.length === 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                  <div style={{ fontSize: 9, color: '#94a3b8' }}>
+                  <div style={{ fontSize: 9, color: 'var(--text-secondary)' }}>
                     {data.shelterScope === 'bbox'
                       ? '0 Overpass shelters found strictly inside the drawn rectangle.'
                       : data.shelterNote || 'No Overpass shelter records found in this radius.'}
@@ -1405,7 +1405,7 @@ export default function LifelinePanel({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: insideShelters.length === 0 ? 8 : 0 }}>
                   {visibleShelters.map((s) => {
                     const isSelected = activeRoute?.shelter.id === s.id;
-                    const dotColor = !s.safe ? '#94a3b8' : isShowingOutside ? '#f59e0b' : SHELTER_KIND_COLORS[s.kind] || '#22c55e';
+                    const dotColor = !s.safe ? 'var(--text-secondary)' : isShowingOutside ? '#f59e0b' : SHELTER_KIND_COLORS[s.kind] || '#22c55e';
                     return (
                       <div
                         key={s.id}
@@ -1427,7 +1427,7 @@ export default function LifelinePanel({
                             <div style={{ fontSize: 10, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {s.name}
                             </div>
-                            <div style={{ fontSize: 9, color: '#94a3b8' }}>
+                            <div style={{ fontSize: 9, color: 'var(--text-secondary)' }}>
                               {s.kind.replace('_', ' ')} · {s.distanceKm} km from origin
                               {isShowingOutside ? ' · OUTSIDE' : ''}
                               {!s.safe ? ' · UNSAFE' : ''}
@@ -1470,9 +1470,9 @@ export default function LifelinePanel({
                         gap: 4,
                         padding: '5px 8px',
                         borderRadius: 6,
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        background: 'rgba(255,255,255,0.03)',
-                        color: '#94a3b8',
+                        border: '1px solid var(--subtle-border)',
+                        background: 'var(--subtle-bg)',
+                        color: 'var(--text-secondary)',
                         fontSize: 9,
                         cursor: 'pointer',
                       }}
@@ -1496,7 +1496,7 @@ export default function LifelinePanel({
             display: 'flex',
             flexDirection: 'column',
             gap: 8,
-            borderTop: '1px solid rgba(255,255,255,0.08)',
+            borderTop: '1px solid var(--subtle-border)',
             background: 'rgba(10,12,26,0.92)',
             boxSizing: 'border-box',
             width: '100%',
@@ -1510,7 +1510,7 @@ export default function LifelinePanel({
                 background: 'rgba(34,197,94,0.09)',
                 border: '1px solid rgba(34,197,94,0.32)',
                 fontSize: 10,
-                color: '#e2e8f0',
+                color: 'var(--text)',
                 minWidth: 0,
               }}
             >
@@ -1528,17 +1528,17 @@ export default function LifelinePanel({
                   </button>
                 )}
               </div>
-              <div style={{ color: '#cbd5e1', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ color: 'var(--text)', marginTop: 2, fontVariantNumeric: 'tabular-nums' }}>
                 {(activeRoute.route.distanceM / 1000).toFixed(2)} km · ~{Math.round(activeRoute.route.durationS / 60)} min ({activeRoute.route.mode}, {activeRoute.route.provider})
               </div>
               {activeRoute.route.warning && (
                 <div style={{ fontSize: 9, color: '#fde68a', marginTop: 3, lineHeight: 1.4 }}>{activeRoute.route.warning}</div>
               )}
               {showSteps && activeRoute.route.steps.length > 0 && (
-                <div className="cockpit-scroll" style={{ maxHeight: 110, overflowY: 'auto', marginTop: 5, paddingTop: 4, borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <div className="cockpit-scroll" style={{ maxHeight: 110, overflowY: 'auto', marginTop: 5, paddingTop: 4, borderTop: '1px solid var(--subtle-border)', display: 'flex', flexDirection: 'column', gap: 3 }}>
                   {activeRoute.route.steps.slice(0, 15).map((st, i) => (
-                    <div key={i} style={{ fontSize: 9, color: '#cbd5e1' }}>
-                      {i + 1}. {st.instruction} <span style={{ color: '#94a3b8' }}>({st.distanceM} m)</span>
+                    <div key={i} style={{ fontSize: 9, color: 'var(--text)' }}>
+                      {i + 1}. {st.instruction} <span style={{ color: 'var(--text-secondary)' }}>({st.distanceM} m)</span>
                     </div>
                   ))}
                 </div>

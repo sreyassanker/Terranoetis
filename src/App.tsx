@@ -242,7 +242,7 @@ const CCTV_FEED_COLORS: Record<string, string> = {
   youtube: '#ec4899',
   windy: '#06b6d4',
 };
-const CCTV_UNKNOWN_COLOR = '#64748b';
+const CCTV_UNKNOWN_COLOR = 'var(--text-dim)';
 
 function cctvFeedColor(meta: Record<string, unknown>): string {
   const feedType = String(meta.feedType ?? '').toLowerCase();
@@ -1154,8 +1154,8 @@ const CctvVideoPlayer = ({ src }: { src: string }) => {
         <div style={{
           position: 'absolute', inset: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          background: 'rgba(0, 0, 0, 0.7)', backdropFilter: 'blur(2px)',
-          color: '#94a3b8', fontSize: '11px', pointerEvents: 'none'
+          background: 'var(--input-bg)', backdropFilter: 'blur(2px)',
+          color: 'var(--text-secondary)', fontSize: '11px', pointerEvents: 'none'
         }}>
           <span style={{
             display: 'inline-block', width: 6, height: 6, borderRadius: '50%',
@@ -1249,8 +1249,8 @@ const YoutubePlayer = ({ videoId, src }: { videoId?: string; src?: string }) => 
             gap: 5,
             padding: '3px 9px',
             borderRadius: 4,
-            backgroundColor: 'rgba(0, 0, 0, 0.75)',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
+            backgroundColor: 'var(--input-bg)',
+            border: '1px solid var(--subtle-border)',
             color: '#fff',
             fontSize: 10.5,
             fontWeight: 500,
@@ -4426,7 +4426,7 @@ export default function App() {
       drought:'#a855f7', dustHaze:'#a16207', dust:'#a16207', landslides:'#78350f', earthquakes:'#ef4444',
       snow:'#93c5fd', waterColor:'#0ea5e9', temperature:'#ef4444', seaLakeIce:'#93c5fd',
     };
-    return map[cat] || '#64748b';
+    return map[cat] || 'var(--text-dim)';
   }
 
   function normalizeEventLayerId(cat: string): string {
@@ -6158,7 +6158,7 @@ export default function App() {
           label: {
             text: cs,
             font: '8px monospace',
-            fillColor: Cesium.Color.fromCssColorString('#94a3b8'),
+            fillColor: Cesium.Color.fromCssColorString('var(--text-secondary)'),
             showBackground: true,
             backgroundColor: Cesium.Color.fromCssColorString('rgba(0,0,0,0.5)'),
             pixelOffset: new Cesium.Cartesian2(0, -12),
@@ -7865,7 +7865,7 @@ export default function App() {
    * Fly the camera to a data layer's rendered entities on the 3D globe.
    * Kept for explicit callers only: layer toggles must not move the camera.
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+   
   function flyToLayerEntities(layerId: string) {
     const v = viewerRef.current;
     if (!v) return;
@@ -10686,7 +10686,7 @@ showNotification(`Enabled ${layersRef.current.filter(l=>l.on).length} layers`, '
               if (ctx) {
                 ctx.fillStyle = 'rgba(15,23,42,0.9)';
                 ctx.fillRect(0, 0, 320, 200);
-                ctx.fillStyle = '#e2e8f0';
+                ctx.fillStyle = 'var(--text)';
                 ctx.font = 'bold 13px sans-serif';
                 ctx.fillText(title, 12, 22);
                 const maxVal = Math.max(...values, 1);
@@ -10697,7 +10697,7 @@ showNotification(`Enabled ${layersRef.current.filter(l=>l.on).length} layers`, '
                   const y = 175 - barH;
                   ctx.fillStyle = Cesium.Color.fromHsl(0.55 + (i / labels.length) * 0.3, 0.8, 0.5).toCssColorString();
                   ctx.fillRect(x, y, barW, barH);
-                  ctx.fillStyle = '#94a3b8';
+                  ctx.fillStyle = 'var(--text-secondary)';
                   ctx.font = '9px sans-serif';
                   ctx.fillText(lbl.slice(0, 6), x, 190);
                   ctx.fillText(String(values[i]), x, y - 3);
@@ -12496,7 +12496,7 @@ case 'openPanel':
                     {Boolean(p.updatedAt) && (
                       <div style={{
                         position: 'absolute', bottom: 6, right: 6,
-                        background: 'rgba(0, 0, 0, 0.75)', backdropFilter: 'blur(4px)',
+                        background: 'var(--input-bg)', backdropFilter: 'blur(4px)',
                         color: '#38bdf8', fontSize: '10px', fontWeight: 600,
                         padding: '2px 6px', borderRadius: '4px',
                         border: '1px solid rgba(56, 189, 248, 0.35)',
@@ -12604,7 +12604,7 @@ case 'openPanel':
                 <div key={idx} style={{borderBottom:'1px solid var(--border)',paddingBottom:8,marginBottom:8,fontSize:11}}>
                   <div style={{display:'flex',justifyContent:'space-between',fontWeight:600}}>
                     <span>{dish.name}</span>
-                    <span style={{color: dish.isUp ? '#22c55e' : '#94a3b8'}}>{dish.isUp ? 'ACTIVE' : 'STANDBY'}</span>
+                    <span style={{color: dish.isUp ? '#22c55e' : 'var(--text-secondary)'}}>{dish.isUp ? 'ACTIVE' : 'STANDBY'}</span>
                   </div>
                   <div style={{display:'flex',justifyContent:'space-between',color:'var(--text-dim)',fontSize:10}}>
                     <span>Az: {Number(dish.azimuth).toFixed(1)}° / El: {Number(dish.elevation).toFixed(1)}°</span>
@@ -13090,7 +13090,7 @@ case 'openPanel':
           <Panel title="ANALYTICS & INSIGHTS" icon={<BarChart3 size={14} />} accentColor="#3b82f6" iconColor="#60a5fa" titleColor="#93c5fd" onClose={() => setShowAnalytics(false)} style={{ maxHeight: 'calc(100vh - 96px)' }}>
             <div style={{ flex: 1, overflowY: 'auto', fontSize: 11 }}>
               {!analyticsData ? (
-                <div style={{textAlign:'center',padding:20,color:'#94a3b8',fontSize:11}}>Loading...</div>
+                <div style={{textAlign:'center',padding:20,color:'var(--text-secondary)',fontSize:11}}>Loading...</div>
               ) : (
                 <div style={{ padding: 8 }}>
                   <div className="alert-item" style={{cursor:'default'}}>
@@ -13105,7 +13105,7 @@ case 'openPanel':
                     </div>
                     <div style={{display:'flex',justifyContent:'space-between'}}>
                       <span>Avg cost/query:</span>
-                      <span style={{color:'#94a3b8'}}>${(analyticsData as any).cost?.avgCostPerQuery?.toFixed(8) || '0'}</span>
+                      <span style={{color:'var(--text-secondary)'}}>${(analyticsData as any).cost?.avgCostPerQuery?.toFixed(8) || '0'}</span>
                     </div>
                     <div style={{display:'flex',justifyContent:'space-between'}}>
                       <span>Today cost:</span>
@@ -13297,7 +13297,7 @@ case 'openPanel':
                         ) : item.type === 'fused' ? (
                           <Zap size={10} style={{ color: '#f87171' }} />
                         ) : (
-                          <Newspaper size={10} style={{ color: '#94a3b8' }} />
+                          <Newspaper size={10} style={{ color: 'var(--text-secondary)' }} />
                         )}
                         <span style={{ fontWeight: 500 }}>{item.source}</span>
                       </div>
@@ -13308,7 +13308,7 @@ case 'openPanel':
                             <span>{item.lat.toFixed(2)}°, {item.lon.toFixed(2)}°</span>
                           </span>
                         ) : (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: '#64748b' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--text-dim)' }}>
                             <Globe size={10} />
                             <span>Global Report</span>
                           </span>
@@ -13458,10 +13458,10 @@ case 'openPanel':
           <button
             onClick={() => setPegmanMode(false)}
             style={{
-              background: 'rgba(255,255,255,0.1)',
+              background: 'var(--subtle-bg)',
               border: 'none',
               borderRadius: 14,
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               padding: '3px 10px',
               fontSize: 11,
               cursor: 'pointer',
@@ -13866,7 +13866,7 @@ case 'openPanel':
       {toolSurfaceLegend && (
         <div style={{
           position: 'absolute', bottom: 80, left: 20, zIndex: 100,
-          background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(10px)',
+          background: 'var(--input-bg)', backdropFilter: 'blur(10px)',
           borderRadius: 8, padding: '10px 13px', fontSize: 11, color: '#fff',
           border: '1px solid rgba(139,92,246,0.5)', maxWidth: 260,
         }}>
@@ -13874,7 +13874,7 @@ case 'openPanel':
             {toolSurfaceLegend.label}
           </div>
           {toolSurfaceLegend.interpolated && (
-            <div style={{ fontSize: 9, color: '#94a3b8', marginBottom: 4 }}>
+            <div style={{ fontSize: 9, color: 'var(--text-secondary)', marginBottom: 4 }}>
               IDW surface · interpolated from {toolSurfaceLegend.sampleCount ?? toolSurfaceLegend.finiteCellCount} measured pixel{ (toolSurfaceLegend.sampleCount ?? toolSurfaceLegend.finiteCellCount) === 1 ? '' : 's' }
             </div>
           )}
@@ -13887,7 +13887,7 @@ case 'openPanel':
             <div style={{
               width: 14, borderRadius: 3,
               background: legendGradientCSS(schemeToColorStops(toolSurfaceScheme)),
-              border: '1px solid rgba(255,255,255,0.25)',
+              border: '1px solid var(--subtle-border)',
               minHeight: 54,
             }} />
           </div>
@@ -13897,14 +13897,14 @@ case 'openPanel':
               value={toolSurfaceScheme}
               onChange={e => handleToolSurfaceSchemeChange(e.target.value)}
               style={{
-                flex: 1, background: 'rgba(255,255,255,0.08)', color: '#fff',
-                border: '1px solid rgba(255,255,255,0.25)', borderRadius: 4,
+                flex: 1, background: 'var(--subtle-bg)', color: '#fff',
+                border: '1px solid var(--subtle-border)', borderRadius: 4,
                 fontSize: 10, padding: '2px 4px',
               }}
             >
-              <option value="default" style={{ background: '#1f2937', color: '#fff' }}>Default</option>
+              <option value="default" style={{ background: 'var(--panel-solid)', color: '#fff' }}>Default</option>
               {Object.entries(COLORMAPS).map(([key, cm]) => (
-                <option key={key} value={key} style={{ background: '#1f2937', color: '#fff' }}>{cm.label}</option>
+                <option key={key} value={key} style={{ background: 'var(--panel-solid)', color: '#fff' }}>{cm.label}</option>
               ))}
             </select>
           </div>
@@ -13916,7 +13916,7 @@ case 'openPanel':
               onClick={() => { setToolSurfaceProbeEnabled(p => { const n = !p; if (!n) setToolSurfaceProbe(null); return n; }); }}
               style={{
                 flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                background: 'rgba(255,255,255,0.08)', color: '#fff',
+                background: 'var(--subtle-bg)', color: '#fff',
                 border: `1px solid ${toolSurfaceProbeEnabled ? 'rgba(96,165,250,0.6)' : 'rgba(255,255,255,0.25)'}`,
                 borderRadius: 4, fontSize: 10, padding: '2px 6px', cursor: 'pointer',
               }}
@@ -13931,12 +13931,12 @@ case 'openPanel':
               </span>
             </button>
           </div>
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.15)', marginTop: 6, paddingTop: 5, fontSize: 10, opacity: 0.85 }}>
+          <div style={{ borderTop: '1px solid var(--subtle-border)', marginTop: 6, paddingTop: 5, fontSize: 10, opacity: 0.85 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 8px' }}>
-              <span>Mean</span><span style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', color: '#e2e8f0', fontWeight: 600 }}>{formatValue(toolSurfaceLegend.valueMean)}</span>
-              <span>σ</span><span style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', color: '#e2e8f0', fontWeight: 600 }}>{formatValue(toolSurfaceLegend.valueStd)}</span>
-              <span>Med</span><span style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', color: '#e2e8f0', fontWeight: 600 }}>{formatValue(toolSurfaceLegend.valueMedian)}</span>
-              <span>Cells</span><span style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', color: '#64748b' }}>{toolSurfaceLegend.finiteCellCount}</span>
+              <span>Mean</span><span style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', color: 'var(--text)', fontWeight: 600 }}>{formatValue(toolSurfaceLegend.valueMean)}</span>
+              <span>σ</span><span style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', color: 'var(--text)', fontWeight: 600 }}>{formatValue(toolSurfaceLegend.valueStd)}</span>
+              <span>Med</span><span style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', color: 'var(--text)', fontWeight: 600 }}>{formatValue(toolSurfaceLegend.valueMedian)}</span>
+              <span>Cells</span><span style={{ fontVariantNumeric: 'tabular-nums', textAlign: 'right', color: 'var(--text-dim)' }}>{toolSurfaceLegend.finiteCellCount}</span>
             </div>
           </div>
         </div>
@@ -13948,8 +13948,8 @@ case 'openPanel':
           position: 'absolute', left: toolSurfaceProbe.x + 14, top: toolSurfaceProbe.y + 14,
           zIndex: 90, pointerEvents: 'none',
           padding: '6px 10px', borderRadius: 6,
-          background: 'rgba(0,0,0,0.78)', border: '1px solid rgba(255,255,255,0.15)',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: '#e2e8f0',
+          background: 'var(--input-bg)', border: '1px solid var(--subtle-border)',
+          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: 'var(--text)',
           boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
         }}>
           <div style={{ color: '#a78bfa', fontWeight: 600, marginBottom: 2 }}>
@@ -13960,7 +13960,7 @@ case 'openPanel':
               nearest measured: {formatValue(toolSurfaceProbe.measuredValue)}{toolSurfaceLegend?.unit ? ` ${toolSurfaceLegend.unit}` : ''} · {toolSurfaceProbe.measuredDistM! < 1000 ? `${toolSurfaceProbe.measuredDistM!.toFixed(0)} m` : `${(toolSurfaceProbe.measuredDistM! / 1000).toFixed(2)} km`}
             </div>
           )}
-          <div style={{ color: '#64748b', fontSize: 9 }}>
+          <div style={{ color: 'var(--text-dim)', fontSize: 9 }}>
             {toolSurfaceProbe.lat.toFixed(4)}°, {toolSurfaceProbe.lon.toFixed(4)}°
           </div>
         </div>
@@ -13972,8 +13972,8 @@ case 'openPanel':
           position: 'absolute', left: trafficHover.x + 14, top: trafficHover.y + 14,
           zIndex: 91, pointerEvents: 'none',
           padding: '8px 12px', borderRadius: 8,
-          background: 'rgba(0,0,0,0.85)', border: '1px solid rgba(249,115,22,0.35)',
-          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: '#e2e8f0',
+          background: 'var(--input-bg)', border: '1px solid rgba(249,115,22,0.35)',
+          fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: 'var(--text)',
           boxShadow: '0 4px 16px rgba(0,0,0,0.5)', minWidth: 180, lineHeight: 1.5,
         }}>
           {/* Header: status dot + label */}
@@ -13984,7 +13984,7 @@ case 'openPanel':
               return <span style={{ width: 8, height: 8, borderRadius: '50%', background: dotColor, flexShrink: 0 }} />;
             })()}
             <span style={{ color: '#fdba74', fontWeight: 700, fontSize: 11 }}>TRAFFIC</span>
-            <span style={{ color: '#94a3b8', marginLeft: 'auto', fontSize: 11 }}>{trafficHover.speed} <span style={{ color: '#64748b', fontSize: 9 }}>km/h</span></span>
+            <span style={{ color: 'var(--text-secondary)', marginLeft: 'auto', fontSize: 11 }}>{trafficHover.speed} <span style={{ color: 'var(--text-dim)', fontSize: 9 }}>km/h</span></span>
           </div>
           {/* Speed bar: visual comparison current vs free-flow */}
           <div style={{ marginBottom: 5 }}>
@@ -13995,15 +13995,15 @@ case 'openPanel':
                 borderRadius: 3, transition: 'width 0.15s',
               }} />
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: '#64748b', marginTop: 2 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9, color: 'var(--text-dim)', marginTop: 2 }}>
               <span>0</span>
               <span>Free flow {Number.isFinite(trafficHover.freeFlow) ? `${trafficHover.freeFlow} km/h` : '—'}</span>
             </div>
           </div>
           {/* Detail row: travel time, delay, length */}
-          <div style={{ color: '#94a3b8', fontSize: 9, display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>
+          <div style={{ color: 'var(--text-secondary)', fontSize: 9, display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>
             {trafficHover.travelTime != null && (
-              <span>Travel <b style={{ color: '#e2e8f0' }}>{trafficHover.travelTime}s</b></span>
+              <span>Travel <b style={{ color: 'var(--text)' }}>{trafficHover.travelTime}s</b></span>
             )}
             {trafficHover.travelTime != null && trafficHover.freeFlowTravelTime != null && trafficHover.freeFlowTravelTime > 0 && (
               <span>Delay <b style={{ color: trafficHover.travelTime > trafficHover.freeFlowTravelTime * 1.2 ? '#f87171' : '#4ade80' }}>
@@ -14011,10 +14011,10 @@ case 'openPanel':
               </b></span>
             )}
             {trafficHover.length != null && (
-              <span>Len <b style={{ color: '#e2e8f0' }}>{trafficHover.length.toFixed(1)} km</b></span>
+              <span>Len <b style={{ color: 'var(--text)' }}>{trafficHover.length.toFixed(1)} km</b></span>
             )}
-            <span>Conf <b style={{ color: '#e2e8f0' }}>{Number.isFinite(trafficHover.confidence) ? `${(trafficHover.confidence * 100).toFixed(0)}%` : '—'}</b></span>
-            {Number.isFinite(trafficHover.lat) && <span style={{ color: '#64748b' }}>{trafficHover.lat.toFixed(4)}, {trafficHover.lon.toFixed(4)}</span>}
+            <span>Conf <b style={{ color: 'var(--text)' }}>{Number.isFinite(trafficHover.confidence) ? `${(trafficHover.confidence * 100).toFixed(0)}%` : '—'}</b></span>
+            {Number.isFinite(trafficHover.lat) && <span style={{ color: 'var(--text-dim)' }}>{trafficHover.lat.toFixed(4)}, {trafficHover.lon.toFixed(4)}</span>}
           </div>
         </div>
       )}
@@ -14068,7 +14068,7 @@ case 'openPanel':
                   <rect width="14" height="12" x="2" y="6" rx="3"/>
                 </svg>
               </div>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: '#f1f5f9', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--panel-solid)', textTransform: 'uppercase' }}>
                 Camera Feeds
               </span>
             </div>
@@ -14091,8 +14091,8 @@ case 'openPanel':
                 fontWeight: 600,
                 padding: '2px 8px',
                 borderRadius: 999,
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                background: 'var(--subtle-bg)',
+                border: '1px solid var(--subtle-border)',
                 color: 'var(--text-dim)',
                 letterSpacing: '0.04em',
                 fontFamily: "'JetBrains Mono', monospace"
@@ -14192,7 +14192,7 @@ case 'openPanel':
             }}
             title={cctvFilter === 'unknown' ? 'Click to show all feeds' : 'Click to isolate unknown feed types only'}
           >
-            <div className="cctv-symbol-badge" style={{ background: '#64748b', boxShadow: '0 0 8px rgba(100, 116, 139, 0.5)' }}>
+            <div className="cctv-symbol-badge" style={{ background: 'var(--text-dim)', boxShadow: '0 0 8px rgba(100, 116, 139, 0.5)' }}>
               <svg width="8" height="8" viewBox="0 0 24 24" fill="white">
                 <circle cx="12" cy="12" r="5"/>
               </svg>
@@ -14226,7 +14226,7 @@ case 'openPanel':
 
           {/* Status / Measurements */}
           {measurePoints.length === 0 && (
-            <span style={{ color: '#94a3b8', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ color: 'var(--text-secondary)', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#f59e0b', animation: 'pulse 2s infinite' }} />
               Click any location on globe to start measuring
             </span>
@@ -14266,14 +14266,14 @@ case 'openPanel':
           )}
 
           {/* Unit switcher */}
-          <div style={{ display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.06)', borderRadius: 6, padding: 2, border: '1px solid rgba(255,255,255,0.1)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', background: 'var(--subtle-bg)', borderRadius: 6, padding: 2, border: '1px solid var(--subtle-border)' }}>
             {(['km', 'mi', 'nm'] as const).map(u => (
               <button
                 key={u}
                 onClick={() => setMeasureUnit(u)}
                 style={{
                   background: measureUnit === u ? 'rgba(245, 158, 11, 0.35)' : 'transparent',
-                  color: measureUnit === u ? '#fef3c7' : '#94a3b8',
+                  color: measureUnit === u ? '#fef3c7' : 'var(--text-secondary)',
                   border: 'none',
                   borderRadius: 4,
                   padding: '3px 8px',
@@ -14318,9 +14318,9 @@ case 'openPanel':
                 setMeasureArea(null);
               }}
               style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(255,255,255,0.14)',
-                color: '#cbd5e1',
+                background: 'var(--subtle-bg)',
+                border: '1px solid var(--subtle-border)',
+                color: 'var(--text)',
                 borderRadius: 6,
                 cursor: 'pointer',
                 fontSize: 11,
@@ -14343,11 +14343,11 @@ case 'openPanel':
           <span style={{ color: '#22d3ee', fontWeight: 600 }}><Navigation2 size={12} style={{ display: 'inline', marginRight: 4 }} /> Route</span>
           {routeResult && (
             <>
-              <span style={{ color: '#e2e8f0', fontFamily: 'monospace', fontSize: 13 }}>{(routeResult.distanceM / 1000).toFixed(2)} km</span>
-              <span style={{ color: '#94a3b8', fontFamily: 'monospace', fontSize: 13 }}>{Math.round(routeResult.durationS / 60)} min</span>
+              <span style={{ color: 'var(--text)', fontFamily: 'monospace', fontSize: 13 }}>{(routeResult.distanceM / 1000).toFixed(2)} km</span>
+              <span style={{ color: 'var(--text-secondary)', fontFamily: 'monospace', fontSize: 13 }}>{Math.round(routeResult.durationS / 60)} min</span>
             </>
           )}
-          {routePoints.length < 2 && <span style={{ color: '#94a3b8' }}>Click a second point on the globe</span>}
+          {routePoints.length < 2 && <span style={{ color: 'var(--text-secondary)' }}>Click a second point on the globe</span>}
           <button onClick={() => { clearNavEntities(); setRoutePoints([]); routePointsRef.current = []; setRouteResult(null); }}
             style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444', borderRadius: 6, cursor: 'pointer', fontSize: 11, padding: '4px 10px' }}>Clear</button>
         </div>
@@ -14361,16 +14361,16 @@ case 'openPanel':
             <button onClick={() => { clearNavEntities(); setSafestHazard(null); setSafestResult(null); }}
               style={{ marginLeft: 'auto', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444', borderRadius: 6, cursor: 'pointer', fontSize: 11, padding: '3px 9px' }}>Clear</button>
           </div>
-          <div style={{ color: '#cbd5e1', fontSize: 12, marginBottom: 8 }}>{safestResult.status}</div>
+          <div style={{ color: 'var(--text)', fontSize: 12, marginBottom: 8 }}>{safestResult.status}</div>
           {safestResult.best && safestResult.bestRoute && (
-            <div style={{ color: '#e2e8f0', fontFamily: 'monospace', fontSize: 12, marginBottom: 8 }}>
+            <div style={{ color: 'var(--text)', fontFamily: 'monospace', fontSize: 12, marginBottom: 8 }}>
               {facilityLabel(safestResult.best)} · {(safestResult.bestRoute.distanceM / 1000).toFixed(1)} km · {Math.round(safestResult.bestRoute.durationS / 60)} min
             </div>
           )}
           {safestResult.facilities.length > 1 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {safestResult.facilities.map((f, i) => (
-                <div key={i} style={{ fontSize: 11, color: '#94a3b8' }}>{i === 0 ? '★ ' : ''}{facilityLabel(f)} — {(f.distM / 1000).toFixed(1)} km</div>
+                <div key={i} style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{i === 0 ? '★ ' : ''}{facilityLabel(f)} — {(f.distM / 1000).toFixed(1)} km</div>
               ))}
             </div>
           )}
@@ -14407,7 +14407,7 @@ case 'openPanel':
           </button>
 
           {/* Speed selector */}
-          <div style={{ display: 'flex', gap: 2, flexShrink: 0, background: 'rgba(255,255,255,0.04)', borderRadius: 6, padding: 2, border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div style={{ display: 'flex', gap: 2, flexShrink: 0, background: 'var(--subtle-bg)', borderRadius: 6, padding: 2, border: '1px solid var(--subtle-border)' }}>
             {[10, 60, 600].map(s => (
               <button
                 key={s}
@@ -14415,7 +14415,7 @@ case 'openPanel':
                 style={{
                   background: timeSliderSpeed === s ? 'rgba(96, 165, 250, 0.25)' : 'transparent',
                   border: 'none',
-                  color: timeSliderSpeed === s ? '#60a5fa' : '#94a3b8',
+                  color: timeSliderSpeed === s ? '#60a5fa' : 'var(--text-secondary)',
                   borderRadius: 4, padding: '2px 5px', fontSize: 9, fontWeight: 700, cursor: 'pointer',
                 }}
                 title={`Playback speed ${s}x`}
@@ -14430,8 +14430,8 @@ case 'openPanel':
             <button
               onClick={() => setTimeSliderValue(Date.now() - 86400000)}
               style={{
-                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                color: '#94a3b8', borderRadius: 4, padding: '3px 6px', fontSize: 10, cursor: 'pointer',
+                background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)',
+                color: 'var(--text-secondary)', borderRadius: 4, padding: '3px 6px', fontSize: 10, cursor: 'pointer',
                 fontWeight: 600,
               }}
               title="Jump to 24 hours ago"
@@ -14441,8 +14441,8 @@ case 'openPanel':
             <button
               onClick={() => setTimeSliderValue(Date.now() - 43200000)}
               style={{
-                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                color: '#94a3b8', borderRadius: 4, padding: '3px 6px', fontSize: 10, cursor: 'pointer',
+                background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)',
+                color: 'var(--text-secondary)', borderRadius: 4, padding: '3px 6px', fontSize: 10, cursor: 'pointer',
                 fontWeight: 600,
               }}
               title="Jump to 12 hours ago"
@@ -14452,8 +14452,8 @@ case 'openPanel':
             <button
               onClick={() => setTimeSliderValue(Date.now() - 3600000)}
               style={{
-                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
-                color: '#94a3b8', borderRadius: 4, padding: '3px 6px', fontSize: 10, cursor: 'pointer',
+                background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)',
+                color: 'var(--text-secondary)', borderRadius: 4, padding: '3px 6px', fontSize: 10, cursor: 'pointer',
                 fontWeight: 600,
               }}
               title="Jump to 1 hour ago"
@@ -14465,7 +14465,7 @@ case 'openPanel':
               style={{
                 background: Date.now() - timeSliderValue < 120000 ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255,255,255,0.06)',
                 border: Date.now() - timeSliderValue < 120000 ? '1px solid rgba(34, 197, 94, 0.4)' : '1px solid rgba(255,255,255,0.1)',
-                color: Date.now() - timeSliderValue < 120000 ? '#4ade80' : '#94a3b8',
+                color: Date.now() - timeSliderValue < 120000 ? '#4ade80' : 'var(--text-secondary)',
                 borderRadius: 4, padding: '3px 6px', fontSize: 10, cursor: 'pointer',
                 fontWeight: 700,
               }}
@@ -14478,7 +14478,7 @@ case 'openPanel':
           {/* Scrubber slider */}
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace' }}>-24h</span>
+              <span style={{ fontSize: 10, color: 'var(--text-dim)', fontFamily: 'monospace' }}>-24h</span>
               {/* Live / Replay badge */}
               {Date.now() - timeSliderValue < 120000 ? (
                 <span
@@ -14508,7 +14508,7 @@ case 'openPanel':
                   ⏱ REPLAY (-{Math.round((Date.now() - timeSliderValue) / 3600000)}h)
                 </span>
               )}
-              <span style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace' }}>Now</span>
+              <span style={{ fontSize: 10, color: 'var(--text-dim)', fontFamily: 'monospace' }}>Now</span>
             </div>
             <input
               type="range"
@@ -14531,7 +14531,7 @@ case 'openPanel':
             <span style={{ fontSize: 12, fontWeight: 700, color: '#f8fafc', fontFamily: 'monospace' }}>
               {formatISTTime(timeSliderValue)}
             </span>
-            <span style={{ fontSize: 9, color: '#94a3b8', letterSpacing: '0.02em', fontWeight: 500 }}>
+            <span style={{ fontSize: 9, color: 'var(--text-secondary)', letterSpacing: '0.02em', fontWeight: 500 }}>
               IST TELEMETRY
             </span>
           </div>
@@ -14541,9 +14541,9 @@ case 'openPanel':
             onClick={() => setShowTimeSlider(false)}
             style={{
               width: 26, height: 26, borderRadius: 6,
-              background: 'rgba(255, 255, 255, 0.06)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              color: '#94a3b8',
+              background: 'var(--subtle-bg)',
+              border: '1px solid var(--subtle-border)',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,

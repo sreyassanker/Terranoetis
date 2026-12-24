@@ -497,8 +497,8 @@ export async function generateRoadsterGlbs() {
       const z = wheelBuf.readFloatLE(p + 8);
 
       let wx = mW[0]*x + mW[4]*y + mW[8]*z + mW[12];
-      let wy = mW[1]*x + mW[5]*y + mW[9]*z + mW[13];
-      let wz = mW[2]*x + mW[6]*y + mW[10]*z + mW[14];
+      const wy = mW[1]*x + mW[5]*y + mW[9]*z + mW[13];
+      const wz = mW[2]*x + mW[6]*y + mW[10]*z + mW[14];
 
       const np = normOff + i * normStride;
       const nx = wheelBuf.readFloatLE(np);
@@ -506,8 +506,8 @@ export async function generateRoadsterGlbs() {
       const nz = wheelBuf.readFloatLE(np + 8);
 
       let wnx = mW[0]*nx + mW[4]*ny + mW[8]*nz;
-      let wny = mW[1]*nx + mW[5]*ny + mW[9]*nz;
-      let wnz = mW[2]*nx + mW[6]*ny + mW[10]*nz;
+      const wny = mW[1]*nx + mW[5]*ny + mW[9]*nz;
+      const wnz = mW[2]*nx + mW[6]*ny + mW[10]*nz;
 
       if (mirrorX) {
         wx = -wx;

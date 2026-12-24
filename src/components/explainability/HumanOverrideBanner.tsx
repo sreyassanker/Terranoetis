@@ -169,7 +169,7 @@ export default function HumanOverrideBanner({ onApprove, onReject }: Props) {
                 onChange={e => setNotes(e.target.value)}
                 style={{
                   flex: 1, padding: '4px 8px', fontSize: 10,
-                  background: 'rgba(255,255,255,0.04)',
+                  background: 'var(--subtle-bg)',
                   border: '1px solid var(--border)', borderRadius: 4,
                   color: 'var(--text)', outline: 'none',
                 }}
@@ -204,7 +204,7 @@ export default function HumanOverrideBanner({ onApprove, onReject }: Props) {
                 onClick={() => setActionId(pred.id)}
                 style={{
                   padding: '3px 10px', fontSize: 10,
-                  background: 'rgba(255,255,255,0.04)',
+                  background: 'var(--subtle-bg)',
                   border: '1px solid var(--border)', borderRadius: 4,
                   color: 'var(--text-dim)', cursor: 'pointer',
                 }}

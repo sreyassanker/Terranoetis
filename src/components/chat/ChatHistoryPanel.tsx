@@ -172,7 +172,7 @@ export function ChatHistoryPanel({
                         onKeyDown={e => { if (e.key === 'Escape') setRenamingId(null); }}
                         autoFocus
                         aria-label="Rename chat"
-                        style={{ width: '100%', fontSize: 11, padding: '2px 6px', background: 'rgba(255,255,255,0.06)', border: '1px solid #60a5fa', borderRadius: 4, color: 'var(--text)', outline: 'none' }}
+                        style={{ width: '100%', fontSize: 11, padding: '2px 6px', background: 'var(--subtle-bg)', border: '1px solid #60a5fa', borderRadius: 4, color: 'var(--text)', outline: 'none' }}
                       />
                     </form>
                   ) : (

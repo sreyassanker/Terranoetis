@@ -347,7 +347,7 @@ export function TeslaRoadsterCockpitView({
           height: 38,
           background: 'rgba(8, 12, 20, 0.94)',
           borderRadius: 8,
-          border: '1.5px solid rgba(255, 255, 255, 0.16)',
+          border: '1.5px solid var(--subtle-border)',
           boxShadow: '0 12px 36px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
           padding: '0 12px',
           display: 'flex',
@@ -378,18 +378,18 @@ export function TeslaRoadsterCockpitView({
             >
               {speedKmh}
             </span>
-            <span style={{ fontSize: 9, fontWeight: 700, color: '#94a3b8' }}>KM/H</span>
+            <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-secondary)' }}>KM/H</span>
           </div>
           <span style={{ color: 'rgba(255,255,255,0.15)', fontSize: 12 }}>|</span>
-          <span style={{ fontSize: 10, fontFamily: 'monospace', fontWeight: 700, color: '#cbd5e1' }}>
-            {odometerKm.toFixed(1)} <span style={{ fontSize: 8, color: '#64748b' }}>KM</span>
+          <span style={{ fontSize: 10, fontFamily: 'monospace', fontWeight: 700, color: 'var(--text)' }}>
+            {odometerKm.toFixed(1)} <span style={{ fontSize: 8, color: 'var(--text-dim)' }}>KM</span>
           </span>
         </div>
 
         {/* Center: Gears, Drive Mode, Battery & Compass */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           {/* PRND */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'rgba(0,0,0,0.4)', padding: '2px 5px', borderRadius: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 3, background: 'var(--input-bg)', padding: '2px 5px', borderRadius: 4 }}>
             {(['P', 'R', 'N', 'D'] as const).map((g) => (
               <span
                 key={g}
@@ -399,7 +399,7 @@ export function TeslaRoadsterCockpitView({
                   fontSize: 10,
                   padding: '1px 3px',
                   borderRadius: 2,
-                  color: gear === g ? (g === 'R' ? '#f43f5e' : '#38bdf8') : '#64748b',
+                  color: gear === g ? (g === 'R' ? '#f43f5e' : '#38bdf8') : 'var(--text-dim)',
                   background: gear === g ? (g === 'R' ? 'rgba(244, 63, 94, 0.25)' : 'rgba(56, 189, 248, 0.25)') : 'transparent',
                 }}
               >
@@ -447,7 +447,7 @@ export function TeslaRoadsterCockpitView({
               border: `1px solid ${headlightsOn ? '#38bdf8' : 'rgba(255,255,255,0.12)'}`,
               borderRadius: 5,
               padding: '3px 6px',
-              color: headlightsOn ? '#38bdf8' : '#94a3b8',
+              color: headlightsOn ? '#38bdf8' : 'var(--text-secondary)',
               fontSize: 8.5,
               fontWeight: 700,
               cursor: 'pointer',
@@ -468,7 +468,7 @@ export function TeslaRoadsterCockpitView({
               border: `1px solid ${targaOpen ? '#f59e0b' : 'rgba(255,255,255,0.12)'}`,
               borderRadius: 5,
               padding: '3px 6px',
-              color: targaOpen ? '#fbbf24' : '#94a3b8',
+              color: targaOpen ? '#fbbf24' : 'var(--text-secondary)',
               fontSize: 8.5,
               fontWeight: 700,
               cursor: 'pointer',
@@ -489,7 +489,7 @@ export function TeslaRoadsterCockpitView({
               border: `1px solid ${isRaining ? '#38bdf8' : 'rgba(255,255,255,0.12)'}`,
               borderRadius: 5,
               padding: '3px 6px',
-              color: isRaining ? '#38bdf8' : '#94a3b8',
+              color: isRaining ? '#38bdf8' : 'var(--text-secondary)',
               fontSize: 8.5,
               fontWeight: 700,
               cursor: 'pointer',
@@ -510,7 +510,7 @@ export function TeslaRoadsterCockpitView({
               border: `1px solid ${isLudicrous ? '#fb923c' : 'rgba(255,255,255,0.12)'}`,
               borderRadius: 5,
               padding: '3px 6px',
-              color: isLudicrous ? '#fb923c' : '#94a3b8',
+              color: isLudicrous ? '#fb923c' : 'var(--text-secondary)',
               fontSize: 8.5,
               fontWeight: 700,
               cursor: 'pointer',
@@ -531,7 +531,7 @@ export function TeslaRoadsterCockpitView({
               border: `1px solid ${!isAudioMuted ? '#10b981' : 'rgba(255,255,255,0.12)'}`,
               borderRadius: 5,
               padding: '3px 6px',
-              color: !isAudioMuted ? '#10b981' : '#94a3b8',
+              color: !isAudioMuted ? '#10b981' : 'var(--text-secondary)',
               fontSize: 8.5,
               fontWeight: 700,
               cursor: 'pointer',
@@ -552,7 +552,7 @@ export function TeslaRoadsterCockpitView({
               border: `1px solid ${showTouchControls ? '#38bdf8' : 'rgba(255,255,255,0.12)'}`,
               borderRadius: 5,
               padding: '3px 6px',
-              color: showTouchControls ? '#38bdf8' : '#94a3b8',
+              color: showTouchControls ? '#38bdf8' : 'var(--text-secondary)',
               fontSize: 8.5,
               fontWeight: 700,
               cursor: 'pointer',

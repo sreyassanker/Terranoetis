@@ -45,7 +45,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   volcanoes: <TriangleAlert size={12} color="#a855f7" />,
   floods: <Waves size={12} color="#3b82f6" />,
   severe_storms: <CloudLightning size={12} color="#eab308" />,
-  dust: <Wind size={12} color="#94a3b8" />,
+  dust: <Wind size={12} color="var(--text-secondary)" />,
   overview: <Globe size={12} color="#60a5fa" />,
   custom: <Sparkles size={12} color="#ec4899" />,
 };
@@ -733,7 +733,7 @@ export default function CinematicDirector({
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#f8fafc', letterSpacing: '0.04em' }}>
                   {activePath?.name.toUpperCase()}
                 </div>
-                <div style={{ fontSize: 10, color: '#94a3b8', letterSpacing: '0.02em' }}>
+                <div style={{ fontSize: 10, color: 'var(--text-secondary)', letterSpacing: '0.02em' }}>
                   {activePath?.category.toUpperCase()} MISSION RECONNAISSANCE · 2.39:1 CINEMATIC PROJECTION
                 </div>
               </div>
@@ -782,7 +782,7 @@ export default function CinematicDirector({
             <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
               <div style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'flex-end',
-                fontFamily: 'monospace', fontSize: 10, color: '#94a3b8', gap: 2
+                fontFamily: 'monospace', fontSize: 10, color: 'var(--text-secondary)', gap: 2
               }}>
                 <span>LAT/LON: <strong style={{ color: '#f8fafc' }}>{liveTelemetry?.lat.toFixed(4)}°, {liveTelemetry?.lon.toFixed(4)}°</strong></span>
                 <span>ALTITUDE: <strong style={{ color: '#38bdf8' }}>{Math.round(liveTelemetry?.height || 0).toLocaleString()} m ASL</strong></span>
@@ -826,20 +826,20 @@ export default function CinematicDirector({
         }}>
           {/* Top Compass Tape */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div style={{ background: 'rgba(0,0,0,0.65)', padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.35)', backdropFilter: 'blur(6px)' }}>
+            <div style={{ background: 'var(--input-bg)', padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.35)', backdropFilter: 'blur(6px)' }}>
               SYS: RECON FLIGHT · SENSOR: {(activeSensorStyle || 'NORMAL').toUpperCase()}
             </div>
             <div style={{
-              background: 'rgba(0,0,0,0.75)', padding: '6px 18px', borderRadius: 6,
+              background: 'var(--input-bg)', padding: '6px 18px', borderRadius: 6,
               border: '1px solid rgba(56,189,248,0.4)', fontWeight: 700, fontSize: 12, display: 'flex', gap: 14, backdropFilter: 'blur(6px)'
             }}>
               <span>HDG {Math.round(liveTelemetry?.heading ?? 0).toString().padStart(3, '0')}°</span>
-              <span style={{ color: '#64748b' }}>|</span>
+              <span style={{ color: 'var(--text-dim)' }}>|</span>
               <span>PITCH {(liveTelemetry?.pitch ?? 0) > 0 ? `+${Math.round(liveTelemetry?.pitch ?? 0)}` : Math.round(liveTelemetry?.pitch ?? 0)}°</span>
-              <span style={{ color: '#64748b' }}>|</span>
+              <span style={{ color: 'var(--text-dim)' }}>|</span>
               <span>BANK {Math.round(liveTelemetry?.roll ?? 0)}°</span>
             </div>
-            <div style={{ background: 'rgba(0,0,0,0.65)', padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.35)', backdropFilter: 'blur(6px)' }}>
+            <div style={{ background: 'var(--input-bg)', padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.35)', backdropFilter: 'blur(6px)' }}>
               CAM SPLINE · {isPlaying ? 'TRACKING' : 'IDLE'} · 60 FPS
             </div>
           </div>
@@ -865,17 +865,17 @@ export default function CinematicDirector({
 
           {/* Bottom Telemetry Gauges */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-            <div style={{ background: 'rgba(0,0,0,0.65)', padding: '6px 12px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.35)', backdropFilter: 'blur(6px)' }}>
+            <div style={{ background: 'var(--input-bg)', padding: '6px 12px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.35)', backdropFilter: 'blur(6px)' }}>
               <div>POS: {liveTelemetry?.lat.toFixed(4)}°, {liveTelemetry?.lon.toFixed(4)}°</div>
-              <div style={{ color: '#94a3b8', fontSize: 9, marginTop: 2 }}>
+              <div style={{ color: 'var(--text-secondary)', fontSize: 9, marginTop: 2 }}>
                 TARGET: {activePath?.targetLock?.name || activePath?.name || 'TACTICAL VISTA'}
               </div>
             </div>
-            <div style={{ background: 'rgba(0,0,0,0.65)', padding: '6px 14px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.35)', textAlign: 'right', backdropFilter: 'blur(6px)' }}>
+            <div style={{ background: 'var(--input-bg)', padding: '6px 14px', borderRadius: 6, border: '1px solid rgba(56,189,248,0.35)', textAlign: 'right', backdropFilter: 'blur(6px)' }}>
               <div style={{ fontSize: 13, fontWeight: 700 }}>
                 ALT {Math.round(liveTelemetry?.height ?? 0).toLocaleString()} M
               </div>
-              <div style={{ color: '#94a3b8', fontSize: 9, marginTop: 2 }}>
+              <div style={{ color: 'var(--text-secondary)', fontSize: 9, marginTop: 2 }}>
                 SPEED ~{Math.round(380 * playbackSpeed)} KTS
               </div>
             </div>
@@ -896,15 +896,15 @@ export default function CinematicDirector({
         >
           {/* Tab Navigation */}
           <div style={{
-            display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)',
-            padding: '6px 10px', gap: 6, background: 'rgba(0,0,0,0.2)'
+            display: 'flex', borderBottom: '1px solid var(--subtle-border)',
+            padding: '6px 10px', gap: 6, background: 'var(--input-bg)'
           }}>
             <button
               onClick={() => setActiveTab('showcase')}
               style={{
                 flex: 1, padding: '6px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer',
                 background: activeTab === 'showcase' ? 'rgba(56, 189, 248, 0.2)' : 'transparent',
-                color: activeTab === 'showcase' ? '#38bdf8' : '#94a3b8',
+                color: activeTab === 'showcase' ? '#38bdf8' : 'var(--text-secondary)',
                 border: activeTab === 'showcase' ? '1px solid rgba(56, 189, 248, 0.4)' : '1px solid transparent',
                 transition: 'all 0.15s ease'
               }}
@@ -920,7 +920,7 @@ export default function CinematicDirector({
               style={{
                 flex: 1, padding: '6px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer',
                 background: activeTab === 'studio' ? 'rgba(236, 72, 153, 0.2)' : 'transparent',
-                color: activeTab === 'studio' ? '#f472b6' : '#94a3b8',
+                color: activeTab === 'studio' ? '#f472b6' : 'var(--text-secondary)',
                 border: activeTab === 'studio' ? '1px solid rgba(236, 72, 153, 0.4)' : '1px solid transparent',
                 transition: 'all 0.15s ease'
               }}
@@ -932,7 +932,7 @@ export default function CinematicDirector({
               style={{
                 flex: 1, padding: '6px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer',
                 background: activeTab === 'settings' ? 'rgba(96, 165, 250, 0.2)' : 'transparent',
-                color: activeTab === 'settings' ? '#60a5fa' : '#94a3b8',
+                color: activeTab === 'settings' ? '#60a5fa' : 'var(--text-secondary)',
                 border: activeTab === 'settings' ? '1px solid rgba(96, 165, 250, 0.4)' : '1px solid transparent',
                 transition: 'all 0.15s ease'
               }}
@@ -980,13 +980,13 @@ export default function CinematicDirector({
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: isSelected ? '#38bdf8' : '#f8fafc', fontSize: 12 }}>
-                            {CATEGORY_ICONS[path.category] ?? <MapPin size={12} color="#94a3b8" />}
+                            {CATEGORY_ICONS[path.category] ?? <MapPin size={12} color="var(--text-secondary)" />}
                             {path.name}
                           </div>
                           <span style={{
                             fontSize: 9, padding: '1px 6px', borderRadius: 4,
                             background: path.isCustom ? 'rgba(236,72,153,0.15)' : 'rgba(255,255,255,0.08)',
-                            color: path.isCustom ? '#f472b6' : '#94a3b8', textTransform: 'uppercase', fontWeight: 600
+                            color: path.isCustom ? '#f472b6' : 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 600
                           }}>
                             {path.category}
                           </span>
@@ -1030,7 +1030,7 @@ export default function CinematicDirector({
                                       setConfirmDeleteTourId(null);
                                     }}
                                     className="glass-button"
-                                    style={{ padding: '2px 4px', fontSize: 9, color: '#94a3b8' }}
+                                    style={{ padding: '2px 4px', fontSize: 9, color: 'var(--text-secondary)' }}
                                     title="Cancel"
                                   >
                                     <X size={10} />
@@ -1075,7 +1075,7 @@ export default function CinematicDirector({
                     <button
                       onClick={() => setActiveTab('showcase')}
                       className="glass-button"
-                      style={{ fontSize: 10, padding: '3px 8px', display: 'flex', alignItems: 'center', gap: 4, color: '#94a3b8' }}
+                      style={{ fontSize: 10, padding: '3px 8px', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--text-secondary)' }}
                       title="Return to Showcase tours list"
                     >
                       <ArrowLeft size={11} /> Showcase
@@ -1094,26 +1094,26 @@ export default function CinematicDirector({
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {/* Tour Metadata */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label style={{ fontSize: 9, color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>Tour Name</label>
+                      <label style={{ fontSize: 9, color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 600 }}>Tour Name</label>
                       <input
                         type="text"
                         value={editingTour.name}
                         onChange={e => setEditingTour({ ...editingTour, name: e.target.value })}
                         style={{
-                          background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)',
+                          background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)',
                           borderRadius: 6, padding: '6px 8px', color: '#f8fafc', fontSize: 11
                         }}
                       />
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label style={{ fontSize: 9, color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600 }}>Description</label>
+                      <label style={{ fontSize: 9, color: 'var(--text-secondary)', textTransform: 'uppercase', fontWeight: 600 }}>Description</label>
                       <input
                         type="text"
                         value={editingTour.description}
                         onChange={e => setEditingTour({ ...editingTour, description: e.target.value })}
                         style={{
-                          background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)',
+                          background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)',
                           borderRadius: 6, padding: '6px 8px', color: '#f8fafc', fontSize: 11
                         }}
                       />
@@ -1137,7 +1137,7 @@ export default function CinematicDirector({
                     </div>
 
                     {/* Procedural Maneuvers Generator */}
-                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, padding: 8 }}>
+                    <div style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 8, padding: 8 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                         <span style={{ fontSize: 9, color: '#f472b6', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: 4 }}>
                           <Orbit size={11} /> Procedural Hollywood & Recon Maneuvers
@@ -1180,12 +1180,12 @@ export default function CinematicDirector({
                     </div>
 
                     {/* Camera Optics / Sensor Mode */}
-                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, padding: 8 }}>
+                    <div style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 8, padding: 8 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                         <span style={{ fontSize: 9, color: '#38bdf8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: 4 }}>
                           <Eye size={11} /> Optical Spectrum & Sensor Post-Process
                         </span>
-                        <span style={{ fontSize: 9, color: '#94a3b8' }}>
+                        <span style={{ fontSize: 9, color: 'var(--text-secondary)' }}>
                           MODE: <strong style={{ color: '#f8fafc' }}>{activeSensorStyle?.toUpperCase() || 'NORMAL'}</strong>
                         </span>
                       </div>
@@ -1204,7 +1204,7 @@ export default function CinematicDirector({
                                 fontSize: 9, padding: '4px 6px', fontWeight: isCur ? 700 : 500,
                                 background: isCur ? 'rgba(56, 189, 248, 0.25)' : undefined,
                                 borderColor: isCur ? '#38bdf8' : undefined,
-                                color: isCur ? '#38bdf8' : '#94a3b8',
+                                color: isCur ? '#38bdf8' : 'var(--text-secondary)',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3
                               }}
                               title={s.hint}
@@ -1243,7 +1243,7 @@ export default function CinematicDirector({
                           <div
                             key={idx}
                             style={{
-                              background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.06)',
+                              background: 'var(--input-bg)', border: '1px solid var(--subtle-border)',
                               borderRadius: 6, padding: 8, display: 'flex', flexDirection: 'column', gap: 4
                             }}
                           >
@@ -1282,7 +1282,7 @@ export default function CinematicDirector({
                               </div>
                             </div>
 
-                            <div style={{ fontSize: 9, color: '#94a3b8', display: 'flex', gap: 10 }}>
+                            <div style={{ fontSize: 9, color: 'var(--text-secondary)', display: 'flex', gap: 10 }}>
                               <span>ALT: {Math.round(wp.height).toLocaleString()}m</span>
                               <span>HDG: {wp.heading}°</span>
                               <span>PITCH: {wp.pitch}°</span>
@@ -1299,8 +1299,8 @@ export default function CinematicDirector({
                                 setEditingTour({ ...editingTour, waypoints: copy });
                               }}
                               style={{
-                                background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-                                borderRadius: 4, padding: '3px 6px', color: '#e2e8f0', fontSize: 10, marginTop: 2
+                                background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)',
+                                borderRadius: 4, padding: '3px 6px', color: 'var(--text)', fontSize: 10, marginTop: 2
                               }}
                             />
                           </div>
@@ -1341,8 +1341,8 @@ export default function CinematicDirector({
                               setConfirmStudioDelete(false);
                             }}
                             style={{
-                              background: 'rgba(255, 255, 255, 0.08)', border: '1px solid rgba(255, 255, 255, 0.15)',
-                              color: '#94a3b8', borderRadius: 8, padding: '8px 10px', fontSize: 11,
+                              background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)',
+                              color: 'var(--text-secondary)', borderRadius: 8, padding: '8px 10px', fontSize: 11,
                               cursor: 'pointer', display: 'flex', alignItems: 'center'
                             }}
                             title="Cancel"
@@ -1370,7 +1370,7 @@ export default function CinematicDirector({
                     </div>
                   </div>
                 ) : (
-                  <div style={{ textAlign: 'center', padding: '24px 10px', color: '#94a3b8' }}>
+                  <div style={{ textAlign: 'center', padding: '24px 10px', color: 'var(--text-secondary)' }}>
                     Click "New Tour" to author a custom camera sequence.
                   </div>
                 )}
@@ -1395,7 +1395,7 @@ export default function CinematicDirector({
                         style={{
                           background: playbackSpeed === s ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.05)',
                           border: playbackSpeed === s ? '1px solid #38bdf8' : '1px solid rgba(255,255,255,0.1)',
-                          color: playbackSpeed === s ? '#38bdf8' : '#94a3b8',
+                          color: playbackSpeed === s ? '#38bdf8' : 'var(--text-secondary)',
                           padding: '3px 8px', borderRadius: 4, fontSize: 10, fontWeight: 700, cursor: 'pointer'
                         }}
                       >
@@ -1409,14 +1409,14 @@ export default function CinematicDirector({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div style={{ fontSize: 11, color: '#f8fafc' }}>Voiceover AI (Speech)</div>
-                    <div style={{ fontSize: 9, color: '#94a3b8' }}>Synthesizes subtitles aloud using Web Speech API</div>
+                    <div style={{ fontSize: 9, color: 'var(--text-secondary)' }}>Synthesizes subtitles aloud using Web Speech API</div>
                   </div>
                   <button
                     onClick={() => setVoiceEnabled(p => !p)}
                     style={{
                       background: voiceEnabled ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255,255,255,0.05)',
                       border: voiceEnabled ? '1px solid #22c55e' : '1px solid rgba(255,255,255,0.1)',
-                      color: voiceEnabled ? '#4ade80' : '#94a3b8',
+                      color: voiceEnabled ? '#4ade80' : 'var(--text-secondary)',
                       padding: '4px 10px', borderRadius: 6, fontSize: 10, fontWeight: 700, cursor: 'pointer',
                       display: 'flex', alignItems: 'center', gap: 4
                     }}
@@ -1430,14 +1430,14 @@ export default function CinematicDirector({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div style={{ fontSize: 11, color: '#f8fafc' }}>Radio Comms Squelch (SFX)</div>
-                    <div style={{ fontSize: 9, color: '#94a3b8' }}>Tactical military cockpit beep and squelch sound effects</div>
+                    <div style={{ fontSize: 9, color: 'var(--text-secondary)' }}>Tactical military cockpit beep and squelch sound effects</div>
                   </div>
                   <button
                     onClick={() => setRadioSfxEnabled(p => !p)}
                     style={{
                       background: radioSfxEnabled ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.05)',
                       border: radioSfxEnabled ? '1px solid #38bdf8' : '1px solid rgba(255,255,255,0.1)',
-                      color: radioSfxEnabled ? '#38bdf8' : '#94a3b8',
+                      color: radioSfxEnabled ? '#38bdf8' : 'var(--text-secondary)',
                       padding: '4px 10px', borderRadius: 6, fontSize: 10, fontWeight: 700, cursor: 'pointer',
                       display: 'flex', alignItems: 'center', gap: 4
                     }}
@@ -1451,14 +1451,14 @@ export default function CinematicDirector({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div style={{ fontSize: 11, color: '#f8fafc' }}>Aviation & Recon HUD</div>
-                    <div style={{ fontSize: 9, color: '#94a3b8' }}>Flight path reticle, compass tape, altitude & pitch ladder</div>
+                    <div style={{ fontSize: 9, color: 'var(--text-secondary)' }}>Flight path reticle, compass tape, altitude & pitch ladder</div>
                   </div>
                   <button
                     onClick={() => setShowTacticalHud(p => !p)}
                     style={{
                       background: showTacticalHud ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.05)',
                       border: showTacticalHud ? '1px solid #38bdf8' : '1px solid rgba(255,255,255,0.1)',
-                      color: showTacticalHud ? '#38bdf8' : '#94a3b8',
+                      color: showTacticalHud ? '#38bdf8' : 'var(--text-secondary)',
                       padding: '4px 10px', borderRadius: 6, fontSize: 10, fontWeight: 700, cursor: 'pointer',
                       display: 'flex', alignItems: 'center', gap: 4
                     }}
@@ -1472,14 +1472,14 @@ export default function CinematicDirector({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div style={{ fontSize: 11, color: '#f8fafc' }}>Loop Sequence</div>
-                    <div style={{ fontSize: 9, color: '#94a3b8' }}>Continuously loops tour for presentations / kiosk</div>
+                    <div style={{ fontSize: 9, color: 'var(--text-secondary)' }}>Continuously loops tour for presentations / kiosk</div>
                   </div>
                   <button
                     onClick={() => setIsLooping(p => !p)}
                     style={{
                       background: isLooping ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.05)',
                       border: isLooping ? '1px solid #38bdf8' : '1px solid rgba(255,255,255,0.1)',
-                      color: isLooping ? '#38bdf8' : '#94a3b8',
+                      color: isLooping ? '#38bdf8' : 'var(--text-secondary)',
                       padding: '4px 10px', borderRadius: 6, fontSize: 10, fontWeight: 700, cursor: 'pointer'
                     }}
                   >
@@ -1488,11 +1488,11 @@ export default function CinematicDirector({
                 </div>
 
                 {/* Video recording */}
-                <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
+                <div style={{ borderTop: '1px solid var(--subtle-border)', paddingTop: 10 }}>
                   <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600, marginBottom: 4 }}>
                     Canvas Video Capture (MediaRecorder)
                   </div>
-                  <div style={{ fontSize: 9, color: '#94a3b8', marginBottom: 8 }}>
+                  <div style={{ fontSize: 9, color: 'var(--text-secondary)', marginBottom: 8 }}>
                     Record 60 FPS 1080p WebM flight directly from Cesium graphics buffer.
                   </div>
                   <button
@@ -1512,7 +1512,7 @@ export default function CinematicDirector({
                 </div>
 
                 {/* Import / Export JSON */}
-                <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
+                <div style={{ borderTop: '1px solid var(--subtle-border)', paddingTop: 10 }}>
                   <div style={{ fontSize: 11, color: '#f8fafc', fontWeight: 600, marginBottom: 6 }}>
                     Tour Storage & Exchange
                   </div>
@@ -1537,7 +1537,7 @@ export default function CinematicDirector({
             )}
 
             {/* ═══ UNIVERSAL PLAYBACK & SCRUBBER DOCK ═══ */}
-            <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ borderTop: '1px solid var(--subtle-border)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {/* Transport Buttons */}
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <button
@@ -1592,7 +1592,7 @@ export default function CinematicDirector({
                   style={{
                     padding: '8px 10px',
                     background: showTacticalHud ? 'rgba(56, 189, 248, 0.25)' : undefined,
-                    color: showTacticalHud ? '#38bdf8' : '#94a3b8'
+                    color: showTacticalHud ? '#38bdf8' : 'var(--text-secondary)'
                   }}
                   title="Toggle Tactical Aviation & Recon HUD"
                 >
@@ -1606,7 +1606,7 @@ export default function CinematicDirector({
                   style={{
                     padding: '8px 10px',
                     background: radioSfxEnabled ? 'rgba(56, 189, 248, 0.25)' : undefined,
-                    color: radioSfxEnabled ? '#38bdf8' : '#94a3b8'
+                    color: radioSfxEnabled ? '#38bdf8' : 'var(--text-secondary)'
                   }}
                   title="Toggle Tactical Radio Audio Squelch / Comms SFX"
                 >
@@ -1630,11 +1630,11 @@ export default function CinematicDirector({
 
               {/* Timecode & Cubic Spline Progress Bar */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10, fontFamily: 'monospace', color: '#94a3b8' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10, fontFamily: 'monospace', color: 'var(--text-secondary)' }}>
                   <span style={{ color: '#38bdf8', fontWeight: 700 }}>
                     {formatTimecode(progress * (activePath?.duration || 0))}
                   </span>
-                  <span style={{ fontSize: 9, color: '#64748b', fontWeight: 600 }}>
+                  <span style={{ fontSize: 9, color: 'var(--text-dim)', fontWeight: 600 }}>
                     CATMULL-ROM 3D · {(progress * 100).toFixed(0)}%
                   </span>
                   <span>{formatTimecode(activePath?.duration || 0)}</span>
@@ -1653,8 +1653,8 @@ export default function CinematicDirector({
               {/* Subtitle / Narration preview box */}
               {currentNarration && (
                 <div style={{
-                  background: 'rgba(0,0,0,0.3)', borderRadius: 6, padding: '6px 10px', fontSize: 10,
-                  color: '#e2e8f0', borderLeft: '3px solid #38bdf8', lineHeight: 1.4
+                  background: 'var(--input-bg)', borderRadius: 6, padding: '6px 10px', fontSize: 10,
+                  color: 'var(--text)', borderLeft: '3px solid #38bdf8', lineHeight: 1.4
                 }}>
                   {currentNarration}
                 </div>

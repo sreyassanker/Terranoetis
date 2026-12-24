@@ -91,7 +91,7 @@ export const ForkPanel: React.FC<ForkPanelProps> = ({
               <div
                 key={fork.forkId}
                 style={{
-                  background: 'rgba(255, 255, 255, 0.03)',
+                  background: 'var(--subtle-bg)',
                   border: '1px solid rgba(245, 158, 11, 0.25)',
                   borderRadius: 8,
                   padding: '10px 12px',
@@ -115,7 +115,7 @@ export const ForkPanel: React.FC<ForkPanelProps> = ({
                       {fork.name}
                     </div>
                     {typeof fork.lat === 'number' && typeof fork.lon === 'number' && (
-                      <div style={{ fontSize: 10, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                      <div style={{ fontSize: 10, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
                         <MapPin size={10} style={{ color: '#f59e0b' }} />
                         <span>{fork.lat.toFixed(3)}°, {fork.lon.toFixed(3)}° · {radiusKm} km buffer</span>
                       </div>
@@ -154,8 +154,8 @@ export const ForkPanel: React.FC<ForkPanelProps> = ({
                       <span style={{ color: isRunning ? '#34d399' : '#fbbf24', fontWeight: 600, textTransform: 'uppercase', fontSize: 9 }}>
                         {fork.status}
                       </span>
-                      <span style={{ color: '#64748b' }}>·</span>
-                      <span style={{ color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 3 }}>
+                      <span style={{ color: 'var(--text-dim)' }}>·</span>
+                      <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 3 }}>
                         <Clock size={10} /> +{simHours}h sim
                       </span>
                     </div>
@@ -165,7 +165,7 @@ export const ForkPanel: React.FC<ForkPanelProps> = ({
                     </span>
                   </div>
 
-                  <div style={{ width: '100%', height: 5, background: 'rgba(255, 255, 255, 0.08)', borderRadius: 3, overflow: 'hidden' }}>
+                  <div style={{ width: '100%', height: 5, background: 'var(--subtle-bg)', borderRadius: 3, overflow: 'hidden' }}>
                     <div
                       style={{
                         width: `${Math.min(100, parseFloat(pct))}%`,
@@ -185,9 +185,9 @@ export const ForkPanel: React.FC<ForkPanelProps> = ({
                       type="button"
                       onClick={() => onFlyToFork(fork)}
                       style={{
-                        background: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        color: '#94a3b8',
+                        background: 'var(--subtle-bg)',
+                        border: '1px solid var(--subtle-border)',
+                        color: 'var(--text-secondary)',
                         padding: '4px 6px',
                         borderRadius: 4,
                         fontSize: 10,
@@ -232,8 +232,8 @@ export const ForkPanel: React.FC<ForkPanelProps> = ({
                       type="button"
                       onClick={() => onPauseFork(fork.forkId)}
                       style={{
-                        background: 'rgba(255, 255, 255, 0.05)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        background: 'var(--subtle-bg)',
+                        border: '1px solid var(--subtle-border)',
                         color: '#f8fafc',
                         padding: '4px 6px',
                         borderRadius: 4,

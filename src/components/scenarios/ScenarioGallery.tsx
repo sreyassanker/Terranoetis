@@ -186,7 +186,7 @@ export default function ScenarioGallery({
                   }}
                   style={{
                     fontSize: 9, padding: '1px 6px', borderRadius: 4, cursor: 'pointer',
-                    background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border)',
+                    background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                     color: 'var(--text-dim)',
                   }}
                 >
@@ -201,28 +201,28 @@ export default function ScenarioGallery({
                 <label style={{ fontSize: 9, color: 'var(--text-dim)' }}>Lat Min</label>
                 <input
                   type="text" value={latMin} onChange={e => setLatMin(e.target.value)}
-                  style={{ width: '100%', fontSize: 10, padding: '3px 6px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text)' }}
+                  style={{ width: '100%', fontSize: 10, padding: '3px 6px', background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text)' }}
                 />
               </div>
               <div>
                 <label style={{ fontSize: 9, color: 'var(--text-dim)' }}>Lat Max</label>
                 <input
                   type="text" value={latMax} onChange={e => setLatMax(e.target.value)}
-                  style={{ width: '100%', fontSize: 10, padding: '3px 6px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text)' }}
+                  style={{ width: '100%', fontSize: 10, padding: '3px 6px', background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text)' }}
                 />
               </div>
               <div>
                 <label style={{ fontSize: 9, color: 'var(--text-dim)' }}>Lon Min</label>
                 <input
                   type="text" value={lonMin} onChange={e => setLonMin(e.target.value)}
-                  style={{ width: '100%', fontSize: 10, padding: '3px 6px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text)' }}
+                  style={{ width: '100%', fontSize: 10, padding: '3px 6px', background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text)' }}
                 />
               </div>
               <div>
                 <label style={{ fontSize: 9, color: 'var(--text-dim)' }}>Lon Max</label>
                 <input
                   type="text" value={lonMax} onChange={e => setLonMax(e.target.value)}
-                  style={{ width: '100%', fontSize: 10, padding: '3px 6px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text)' }}
+                  style={{ width: '100%', fontSize: 10, padding: '3px 6px', background: 'var(--input-bg)', border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text)' }}
                 />
               </div>
             </div>
@@ -233,7 +233,7 @@ export default function ScenarioGallery({
                 value={hazardType}
                 onChange={e => setHazardType(e.target.value)}
                 style={{
-                  fontSize: 10, padding: '4px 6px', background: 'rgba(0,0,0,0.4)',
+                  fontSize: 10, padding: '4px 6px', background: 'var(--input-bg)',
                   border: '1px solid var(--border)', borderRadius: 4, color: 'var(--text)',
                 }}
               >
@@ -324,7 +324,7 @@ export default function ScenarioGallery({
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(scenario.id); } }}
                 style={{
-                  background: 'rgba(0,0,0,0.2)', borderRadius: 8, padding: 10, cursor: 'pointer',
+                  background: 'var(--input-bg)', borderRadius: 8, padding: 10, cursor: 'pointer',
                   borderLeft: `3px solid ${SCENARIO_TYPE_COLORS[scenario.type] || '#60a5fa'}`,
                   transition: 'background 0.15s', display: 'flex', gap: 8, alignItems: 'flex-start',
                 }}

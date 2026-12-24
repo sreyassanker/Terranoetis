@@ -128,24 +128,24 @@ export const RadioTunerPanel: React.FC<RadioTunerPanelProps> = ({ open, onClose,
       <Panel title="WORLD RADIO" icon={<RadioIcon size={16} />} accentColor="#22d3ee" iconColor="#67e8f9" titleColor="#a5f3fc" onClose={() => { stopAudio(); onClose(); }} style={{ height: '100%', animation: 'slideInRight 0.25s ease' }}>
         <div style={{ padding: '10px 12px', overflowY: 'auto', height: 'calc(100% - 40px)' }}>
           {err && <div style={{ fontSize: 10, color: '#f87171', padding: '6px 8px', borderRadius: 6, background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', marginBottom: 8 }}>{err}</div>}
-          {loading && <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#64748b', fontSize: 11, padding: 8 }}><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Loading stations…</div>}
+          {loading && <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-dim)', fontSize: 11, padding: 8 }}><Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Loading stations…</div>}
 
           {/* Analog tuner */}
           {stations.length > 0 && (
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 9, color: '#64748b', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 6 }}><MapPin size={9} /> {stations.length} geolocated stations</div>
+              <div style={{ fontSize: 9, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 6 }}><MapPin size={9} /> {stations.length} geolocated stations</div>
               {/* Dial + color palette (palette sits to the right of the dial) */}
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <div style={{ flex: 1, minWidth: 0, position: 'relative', height: 34, borderRadius: 8, background: 'rgba(0,0,0,0.4)', border: `1px solid ${accent}40`, overflow: 'hidden' }}>
+                <div style={{ flex: 1, minWidth: 0, position: 'relative', height: 34, borderRadius: 8, background: 'var(--input-bg)', border: `1px solid ${accent}40`, overflow: 'hidden' }}>
                   <div style={{ position: 'absolute', top: 0, bottom: 0, width: 2, background: accent, left: `${(idx / Math.max(stations.length - 1, 1)) * 100}%`, transition: 'left 0.1s linear', boxShadow: `0 0 6px ${accent}` }} />
                   <div style={{ position: 'absolute', top: 0, left: 8, right: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '100%', pointerEvents: 'none' }}>
                     {stations.slice(0, 7).map((s, i) => (
-                      <span key={i} style={{ fontSize: 6, color: '#475569', width: 1 }}>·</span>
+                      <span key={i} style={{ fontSize: 6, color: 'var(--text-dim)', width: 1 }}>·</span>
                     ))}
                   </div>
                 </div>
                 {/* Color picker — choose any color for the tuner accent */}
-                <label title="Pick color" aria-label="Pick tuner color" style={{ position: 'relative', width: 26, height: 26, borderRadius: '50%', background: accent, border: '1px solid rgba(255,255,255,0.35)', boxShadow: `0 0 8px ${accent}66`, overflow: 'hidden', flexShrink: 0, cursor: 'pointer', display: 'inline-flex' }}>
+                <label title="Pick color" aria-label="Pick tuner color" style={{ position: 'relative', width: 26, height: 26, borderRadius: '50%', background: accent, border: '1px solid var(--subtle-border)', boxShadow: `0 0 8px ${accent}66`, overflow: 'hidden', flexShrink: 0, cursor: 'pointer', display: 'inline-flex' }}>
                   <input type="color" value={accent} onChange={e => setCustomColor(e.target.value)} aria-label="Pick tuner accent color" style={{ position: 'absolute', inset: -8, width: 'calc(100% + 16px)', height: 'calc(100% + 16px)', opacity: 0, cursor: 'pointer', border: 'none', padding: 0 }} />
                 </label>
               </div>
@@ -163,8 +163,8 @@ export const RadioTunerPanel: React.FC<RadioTunerPanelProps> = ({ open, onClose,
                   {current.favicon ? <img src={current.favicon} alt="" style={{ width: 26, height: 26, objectFit: 'contain' }} onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} /> : <RadioIcon size={15} color={accent} />}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current.name || 'Unknown station'}</div>
-                  <div style={{ fontSize: 9, color: '#94a3b8', marginTop: 2, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current.name || 'Unknown station'}</div>
+                  <div style={{ fontSize: 9, color: 'var(--text-secondary)', marginTop: 2, display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                     <span style={{ color: accent }}>{current.lat.toFixed(2)}°, {current.lon.toFixed(2)}°</span>
                     {current.codec && <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>{current.codec}</span>}
                     {current.bitrate !== undefined && current.bitrate > 0 && <span style={{ fontFamily: 'JetBrains Mono, monospace' }}>{current.bitrate} kbps</span>}
@@ -190,18 +190,18 @@ export const RadioTunerPanel: React.FC<RadioTunerPanelProps> = ({ open, onClose,
                       display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 6, cursor: 'pointer', textAlign: 'left',
                       background: isActive ? `${accent}14` : 'rgba(255,255,255,0.02)', border: `1px solid ${isActive ? `${accent}45` : 'transparent'}`,
                     }}>
-                    <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: isActive ? accent : '#475569', width: 28, flexShrink: 0 }}>{String(i + 1).padStart(3, '0')}</span>
+                    <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: isActive ? accent : 'var(--text-dim)', width: 28, flexShrink: 0 }}>{String(i + 1).padStart(3, '0')}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 10, color: isActive ? '#e2e8f0' : '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name || 'Unknown'}</div>
-                      <div style={{ fontSize: 8, color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.tags || '—'}</div>
+                      <div style={{ fontSize: 10, color: isActive ? 'var(--text)' : 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name || 'Unknown'}</div>
+                      <div style={{ fontSize: 8, color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.tags || '—'}</div>
                     </div>
-                    <Volume2 size={10} color={isActive ? accent : '#334155'} style={{ flexShrink: 0 }} />
+                    <Volume2 size={10} color={isActive ? accent : 'var(--text-muted)'} style={{ flexShrink: 0 }} />
                   </button>
                 );
               })}
             </div>
           )}
-          <div style={{ fontSize: 8, color: '#475569', marginTop: 10 }}>Data: Radio Browser · Tuner scrubs & flies to each real station · Space = play/pause, ←/→ = tune, double-click = play</div>
+          <div style={{ fontSize: 8, color: 'var(--text-dim)', marginTop: 10 }}>Data: Radio Browser · Tuner scrubs & flies to each real station · Space = play/pause, ←/→ = tune, double-click = play</div>
         </div>
       </Panel>
     </div>

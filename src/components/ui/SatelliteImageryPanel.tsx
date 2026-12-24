@@ -198,9 +198,9 @@ export default React.memo(function SatelliteImageryPanel({ viewer, show, onClose
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4, marginBottom: 8 }}>
             {(['latMin', 'latMax', 'lonMin', 'lonMax'] as const).map(field => (
               <div key={field}>
-                <label style={{ fontSize: 9, color: '#94a3b8', display: 'block', marginBottom: 2 }}>{field}</label>
+                <label style={{ fontSize: 9, color: 'var(--text-secondary)', display: 'block', marginBottom: 2 }}>{field}</label>
                 <input type="number" step="any" value={bbox[field]} onChange={e => handleBboxChange(field, Number(e.target.value))}
-                  style={{ width: '100%', background: '#1e293b', border: '1px solid #334155', borderRadius: 4, padding: '3px 6px', color: '#e2e8f0', fontSize: 10 }} />
+                  style={{ width: '100%', background: 'var(--panel-solid)', border: '1px solid #334155', borderRadius: 4, padding: '3px 6px', color: 'var(--text)', fontSize: 10 }} />
               </div>
             ))}
           </div>
@@ -230,7 +230,7 @@ export default React.memo(function SatelliteImageryPanel({ viewer, show, onClose
               <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 600 }}>
                 <Satellite size={12} /> 200+ Satellite Datasets
               </span>
-              <span style={{ fontSize: 9, color: '#94a3b8' }}>15 Domains</span>
+              <span style={{ fontSize: 9, color: 'var(--text-secondary)' }}>15 Domains</span>
             </div>
             <div style={{ display: 'flex', gap: 4, overflowX: 'auto', paddingBottom: 4, scrollbarWidth: 'thin' }}>
               <button
@@ -240,7 +240,7 @@ export default React.memo(function SatelliteImageryPanel({ viewer, show, onClose
                   padding: '3px 8px', borderRadius: 4, border: '1px solid',
                   borderColor: selectedCategory === 'all' ? '#38bdf8' : 'rgba(255,255,255,0.1)',
                   background: selectedCategory === 'all' ? 'rgba(56,189,248,0.2)' : 'rgba(255,255,255,0.02)',
-                  color: selectedCategory === 'all' ? '#38bdf8' : '#94a3b8',
+                  color: selectedCategory === 'all' ? '#38bdf8' : 'var(--text-secondary)',
                   fontSize: 9, cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: selectedCategory === 'all' ? 600 : 400
                 }}
               >
@@ -257,7 +257,7 @@ export default React.memo(function SatelliteImageryPanel({ viewer, show, onClose
                       padding: '3px 8px', borderRadius: 4, border: '1px solid',
                       borderColor: isCatActive ? '#38bdf8' : 'rgba(255,255,255,0.1)',
                       background: isCatActive ? 'rgba(56,189,248,0.2)' : 'rgba(255,255,255,0.02)',
-                      color: isCatActive ? '#38bdf8' : '#94a3b8',
+                      color: isCatActive ? '#38bdf8' : 'var(--text-secondary)',
                       fontSize: 9, cursor: 'pointer', whiteSpace: 'nowrap', fontWeight: isCatActive ? 600 : 400
                     }}
                   >
@@ -398,7 +398,7 @@ export default React.memo(function SatelliteImageryPanel({ viewer, show, onClose
 
           {/* Quick select chips */}
           <div className="sat-quick-row">
-            <div className="sat-quick-label" style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 6 }}>
+            <div className="sat-quick-label" style={{ fontSize: 10, color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 6 }}>
               QUICK SELECT PRESETS
             </div>
             <div className="sat-quick-chips">

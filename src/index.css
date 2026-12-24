@@ -33,6 +33,9 @@ p { text-align: justify; }
     --text-dim: #64748b;
     --text-secondary: #94a3b8;
     --text-muted: #334155;
+  --subtle-bg: rgba(255, 255, 255, 0.04);
+  --subtle-border: rgba(255, 255, 255, 0.09);
+  --input-bg: rgba(0, 0, 0, 0.25);
     --success: #22c55e;
     --warning: #f59e0b;
     --danger: #ef4444;
@@ -5035,6 +5038,9 @@ p { text-align: justify; }
   --text-dim: #475569;
   --text-secondary: #334155;
   --text-muted: #64748b;
+  --subtle-bg: rgba(15, 23, 42, 0.04);
+  --subtle-border: rgba(15, 23, 42, 0.10);
+  --input-bg: rgba(15, 23, 42, 0.04);
   --border: #e2e8f0;
   --border-subtle: #f1f5f9;
   --accent: #0284c7;
@@ -6836,6 +6842,9 @@ p { text-align: justify; }
   --text-dim: #475569;
   --text-secondary: #334155;
   --text-muted: #64748b;
+  --subtle-bg: rgba(15, 23, 42, 0.04);
+  --subtle-border: rgba(15, 23, 42, 0.10);
+  --input-bg: rgba(15, 23, 42, 0.04);
   --background: 210 40% 96%;
   --foreground: 222 47% 11%;
   --card: 0 0% 100%;

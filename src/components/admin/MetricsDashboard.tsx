@@ -470,9 +470,9 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
         justifyContent: 'space-between',
         gap: 12,
         padding: '12px 16px',
-        background: 'rgba(255, 255, 255, 0.03)',
+        background: 'var(--subtle-bg)',
         borderRadius: 12,
-        border: '1px solid rgba(255, 255, 255, 0.07)',
+        border: '1px solid var(--subtle-border)',
       }}>
         {/* Status Pill */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -498,7 +498,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
             }} />
             SYSTEM OPTIMAL
           </div>
-          <span style={{ fontSize: 12, color: '#94a3b8' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </span>
         </div>
@@ -506,15 +506,15 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
         {/* Action Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {/* Refresh Interval Selector */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#94a3b8' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
             <span>Auto-refresh:</span>
             <select
               value={refreshInterval}
               onChange={(e) => setRefreshInterval(Number(e.target.value))}
               style={{
                 background: 'rgba(15, 23, 42, 0.8)',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-                color: '#f1f5f9',
+                border: '1px solid var(--subtle-border)',
+                color: 'var(--panel-solid)',
                 borderRadius: 6,
                 padding: '4px 8px',
                 fontSize: 12,
@@ -538,11 +538,11 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
+              background: 'var(--subtle-bg)',
+              border: '1px solid var(--subtle-border)',
               borderRadius: 6,
               padding: '6px 12px',
-              color: '#e2e8f0',
+              color: 'var(--text)',
               fontSize: 12,
               fontWeight: 500,
               cursor: loading ? 'not-allowed' : 'pointer',
@@ -565,7 +565,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
               border: copied ? '1px solid rgba(34, 197, 94, 0.4)' : '1px solid rgba(255, 255, 255, 0.12)',
               borderRadius: 6,
               padding: '6px 12px',
-              color: copied ? '#4ade80' : '#e2e8f0',
+              color: copied ? '#4ade80' : 'var(--text)',
               fontSize: 12,
               fontWeight: 500,
               cursor: 'pointer',
@@ -616,7 +616,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
           overflow: 'hidden',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <HardDrive size={16} style={{ color: '#38bdf8' }} />
               RAM Allocation (RSS)
             </span>
@@ -635,12 +635,12 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
             <div style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.02em' }}>
               {formatBytes(kpis.rss)}
             </div>
-            <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>
               V8 In-Use: <strong>{formatBytes(kpis.heapUsed)}</strong> · Committed: {formatBytes(kpis.heapTotal)}
             </div>
           </div>
           {/* Progress Bar showing proportion of normal operating threshold */}
-          <div style={{ width: '100%', height: 6, background: 'rgba(255, 255, 255, 0.1)', borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ width: '100%', height: 6, background: 'var(--subtle-bg)', borderRadius: 3, overflow: 'hidden' }}>
             <div style={{
               width: `${Math.min(100, Math.max(8, Math.round((kpis.heapUsed / (512 * 1024 * 1024)) * 100)))}%`,
               height: '100%',
@@ -665,7 +665,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
           overflow: 'hidden',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Cpu size={16} style={{ color: '#c084fc' }} />
               CPU Execution Time
             </span>
@@ -677,12 +677,12 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
             <div style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.02em' }}>
               {formatSeconds(kpis.cpuTotal)}
             </div>
-            <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>
               User: <strong>{formatSeconds(kpis.cpuUser)}</strong> ({kpis.cpuUserPercent}%) · Sys: {formatSeconds(kpis.cpuSys)}
             </div>
           </div>
           {/* Dual Split Bar */}
-          <div style={{ width: '100%', height: 6, background: 'rgba(255, 255, 255, 0.1)', borderRadius: 3, overflow: 'hidden', display: 'flex' }}>
+          <div style={{ width: '100%', height: 6, background: 'var(--subtle-bg)', borderRadius: 3, overflow: 'hidden', display: 'flex' }}>
             <div style={{ width: `${kpis.cpuUserPercent}%`, height: '100%', background: '#c084fc' }} title={`User CPU: ${kpis.cpuUserPercent}%`} />
             <div style={{ width: `${kpis.cpuSysPercent}%`, height: '100%', background: '#818cf8' }} title={`System CPU: ${kpis.cpuSysPercent}%`} />
           </div>
@@ -702,7 +702,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
           overflow: 'hidden',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Zap size={16} style={{ color: '#4ade80' }} />
               Event Loop Lag (Mean)
             </span>
@@ -726,12 +726,12 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
             <div style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.02em' }}>
               {formatLagMs(kpis.lagMean).text}
             </div>
-            <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>
               p50: <strong>{formatLagMs(kpis.lagP50).text}</strong> · p99: {formatLagMs(kpis.lagP99).text}
             </div>
           </div>
           {/* Latency Bar */}
-          <div style={{ width: '100%', height: 6, background: 'rgba(255, 255, 255, 0.1)', borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ width: '100%', height: 6, background: 'var(--subtle-bg)', borderRadius: 3, overflow: 'hidden' }}>
             <div style={{
               width: `${Math.min(100, Math.max(5, (kpis.lagMean * 1000 / 25) * 100))}%`,
               height: '100%',
@@ -755,7 +755,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
           overflow: 'hidden',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Clock size={16} style={{ color: '#fbbf24' }} />
               Process Uptime
             </span>
@@ -767,12 +767,12 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
             <div style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.02em' }}>
               {kpis.uptime.duration}
             </div>
-            <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4 }}>
               Started at <strong>{kpis.uptime.startedAt}</strong> · Async Handles: {kpis.activeHandles}
             </div>
           </div>
           {/* Active indicator */}
-          <div style={{ width: '100%', height: 6, background: 'rgba(255, 255, 255, 0.1)', borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ width: '100%', height: 6, background: 'var(--subtle-bg)', borderRadius: 3, overflow: 'hidden' }}>
             <div style={{ width: '100%', height: '100%', background: '#fbbf24', borderRadius: 3 }} />
           </div>
         </div>
@@ -785,7 +785,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
-        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+        borderBottom: '1px solid var(--subtle-border)',
         paddingBottom: 8,
       }}>
         {/* Category Pills */}
@@ -813,7 +813,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
                   fontSize: 12,
                   fontWeight: isActive ? 600 : 500,
                   background: isActive ? '#2563eb' : 'rgba(255, 255, 255, 0.04)',
-                  color: isActive ? '#ffffff' : '#94a3b8',
+                  color: isActive ? '#ffffff' : 'var(--text-secondary)',
                   border: isActive ? '1px solid #3b82f6' : '1px solid rgba(255, 255, 255, 0.06)',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
@@ -827,7 +827,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
                     padding: '1px 5px',
                     borderRadius: 10,
                     background: isActive ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)',
-                    color: isActive ? '#fff' : '#cbd5e1',
+                    color: isActive ? '#fff' : 'var(--text)',
                   }}>
                     {cat.count}
                   </span>
@@ -839,7 +839,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
 
         {/* Live Search Bar */}
         <div style={{ position: 'relative', minWidth: 220, maxWidth: 320, flex: 1 }}>
-          <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+          <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
           <input
             type="text"
             placeholder="Search metric, key, or value..."
@@ -852,7 +852,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
               borderRadius: 8,
               fontSize: 12,
               background: 'rgba(15, 23, 42, 0.6)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              border: '1px solid var(--subtle-border)',
               color: '#f8fafc',
               outline: 'none',
             }}
@@ -866,25 +866,25 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
         <div style={{
           background: 'rgba(15, 23, 42, 0.85)',
           borderRadius: 10,
-          border: '1px solid rgba(255, 255, 255, 0.08)',
+          border: '1px solid var(--subtle-border)',
           padding: 16,
           fontFamily: 'monospace',
           fontSize: 11,
-          color: '#cbd5e1',
+          color: 'var(--text)',
           overflowX: 'auto',
           maxHeight: 520,
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 8 }}>
-            <span style={{ color: '#94a3b8', fontSize: 12 }}>Standard OpenMetrics / Prometheus Exposition Output</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, borderBottom: '1px solid var(--subtle-border)', paddingBottom: 8 }}>
+            <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>Standard OpenMetrics / Prometheus Exposition Output</span>
             <button
               onClick={handleCopyRaw}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: 5,
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                color: '#e2e8f0',
+                background: 'var(--subtle-bg)',
+                border: '1px solid var(--subtle-border)',
+                color: 'var(--text)',
                 padding: '4px 10px',
                 borderRadius: 5,
                 cursor: 'pointer',
@@ -907,7 +907,7 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
           gap: 12,
         }}>
           {filteredMetrics.length === 0 ? (
-            <div style={{ gridColumn: '1 / -1', padding: 40, textAlign: 'center', color: '#64748b' }}>
+            <div style={{ gridColumn: '1 / -1', padding: 40, textAlign: 'center', color: 'var(--text-dim)' }}>
               No metrics found matching &ldquo;{searchQuery}&rdquo;.
             </div>
           ) : (
@@ -953,10 +953,10 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
                 <div
                   key={rawKey}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.03)',
+                    background: 'var(--subtle-bg)',
                     borderRadius: 10,
                     padding: '14px 16px',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
+                    border: '1px solid var(--subtle-border)',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
@@ -975,11 +975,11 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
                   {/* Top Bar: Title & Category Icon */}
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '#f1f5f9' }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--panel-solid)' }}>
                         {title}
                       </div>
                       {meta?.desc && (
-                        <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2, lineHeight: 1.3 }}>
+                        <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2, lineHeight: 1.3 }}>
                           {meta.desc}
                         </div>
                       )}
@@ -1021,17 +1021,17 @@ export const MetricsDashboard: React.FC<MetricsDashboardProps> = ({
                       fontFeatureSettings: '"tnum"',
                     }}>
                       {formattedVal}
-                      {unitLabel && <span style={{ fontSize: 12, fontWeight: 500, color: '#94a3b8', marginLeft: 4 }}>{unitLabel}</span>}
+                      {unitLabel && <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', marginLeft: 4 }}>{unitLabel}</span>}
                     </div>
                   </div>
 
                   {/* Monospace Raw Key Pill at bottom */}
                   <div style={{
                     fontSize: 10,
-                    color: '#64748b',
+                    color: 'var(--text-dim)',
                     fontFamily: 'monospace',
                     wordBreak: 'break-all',
-                    borderTop: '1px solid rgba(255, 255, 255, 0.04)',
+                    borderTop: '1px solid var(--subtle-border)',
                     paddingTop: 6,
                     display: 'flex',
                     alignItems: 'center',

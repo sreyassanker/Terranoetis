@@ -561,14 +561,14 @@ export function SimulatorConsole({
             )}
           </div>
 
-          <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.15)' }} />
+          <div style={{ width: 1, height: 22, background: 'var(--subtle-bg)' }} />
 
           {/* Speedometer */}
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
             <span style={{ fontSize: 17, fontWeight: 800, fontFamily: 'monospace', color: '#fff' }}>
               {speedKmh}
             </span>
-            <span style={{ fontSize: 9.5, color: '#94a3b8', fontWeight: 600 }}>KM/H</span>
+            <span style={{ fontSize: 9.5, color: 'var(--text-secondary)', fontWeight: 600 }}>KM/H</span>
           </div>
 
           {/* COPV High-Pressure Tank Gauge */}
@@ -581,7 +581,7 @@ export function SimulatorConsole({
               minWidth: 68,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 9, color: '#94a3b8', fontFamily: 'monospace' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 9, color: 'var(--text-secondary)', fontFamily: 'monospace' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 2, color: copvPressurePsi > 3000 ? '#38bdf8' : '#f87171', fontWeight: 600 }}>
                 <Wind size={9} /> {copvPressurePsi}
               </span>
@@ -592,7 +592,7 @@ export function SimulatorConsole({
                 width: '100%',
                 height: 4,
                 borderRadius: 2,
-                background: 'rgba(255,255,255,0.12)',
+                background: 'var(--subtle-bg)',
                 overflow: 'hidden',
               }}
             >
@@ -609,7 +609,7 @@ export function SimulatorConsole({
             </div>
           </div>
 
-          <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.15)' }} />
+          <div style={{ width: 1, height: 22, background: 'var(--subtle-bg)' }} />
 
           {/* Action Buttons: Fly, Boost, Cam, 360 Spin, Reset */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -666,11 +666,11 @@ export function SimulatorConsole({
               onClick={() => groundWalkRef.current?.togglePerspective()}
               title="Enter First-Person Cockpit View (C / V)"
               style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(255,255,255,0.15)',
+                background: 'var(--subtle-bg)',
+                border: '1px solid var(--subtle-border)',
                 borderRadius: 6,
                 padding: '4px 8px',
-                color: '#e2e8f0',
+                color: 'var(--text)',
                 fontSize: 10,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -691,7 +691,7 @@ export function SimulatorConsole({
                 border: `1px solid ${autoTurntable ? '#818cf8' : 'rgba(255,255,255,0.15)'}`,
                 borderRadius: 6,
                 padding: '4px 8px',
-                color: autoTurntable ? '#a5b4fc' : '#e2e8f0',
+                color: autoTurntable ? '#a5b4fc' : 'var(--text)',
                 fontSize: 10,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -712,7 +712,7 @@ export function SimulatorConsole({
                 border: `1px solid ${!isAudioMuted ? '#38bdf8' : 'rgba(255,255,255,0.15)'}`,
                 borderRadius: 6,
                 padding: '4px 7px',
-                color: !isAudioMuted ? '#38bdf8' : '#94a3b8',
+                color: !isAudioMuted ? '#38bdf8' : 'var(--text-secondary)',
                 fontSize: 10,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -734,7 +734,7 @@ export function SimulatorConsole({
                 border: `1px solid ${targaOpen ? '#f59e0b' : 'rgba(255,255,255,0.15)'}`,
                 borderRadius: 6,
                 padding: '4px 7px',
-                color: targaOpen ? '#fbbf24' : '#e2e8f0',
+                color: targaOpen ? '#fbbf24' : 'var(--text)',
                 fontSize: 10,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -755,7 +755,7 @@ export function SimulatorConsole({
                 border: `1px solid ${headlightsOn ? '#38bdf8' : 'rgba(255,255,255,0.15)'}`,
                 borderRadius: 6,
                 padding: '4px 7px',
-                color: headlightsOn ? '#38bdf8' : '#94a3b8',
+                color: headlightsOn ? '#38bdf8' : 'var(--text-secondary)',
                 fontSize: 10,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -780,7 +780,7 @@ export function SimulatorConsole({
                 border: `1px solid ${isRaining ? '#38bdf8' : 'rgba(255,255,255,0.15)'}`,
                 borderRadius: 6,
                 padding: '4px 7px',
-                color: isRaining ? '#38bdf8' : rainMode === 'auto' ? '#94a3b8' : '#64748b',
+                color: isRaining ? '#38bdf8' : rainMode === 'auto' ? 'var(--text-secondary)' : 'var(--text-dim)',
                 fontSize: 10,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -797,11 +797,11 @@ export function SimulatorConsole({
               onClick={() => groundWalkRef.current?.resetOrbitCamera()}
               title="Reset Camera View to Default Rear Angle (Double-Click Canvas)"
               style={{
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(255,255,255,0.15)',
+                background: 'var(--subtle-bg)',
+                border: '1px solid var(--subtle-border)',
                 borderRadius: 6,
                 padding: '4px 6px',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 fontSize: 10,
                 cursor: 'pointer',
                 display: 'flex',
@@ -812,7 +812,7 @@ export function SimulatorConsole({
             </button>
           </div>
 
-          <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.15)' }} />
+          <div style={{ width: 1, height: 22, background: 'var(--subtle-bg)' }} />
 
           {/* Quick-Access Directional Arrows (Accelerate, Steer, Brake/Reverse) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
@@ -829,7 +829,7 @@ export function SimulatorConsole({
                 border: `1px solid ${steerAngleDeg < -5 ? '#ef4444' : 'rgba(255,255,255,0.15)'}`,
                 borderRadius: 5,
                 padding: '4px 6px',
-                color: steerAngleDeg < -5 ? '#f87171' : '#cbd5e1',
+                color: steerAngleDeg < -5 ? '#f87171' : 'var(--text)',
                 fontSize: 10,
                 cursor: 'pointer',
                 display: 'flex',
@@ -855,7 +855,7 @@ export function SimulatorConsole({
                   border: `1px solid ${throttlePct > 0 ? '#10b981' : 'rgba(255,255,255,0.15)'}`,
                   borderRadius: '4px 4px 2px 2px',
                   padding: '2px 8px',
-                  color: throttlePct > 0 ? '#34d399' : '#cbd5e1',
+                  color: throttlePct > 0 ? '#34d399' : 'var(--text)',
                   fontSize: 9,
                   cursor: 'pointer',
                   display: 'flex',
@@ -879,7 +879,7 @@ export function SimulatorConsole({
                   border: `1px solid ${brakePct > 0 ? '#ef4444' : 'rgba(255,255,255,0.15)'}`,
                   borderRadius: '2px 2px 4px 4px',
                   padding: '2px 8px',
-                  color: brakePct > 0 ? '#f87171' : '#cbd5e1',
+                  color: brakePct > 0 ? '#f87171' : 'var(--text)',
                   fontSize: 9,
                   cursor: 'pointer',
                   display: 'flex',
@@ -904,7 +904,7 @@ export function SimulatorConsole({
                 border: `1px solid ${steerAngleDeg > 5 ? '#ef4444' : 'rgba(255,255,255,0.15)'}`,
                 borderRadius: 5,
                 padding: '4px 6px',
-                color: steerAngleDeg > 5 ? '#f87171' : '#cbd5e1',
+                color: steerAngleDeg > 5 ? '#f87171' : 'var(--text)',
                 fontSize: 10,
                 cursor: 'pointer',
                 display: 'flex',
@@ -916,10 +916,10 @@ export function SimulatorConsole({
             </button>
           </div>
 
-          <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.15)' }} />
+          <div style={{ width: 1, height: 22, background: 'var(--subtle-bg)' }} />
 
           {/* Heading & Cardinal */}
-          <div style={{ fontSize: 10.5, color: '#94a3b8', fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: 3 }}>
+          <div style={{ fontSize: 10.5, color: 'var(--text-secondary)', fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: 3 }}>
             <Compass
               size={12}
               color="#38bdf8"
@@ -931,18 +931,18 @@ export function SimulatorConsole({
             <span>{getCardinal(heading)} {Math.round(heading)}°</span>
           </div>
 
-          <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.15)' }} />
+          <div style={{ width: 1, height: 22, background: 'var(--subtle-bg)' }} />
 
           {/* Maximize to Console */}
           <button
             onClick={() => setMinimized(false)}
             title="Open Simulator Console"
             style={{
-              background: 'rgba(255,255,255,0.08)',
+              background: 'var(--subtle-bg)',
               border: 'none',
               borderRadius: 6,
               padding: '5px 8px',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               fontSize: 10,
               cursor: 'pointer',
               display: 'flex',
@@ -1010,34 +1010,34 @@ export function SimulatorConsole({
           </span>
         </div>
 
-        <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.15)' }} />
+        <div style={{ width: 1, height: 22, background: 'var(--subtle-bg)' }} />
 
         {/* Speedometer */}
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
           <span style={{ fontSize: 18, fontWeight: 800, fontFamily: 'monospace', color: '#fff' }}>
             {speedKmh}
           </span>
-          <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600 }}>KM/H</span>
+          <span style={{ fontSize: 10, color: 'var(--text-secondary)', fontWeight: 600 }}>KM/H</span>
         </div>
 
         {/* Heading & Cardinal */}
-        <div style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: 4 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: 4 }}>
           <Compass size={12} color="#38bdf8" />
           <span>{getCardinal(heading)} {Math.round(heading)}°</span>
         </div>
 
-        <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.15)' }} />
+        <div style={{ width: 1, height: 22, background: 'var(--subtle-bg)' }} />
 
         {/* Maximize back to Simulator Console */}
         <button
           onClick={() => setMinimized(false)}
           title="Open Simulator Console"
           style={{
-            background: 'rgba(255,255,255,0.08)',
+            background: 'var(--subtle-bg)',
             border: 'none',
             borderRadius: 6,
             padding: '5px 8px',
-            color: '#94a3b8',
+            color: 'var(--text-secondary)',
             fontSize: 10,
             cursor: 'pointer',
             display: 'flex',
@@ -1102,7 +1102,7 @@ export function SimulatorConsole({
         <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Header Subtitle with active mode indicator */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <div style={{ fontSize: 11, color: '#94a3b8', lineHeight: 1.4 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
               Multi-Vehicle Telemetry &amp; Simulation Console · Common Origin Coordinates · Professional Flight &amp; Ground Dynamics
             </div>
             <span
@@ -1110,7 +1110,7 @@ export function SimulatorConsole({
                 fontSize: 9.5,
                 fontWeight: 700,
                 color: mode === 'car' ? '#f87171' : mode === 'helicopter' ? '#4ade80' : mode === 'streetview' ? '#fbbc04' : mode === 'drone' ? '#c084fc' : '#34d399',
-                background: 'rgba(0,0,0,0.4)',
+                background: 'var(--input-bg)',
                 border: `1px solid ${mode === 'car' ? '#ef444455' : mode === 'helicopter' ? '#22c55e55' : mode === 'streetview' ? '#fbbc0455' : mode === 'drone' ? '#a855f755' : '#34d39955'}`,
                 padding: '3px 8px',
                 borderRadius: 5,
@@ -1127,17 +1127,17 @@ export function SimulatorConsole({
               ══════════════════════════════════════════════════════════════ */}
           <div
             style={{
-              background: 'rgba(0,0,0,0.3)',
+              background: 'var(--input-bg)',
               padding: '10px 12px',
               borderRadius: 8,
-              border: '1px solid rgba(255,255,255,0.08)',
+              border: '1px solid var(--subtle-border)',
               display: 'flex',
               flexDirection: 'column',
               gap: 8,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 5 }}>
+              <span style={{ fontSize: 10, color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 5 }}>
                 <Compass size={12} style={{ color: '#38bdf8' }} /> COMMON SIMULATION TARGET
               </span>
               <div style={{ display: 'flex', gap: 4 }}>
@@ -1151,7 +1151,7 @@ export function SimulatorConsole({
                     cursor: 'pointer',
                     background: locationType === 'current' ? 'rgba(56,189,248,0.16)' : 'rgba(255,255,255,0.04)',
                     border: `1px solid ${locationType === 'current' ? 'rgba(56,189,248,0.45)' : 'rgba(255,255,255,0.08)'}`,
-                    color: locationType === 'current' ? '#38bdf8' : '#94a3b8',
+                    color: locationType === 'current' ? '#38bdf8' : 'var(--text-secondary)',
                     fontWeight: 600,
                     display: 'flex',
                     alignItems: 'center',
@@ -1170,7 +1170,7 @@ export function SimulatorConsole({
                     cursor: 'pointer',
                     background: locationType === 'preset' ? 'rgba(56,189,248,0.16)' : 'rgba(255,255,255,0.04)',
                     border: `1px solid ${locationType === 'preset' ? 'rgba(56,189,248,0.45)' : 'rgba(255,255,255,0.08)'}`,
-                    color: locationType === 'preset' ? '#38bdf8' : '#94a3b8',
+                    color: locationType === 'preset' ? '#38bdf8' : 'var(--text-secondary)',
                     fontWeight: 600,
                     display: 'flex',
                     alignItems: 'center',
@@ -1194,9 +1194,9 @@ export function SimulatorConsole({
                   padding: '7px 10px',
                   borderRadius: 6,
                   fontSize: 11,
-                  background: 'rgba(0,0,0,0.5)',
-                  color: '#e2e8f0',
-                  border: '1px solid rgba(255,255,255,0.12)',
+                  background: 'var(--input-bg)',
+                  color: 'var(--text)',
+                  border: '1px solid var(--subtle-border)',
                 }}
               >
                 {SIMULATOR_CITIES.map((c) => (
@@ -1206,7 +1206,7 @@ export function SimulatorConsole({
                 ))}
               </select>
             ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: '#cbd5e1' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: 'var(--text)' }}>
                 <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '70%' }}>
                   {locationName}
                 </span>
@@ -1214,11 +1214,11 @@ export function SimulatorConsole({
                   type="button"
                   onClick={copyCoordinates}
                   style={{
-                    background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.1)',
+                    background: 'var(--subtle-bg)',
+                    border: '1px solid var(--subtle-border)',
                     borderRadius: 4,
                     padding: '3px 7px',
-                    color: copiedCoords ? '#4ade80' : '#94a3b8',
+                    color: copiedCoords ? '#4ade80' : 'var(--text-secondary)',
                     cursor: 'pointer',
                     fontSize: 9.5,
                     fontFamily: 'monospace',
@@ -1239,7 +1239,7 @@ export function SimulatorConsole({
               SIMULATION MODE CARDS (Grid like Admin Dashboard Sections)
               ══════════════════════════════════════════════════════════════ */}
           <div>
-            <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 6 }}>
+            <div style={{ fontSize: 10, color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.05em', marginBottom: 6 }}>
               SIMULATION DOMAINS
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
@@ -1257,7 +1257,7 @@ export function SimulatorConsole({
                       background: isActive ? 'rgba(56, 189, 248, 0.12)' : 'rgba(255, 255, 255, 0.03)',
                       borderRadius: 8,
                       border: `1px solid ${isActive ? '#38bdf8' : 'rgba(255, 255, 255, 0.08)'}`,
-                      color: '#e2e8f0',
+                      color: 'var(--text)',
                       cursor: 'pointer',
                       fontFamily: 'inherit',
                       display: 'flex',
@@ -1276,7 +1276,7 @@ export function SimulatorConsole({
                         style={{
                           fontSize: 8,
                           fontWeight: 700,
-                          color: isActive ? '#38bdf8' : '#64748b',
+                          color: isActive ? '#38bdf8' : 'var(--text-dim)',
                           background: isActive ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.05)',
                           padding: '1px 5px',
                           borderRadius: 3,
@@ -1286,10 +1286,10 @@ export function SimulatorConsole({
                         {card.badge}
                       </span>
                     </div>
-                    <strong style={{ fontSize: 12, fontWeight: 700, color: isActive ? '#f8fafc' : '#cbd5e1' }}>
+                    <strong style={{ fontSize: 12, fontWeight: 700, color: isActive ? '#f8fafc' : 'var(--text)' }}>
                       {card.title}
                     </strong>
-                    <span style={{ fontSize: 9.5, color: '#94a3b8', lineHeight: 1.3 }}>
+                    <span style={{ fontSize: 9.5, color: 'var(--text-secondary)', lineHeight: 1.3 }}>
                       {card.desc}
                     </span>
                   </button>
@@ -1319,7 +1319,7 @@ export function SimulatorConsole({
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#86efac', letterSpacing: '0.04em' }}>
                     HELICOPTER FLIGHT · ACTIVE AIRFRAME: BOEING AH-64E APACHE
                   </div>
-                  <div style={{ fontSize: 9.5, color: '#94a3b8', marginTop: 2 }}>
+                  <div style={{ fontSize: 9.5, color: 'var(--text-secondary)', marginTop: 2 }}>
                     Heavy Attack Rotorcraft · Twin Turboshaft · 4-Blade Main Rotor · 3D Avionics &amp; Telemetry
                   </div>
                 </div>
@@ -1340,7 +1340,7 @@ export function SimulatorConsole({
               {/* Altitude Selection */}
               <div style={{ opacity: coldStart ? 0.45 : 1 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                  <span style={{ fontSize: 10, color: '#64748b', fontWeight: 600 }}>SPAWN ALTITUDE (MSL)</span>
+                  <span style={{ fontSize: 10, color: 'var(--text-dim)', fontWeight: 600 }}>SPAWN ALTITUDE (MSL)</span>
                   <div style={{ display: 'flex', gap: 4 }}>
                     {[0, 100, 500, 1500].map((v) => (
                       <button
@@ -1354,7 +1354,7 @@ export function SimulatorConsole({
                           cursor: 'pointer',
                           background: altM === v ? 'rgba(34,197,94,0.25)' : 'rgba(255,255,255,0.06)',
                           border: `1px solid ${altM === v ? '#4ade80' : 'rgba(255,255,255,0.12)'}`,
-                          color: altM === v ? '#86efac' : '#94a3b8',
+                          color: altM === v ? '#86efac' : 'var(--text-secondary)',
                         }}
                       >
                         {v === 0 ? '0m Ground' : `${v}m`}
@@ -1390,7 +1390,7 @@ export function SimulatorConsole({
                   textAlign: 'left',
                   background: coldStart ? 'rgba(251,191,36,0.14)' : 'rgba(0,0,0,0.3)',
                   border: `1px solid ${coldStart ? 'rgba(251,191,36,0.55)' : 'rgba(255,255,255,0.08)'}`,
-                  color: coldStart ? '#fbbf24' : '#94a3b8',
+                  color: coldStart ? '#fbbf24' : 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
@@ -1411,9 +1411,9 @@ export function SimulatorConsole({
                     justifyContent: 'space-between',
                     padding: '7px 10px',
                     borderRadius: 6,
-                    background: 'rgba(0,0,0,0.3)',
-                    border: '1px solid rgba(255,255,255,0.08)',
-                    color: '#cbd5e1',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--subtle-border)',
+                    color: 'var(--text)',
                     cursor: 'pointer',
                     fontSize: 10.5,
                     fontWeight: 600,
@@ -1423,11 +1423,11 @@ export function SimulatorConsole({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Keyboard size={13} style={{ color: '#4ade80' }} />
                     <span>Flight Controls Cheatsheet</span>
-                    <span style={{ fontSize: 9.5, color: '#64748b', fontWeight: 400 }}>
+                    <span style={{ fontSize: 9.5, color: 'var(--text-dim)', fontWeight: 400 }}>
                       (W / S · A / D · Cyclic · Pedals)
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#94a3b8', fontSize: 9.5 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--text-secondary)', fontSize: 9.5 }}>
                     <span>{controlsExpanded ? 'Hide' : 'Expand'}</span>
                     {controlsExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                   </div>
@@ -1436,11 +1436,11 @@ export function SimulatorConsole({
                 {controlsExpanded && (
                   <div
                     style={{
-                      background: 'rgba(0,0,0,0.35)',
+                      background: 'var(--input-bg)',
                       padding: '10px 12px',
                       borderRadius: 6,
                       fontSize: 9.5,
-                      color: '#94a3b8',
+                      color: 'var(--text-secondary)',
                       lineHeight: 1.8,
                       display: 'grid',
                       gridTemplateColumns: 'repeat(2, 1fr)',
@@ -1527,7 +1527,7 @@ export function SimulatorConsole({
                   style={{
                     padding: 14,
                     borderRadius: 8,
-                    background: 'rgba(0,0,0,0.3)',
+                    background: 'var(--input-bg)',
                     border: '1px solid rgba(251,188,4,0.25)',
                     display: 'flex',
                     alignItems: 'center',
@@ -1542,7 +1542,7 @@ export function SimulatorConsole({
                       <div style={{ fontSize: 12, fontWeight: 700, color: '#f8fafc' }}>
                         360° Street Level Exploration
                       </div>
-                      <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>
+                      <div style={{ fontSize: 10, color: 'var(--text-secondary)', marginTop: 2 }}>
                         {locationName} · {lat.toFixed(4)}°, {lon.toFixed(4)}° · Heading {Math.round(heading)}°
                       </div>
                     </div>
@@ -1618,7 +1618,7 @@ export function SimulatorConsole({
               )}
 
               {/* Landmark Presets */}
-              <div style={{ fontSize: 9.5, color: '#64748b', fontWeight: 600, letterSpacing: '0.04em', marginTop: 4 }}>
+              <div style={{ fontSize: 9.5, color: 'var(--text-dim)', fontWeight: 600, letterSpacing: '0.04em', marginTop: 4 }}>
                 ICONIC 360° STREET VIEW LANDMARKS
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5 }}>
@@ -1629,9 +1629,9 @@ export function SimulatorConsole({
                     style={{
                       padding: '6px 8px',
                       borderRadius: 4,
-                      background: 'rgba(0,0,0,0.3)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      color: '#cbd5e1',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--subtle-border)',
+                      color: 'var(--text)',
                       fontSize: 9.5,
                       cursor: 'pointer',
                       textAlign: 'left',
@@ -1671,7 +1671,7 @@ export function SimulatorConsole({
                       <div style={{ fontSize: 11, fontWeight: 700, color: isFlying ? '#38bdf8' : '#f87171', letterSpacing: '0.04em' }}>
                         TESLA ROADSTER ACTIVE TELEMETRY
                       </div>
-                      <div style={{ fontSize: 9.5, color: '#94a3b8', marginTop: 2 }}>
+                      <div style={{ fontSize: 9.5, color: 'var(--text-secondary)', marginTop: 2 }}>
                         {isFlying
                           ? `SpaceX Cold-Gas Thrusters Firing · Altitude: ${flightAltitudeM.toFixed(1)}m AGL`
                           : isLudicrous
@@ -1696,24 +1696,24 @@ export function SimulatorConsole({
                   {/* Telemetry Readouts Grid */}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
                     {/* Speedometer */}
-                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '8px 10px', borderRadius: 6, textAlign: 'center' }}>
-                      <div style={{ fontSize: 8.5, color: '#94a3b8', fontWeight: 600 }}>VELOCITY</div>
+                    <div style={{ background: 'var(--input-bg)', padding: '8px 10px', borderRadius: 6, textAlign: 'center' }}>
+                      <div style={{ fontSize: 8.5, color: 'var(--text-secondary)', fontWeight: 600 }}>VELOCITY</div>
                       <div style={{ fontSize: 16, fontWeight: 800, fontFamily: 'monospace', color: '#fff', marginTop: 2 }}>
-                        {speedKmh} <span style={{ fontSize: 9, color: '#94a3b8', fontWeight: 500 }}>KM/H</span>
+                        {speedKmh} <span style={{ fontSize: 9, color: 'var(--text-secondary)', fontWeight: 500 }}>KM/H</span>
                       </div>
                     </div>
 
                     {/* Flight Altitude */}
-                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '8px 10px', borderRadius: 6, textAlign: 'center' }}>
-                      <div style={{ fontSize: 8.5, color: '#94a3b8', fontWeight: 600 }}>ALTITUDE (AGL)</div>
-                      <div style={{ fontSize: 16, fontWeight: 800, fontFamily: 'monospace', color: isFlying ? '#38bdf8' : '#cbd5e1', marginTop: 2 }}>
-                        {flightAltitudeM.toFixed(1)} <span style={{ fontSize: 9, color: '#94a3b8', fontWeight: 500 }}>M</span>
+                    <div style={{ background: 'var(--input-bg)', padding: '8px 10px', borderRadius: 6, textAlign: 'center' }}>
+                      <div style={{ fontSize: 8.5, color: 'var(--text-secondary)', fontWeight: 600 }}>ALTITUDE (AGL)</div>
+                      <div style={{ fontSize: 16, fontWeight: 800, fontFamily: 'monospace', color: isFlying ? '#38bdf8' : 'var(--text)', marginTop: 2 }}>
+                        {flightAltitudeM.toFixed(1)} <span style={{ fontSize: 9, color: 'var(--text-secondary)', fontWeight: 500 }}>M</span>
                       </div>
                     </div>
 
                     {/* Camera Mode */}
-                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '8px 10px', borderRadius: 6, textAlign: 'center' }}>
-                      <div style={{ fontSize: 8.5, color: '#94a3b8', fontWeight: 600 }}>CAMERA VIEW</div>
+                    <div style={{ background: 'var(--input-bg)', padding: '8px 10px', borderRadius: 6, textAlign: 'center' }}>
+                      <div style={{ fontSize: 8.5, color: 'var(--text-secondary)', fontWeight: 600 }}>CAMERA VIEW</div>
                       <div style={{ fontSize: 12, fontWeight: 700, color: '#f87171', marginTop: 4 }}>
                         {perspective === 'chase' ? 'Chase Cam' : 'Cockpit View'}
                       </div>
@@ -1723,10 +1723,10 @@ export function SimulatorConsole({
                   {/* SpaceX Cold-Gas Thruster Pressure Vessel Gauge */}
                   <div
                     style={{
-                      background: 'rgba(0,0,0,0.35)',
+                      background: 'var(--input-bg)',
                       padding: 10,
                       borderRadius: 6,
-                      border: '1px solid rgba(255,255,255,0.08)',
+                      border: '1px solid var(--subtle-border)',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
@@ -1734,7 +1734,7 @@ export function SimulatorConsole({
                         <Wind size={12} /> SPACEX COPV TANK PRESSURE
                       </span>
                       <span style={{ fontSize: 11, fontWeight: 800, fontFamily: 'monospace', color: copvPressurePsi > 3000 ? '#38bdf8' : '#f87171' }}>
-                        {copvPressurePsi} <span style={{ fontSize: 8.5, color: '#94a3b8' }}>/ 10,000 PSI</span>
+                        {copvPressurePsi} <span style={{ fontSize: 8.5, color: 'var(--text-secondary)' }}>/ 10,000 PSI</span>
                       </span>
                     </div>
                     <div
@@ -1742,7 +1742,7 @@ export function SimulatorConsole({
                         width: '100%',
                         height: 7,
                         borderRadius: 3.5,
-                        background: 'rgba(255,255,255,0.1)',
+                        background: 'var(--subtle-bg)',
                         overflow: 'hidden',
                       }}
                     >
@@ -1757,7 +1757,7 @@ export function SimulatorConsole({
                         }}
                       />
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8.5, color: '#64748b', marginTop: 4 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8.5, color: 'var(--text-dim)', marginTop: 4 }}>
                       <span>{isFlying ? 'Thrusters depleting air pressure (~220 PSI/s)' : 'Compressors auto-recharging tanks on ground to 10,000 PSI'}</span>
                       <span style={{ color: '#38bdf8' }}>10 NOZZLE MATRIX</span>
                     </div>
@@ -1773,21 +1773,21 @@ export function SimulatorConsole({
                       fontFamily: 'monospace',
                     }}
                   >
-                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 6px', borderRadius: 4, textAlign: 'center' }}>
-                      <div style={{ color: '#64748b' }}>TORQUE</div>
+                    <div style={{ background: 'var(--input-bg)', padding: '5px 6px', borderRadius: 4, textAlign: 'center' }}>
+                      <div style={{ color: 'var(--text-dim)' }}>TORQUE</div>
                       <div style={{ color: '#f87171', fontWeight: 700, marginTop: 1 }}>10,000 Nm</div>
                     </div>
-                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 6px', borderRadius: 4, textAlign: 'center' }}>
-                      <div style={{ color: '#64748b' }}>AWD SPLIT</div>
+                    <div style={{ background: 'var(--input-bg)', padding: '5px 6px', borderRadius: 4, textAlign: 'center' }}>
+                      <div style={{ color: 'var(--text-dim)' }}>AWD SPLIT</div>
                       <div style={{ color: '#38bdf8', fontWeight: 700, marginTop: 1 }}>35F / 65R</div>
                     </div>
-                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 6px', borderRadius: 4, textAlign: 'center' }}>
-                      <div style={{ color: '#64748b' }}>RANGE</div>
+                    <div style={{ background: 'var(--input-bg)', padding: '5px 6px', borderRadius: 4, textAlign: 'center' }}>
+                      <div style={{ color: 'var(--text-dim)' }}>RANGE</div>
                       <div style={{ color: '#4ade80', fontWeight: 700, marginTop: 1 }}>1,000 KM</div>
                     </div>
-                    <div style={{ background: 'rgba(0,0,0,0.3)', padding: '5px 6px', borderRadius: 4, textAlign: 'center' }}>
-                      <div style={{ color: '#64748b' }}>ROOF</div>
-                      <div style={{ color: targaOpen ? '#fbbf24' : '#cbd5e1', fontWeight: 700, marginTop: 1 }}>
+                    <div style={{ background: 'var(--input-bg)', padding: '5px 6px', borderRadius: 4, textAlign: 'center' }}>
+                      <div style={{ color: 'var(--text-dim)' }}>ROOF</div>
+                      <div style={{ color: targaOpen ? '#fbbf24' : 'var(--text)', fontWeight: 700, marginTop: 1 }}>
                         {targaOpen ? 'TARGA OPEN' : 'COUPE'}
                       </div>
                     </div>
@@ -1854,7 +1854,7 @@ export function SimulatorConsole({
                           cursor: 'pointer',
                           background: perspective === 'cockpit' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.08)',
                           border: `1px solid ${perspective === 'cockpit' ? '#38bdf8' : 'rgba(255,255,255,0.15)'}`,
-                          color: perspective === 'cockpit' ? '#38bdf8' : '#e2e8f0',
+                          color: perspective === 'cockpit' ? '#38bdf8' : 'var(--text)',
                           fontSize: 10,
                           fontWeight: 700,
                           display: 'flex',
@@ -1875,7 +1875,7 @@ export function SimulatorConsole({
                           cursor: 'pointer',
                           background: autoTurntable ? 'rgba(99, 102, 241, 0.3)' : 'rgba(255,255,255,0.08)',
                           border: `1px solid ${autoTurntable ? '#818cf8' : 'rgba(255,255,255,0.15)'}`,
-                          color: autoTurntable ? '#a5b4fc' : '#e2e8f0',
+                          color: autoTurntable ? '#a5b4fc' : 'var(--text)',
                           fontSize: 10,
                           fontWeight: 600,
                           display: 'flex',
@@ -1896,7 +1896,7 @@ export function SimulatorConsole({
                           cursor: 'pointer',
                           background: !isAudioMuted ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.08)',
                           border: `1px solid ${!isAudioMuted ? '#38bdf8' : 'rgba(255,255,255,0.15)'}`,
-                          color: !isAudioMuted ? '#38bdf8' : '#94a3b8',
+                          color: !isAudioMuted ? '#38bdf8' : 'var(--text-secondary)',
                           fontSize: 10,
                           fontWeight: 600,
                           display: 'flex',
@@ -1918,7 +1918,7 @@ export function SimulatorConsole({
                           cursor: 'pointer',
                           background: targaOpen ? 'rgba(245, 158, 11, 0.22)' : 'rgba(255,255,255,0.08)',
                           border: `1px solid ${targaOpen ? '#f59e0b' : 'rgba(255,255,255,0.15)'}`,
-                          color: targaOpen ? '#fbbf24' : '#e2e8f0',
+                          color: targaOpen ? '#fbbf24' : 'var(--text)',
                           fontSize: 10,
                           fontWeight: 600,
                           display: 'flex',
@@ -1943,7 +1943,7 @@ export function SimulatorConsole({
                             ? 'rgba(255,255,255,0.08)'
                             : 'rgba(255,255,255,0.04)',
                           border: `1px solid ${isRaining ? '#38bdf8' : 'rgba(255,255,255,0.15)'}`,
-                          color: isRaining ? '#38bdf8' : rainMode === 'auto' ? '#94a3b8' : '#64748b',
+                          color: isRaining ? '#38bdf8' : rainMode === 'auto' ? 'var(--text-secondary)' : 'var(--text-dim)',
                           fontSize: 10,
                           fontWeight: 600,
                           display: 'flex',
@@ -1962,9 +1962,9 @@ export function SimulatorConsole({
                           padding: '7px 8px',
                           borderRadius: 6,
                           cursor: 'pointer',
-                          background: 'rgba(255,255,255,0.08)',
-                          border: '1px solid rgba(255,255,255,0.15)',
-                          color: '#cbd5e1',
+                          background: 'var(--subtle-bg)',
+                          border: '1px solid var(--subtle-border)',
+                          color: 'var(--text)',
                           fontSize: 10,
                           fontWeight: 600,
                           display: 'flex',
@@ -1981,7 +1981,7 @@ export function SimulatorConsole({
                   {/* Virtual Drive D-Pad Controller */}
                   <div
                     style={{
-                      background: 'rgba(0,0,0,0.3)',
+                      background: 'var(--input-bg)',
                       padding: 10,
                       borderRadius: 6,
                       display: 'flex',
@@ -1990,7 +1990,7 @@ export function SimulatorConsole({
                       gap: 4,
                     }}
                   >
-                    <div style={{ fontSize: 9, color: '#94a3b8', fontWeight: 600, letterSpacing: '0.04em', marginBottom: 2 }}>
+                    <div style={{ fontSize: 9, color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.04em', marginBottom: 2 }}>
                       ON-SCREEN VIRTUAL DRIVE PAD
                     </div>
                     {/* Throttle Forward */}
@@ -2003,8 +2003,8 @@ export function SimulatorConsole({
                       style={{
                         padding: '6px 20px',
                         borderRadius: 6,
-                        background: 'rgba(255,255,255,0.1)',
-                        border: '1px solid rgba(255,255,255,0.2)',
+                        background: 'var(--subtle-bg)',
+                        border: '1px solid var(--subtle-border)',
                         color: '#fff',
                         cursor: 'pointer',
                         display: 'flex',
@@ -2028,8 +2028,8 @@ export function SimulatorConsole({
                         style={{
                           padding: '6px 14px',
                           borderRadius: 6,
-                          background: 'rgba(255,255,255,0.1)',
-                          border: '1px solid rgba(255,255,255,0.2)',
+                          background: 'var(--subtle-bg)',
+                          border: '1px solid var(--subtle-border)',
                           color: '#fff',
                           cursor: 'pointer',
                           display: 'flex',
@@ -2052,8 +2052,8 @@ export function SimulatorConsole({
                         style={{
                           padding: '6px 14px',
                           borderRadius: 6,
-                          background: 'rgba(255,255,255,0.1)',
-                          border: '1px solid rgba(255,255,255,0.2)',
+                          background: 'var(--subtle-bg)',
+                          border: '1px solid var(--subtle-border)',
                           color: '#fff',
                           cursor: 'pointer',
                           display: 'flex',
@@ -2077,8 +2077,8 @@ export function SimulatorConsole({
                       style={{
                         padding: '6px 20px',
                         borderRadius: 6,
-                        background: 'rgba(255,255,255,0.1)',
-                        border: '1px solid rgba(255,255,255,0.2)',
+                        background: 'var(--subtle-bg)',
+                        border: '1px solid var(--subtle-border)',
                         color: '#fff',
                         cursor: 'pointer',
                         display: 'flex',
@@ -2100,9 +2100,9 @@ export function SimulatorConsole({
                         flex: 1,
                         padding: '8px 10px',
                         borderRadius: 6,
-                        background: 'rgba(255,255,255,0.08)',
-                        border: '1px solid rgba(255,255,255,0.15)',
-                        color: '#e2e8f0',
+                        background: 'var(--subtle-bg)',
+                        border: '1px solid var(--subtle-border)',
+                        color: 'var(--text)',
                         fontSize: 11,
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -2156,7 +2156,7 @@ export function SimulatorConsole({
                       <div style={{ fontSize: 11, fontWeight: 700, color: '#f87171', letterSpacing: '0.04em' }}>
                         CAR SIMULATOR · ACTIVE MODEL: TESLA ROADSTER (TRI-MOTOR AWD)
                       </div>
-                      <div style={{ fontSize: 9.5, color: '#94a3b8', marginTop: 2 }}>
+                      <div style={{ fontSize: 9.5, color: 'var(--text-secondary)', marginTop: 2 }}>
                         0–100 km/h: 1.9s (&lt; 1.0s SpaceX Package) · 10,000 Nm Torque · 400+ km/h · 1,000 km Range · Removable Targa Glass Roof
                       </div>
                     </div>
@@ -2185,9 +2185,9 @@ export function SimulatorConsole({
                         justifyContent: 'space-between',
                         padding: '7px 10px',
                         borderRadius: 6,
-                        background: 'rgba(0,0,0,0.3)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        color: '#cbd5e1',
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--subtle-border)',
+                        color: 'var(--text)',
                         cursor: 'pointer',
                         fontSize: 10.5,
                         fontWeight: 600,
@@ -2197,11 +2197,11 @@ export function SimulatorConsole({
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Keyboard size={13} style={{ color: '#f87171' }} />
                         <span>Car Controls Cheatsheet</span>
-                        <span style={{ fontSize: 9.5, color: '#64748b', fontWeight: 400 }}>
+                        <span style={{ fontSize: 9.5, color: 'var(--text-dim)', fontWeight: 400 }}>
                           (W / A / S / D · Space Thrusters · Shift)
                         </span>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#94a3b8', fontSize: 9.5 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--text-secondary)', fontSize: 9.5 }}>
                         <span>{controlsExpanded ? 'Hide' : 'Expand'}</span>
                         {controlsExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                       </div>
@@ -2210,11 +2210,11 @@ export function SimulatorConsole({
                     {controlsExpanded && (
                       <div
                         style={{
-                          background: 'rgba(0,0,0,0.35)',
+                          background: 'var(--input-bg)',
                           padding: '10px 12px',
                           borderRadius: 6,
                           fontSize: 9.5,
-                          color: '#94a3b8',
+                          color: 'var(--text-secondary)',
                           lineHeight: 1.8,
                           display: 'grid',
                           gridTemplateColumns: 'repeat(2, 1fr)',
@@ -2285,7 +2285,7 @@ export function SimulatorConsole({
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#c084fc', letterSpacing: '0.04em' }}>
                     DRONE RECONNAISSANCE · ACTIVE PLATFORM: MICRO-UAV
                   </div>
-                  <div style={{ fontSize: 9.5, color: '#94a3b8', marginTop: 2 }}>
+                  <div style={{ fontSize: 9.5, color: 'var(--text-secondary)', marginTop: 2 }}>
                     24m Operating Ceiling · 360° Sensor Gimbal Pitch · Urban Grid Recon
                   </div>
                 </div>
@@ -2314,9 +2314,9 @@ export function SimulatorConsole({
                     justifyContent: 'space-between',
                     padding: '7px 10px',
                     borderRadius: 6,
-                    background: 'rgba(0,0,0,0.3)',
-                    border: '1px solid rgba(255,255,255,0.08)',
-                    color: '#cbd5e1',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--subtle-border)',
+                    color: 'var(--text)',
                     cursor: 'pointer',
                     fontSize: 10.5,
                     fontWeight: 600,
@@ -2326,11 +2326,11 @@ export function SimulatorConsole({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Keyboard size={13} style={{ color: '#c084fc' }} />
                     <span>Drone Controls Cheatsheet</span>
-                    <span style={{ fontSize: 9.5, color: '#64748b', fontWeight: 400 }}>
+                    <span style={{ fontSize: 9.5, color: 'var(--text-dim)', fontWeight: 400 }}>
                       (W / A / S / D · Gimbal · Shift)
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#94a3b8', fontSize: 9.5 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--text-secondary)', fontSize: 9.5 }}>
                     <span>{controlsExpanded ? 'Hide' : 'Expand'}</span>
                     {controlsExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                   </div>
@@ -2339,11 +2339,11 @@ export function SimulatorConsole({
                 {controlsExpanded && (
                   <div
                     style={{
-                      background: 'rgba(0,0,0,0.35)',
+                      background: 'var(--input-bg)',
                       padding: '10px 12px',
                       borderRadius: 6,
                       fontSize: 9.5,
-                      color: '#94a3b8',
+                      color: 'var(--text-secondary)',
                       lineHeight: 1.8,
                       display: 'grid',
                       gridTemplateColumns: 'repeat(2, 1fr)',
@@ -2403,7 +2403,7 @@ export function SimulatorConsole({
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#6ee7b7', letterSpacing: '0.04em' }}>
                     STREET WALK · ACTIVE PERSPECTIVE: FIRST-PERSON PEDESTRIAN
                   </div>
-                  <div style={{ fontSize: 9.5, color: '#94a3b8', marginTop: 2 }}>
+                  <div style={{ fontSize: 9.5, color: 'var(--text-secondary)', marginTop: 2 }}>
                     1.7m Ground Clamped · Dynamic Footstep Cadence · Eye-Level Exploration
                   </div>
                 </div>
@@ -2432,9 +2432,9 @@ export function SimulatorConsole({
                     justifyContent: 'space-between',
                     padding: '7px 10px',
                     borderRadius: 6,
-                    background: 'rgba(0,0,0,0.3)',
-                    border: '1px solid rgba(255,255,255,0.08)',
-                    color: '#cbd5e1',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--subtle-border)',
+                    color: 'var(--text)',
                     cursor: 'pointer',
                     fontSize: 10.5,
                     fontWeight: 600,
@@ -2444,11 +2444,11 @@ export function SimulatorConsole({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Keyboard size={13} style={{ color: '#6ee7b7' }} />
                     <span>Walk Controls Cheatsheet</span>
-                    <span style={{ fontSize: 9.5, color: '#64748b', fontWeight: 400 }}>
+                    <span style={{ fontSize: 9.5, color: 'var(--text-dim)', fontWeight: 400 }}>
                       (W / A / S / D · Look · Shift)
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#94a3b8', fontSize: 9.5 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--text-secondary)', fontSize: 9.5 }}>
                     <span>{controlsExpanded ? 'Hide' : 'Expand'}</span>
                     {controlsExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                   </div>
@@ -2457,11 +2457,11 @@ export function SimulatorConsole({
                 {controlsExpanded && (
                   <div
                     style={{
-                      background: 'rgba(0,0,0,0.35)',
+                      background: 'var(--input-bg)',
                       padding: '10px 12px',
                       borderRadius: 6,
                       fontSize: 9.5,
-                      color: '#94a3b8',
+                      color: 'var(--text-secondary)',
                       lineHeight: 1.8,
                       display: 'grid',
                       gridTemplateColumns: 'repeat(2, 1fr)',
@@ -2504,12 +2504,12 @@ export function SimulatorConsole({
           {/* ══════════════════════════════════════════════════════════════
               COMMON CITY ENCLAVES (QUICK TELEPORT)
               ══════════════════════════════════════════════════════════════ */}
-          <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
+          <div style={{ borderTop: '1px solid var(--subtle-border)', paddingTop: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span style={{ fontSize: 10, color: '#94a3b8', fontWeight: 600, letterSpacing: '0.04em' }}>
+              <span style={{ fontSize: 10, color: 'var(--text-secondary)', fontWeight: 600, letterSpacing: '0.04em' }}>
                 COMMON CITY ENCLAVES
               </span>
-              <span style={{ fontSize: 9, color: '#64748b' }}>
+              <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>
                 Click to set common simulation target
               </span>
             </div>
@@ -2526,7 +2526,7 @@ export function SimulatorConsole({
                       borderRadius: 6,
                       background: isSelected ? 'rgba(56,189,248,0.18)' : 'rgba(255,255,255,0.03)',
                       border: `1px solid ${isSelected ? '#38bdf8' : 'rgba(255,255,255,0.08)'}`,
-                      color: isSelected ? '#38bdf8' : '#cbd5e1',
+                      color: isSelected ? '#38bdf8' : 'var(--text)',
                       fontSize: 10,
                       fontWeight: isSelected ? 700 : 500,
                       cursor: 'pointer',
@@ -2541,7 +2541,7 @@ export function SimulatorConsole({
                     }}
                     title={`${c.city}, ${c.country} (${c.lat.toFixed(2)}°, ${c.lon.toFixed(2)}°)`}
                   >
-                    <MapPin size={11} style={{ color: isSelected ? '#38bdf8' : '#64748b', flexShrink: 0 }} />
+                    <MapPin size={11} style={{ color: isSelected ? '#38bdf8' : 'var(--text-dim)', flexShrink: 0 }} />
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.city}</span>
                   </button>
                 );

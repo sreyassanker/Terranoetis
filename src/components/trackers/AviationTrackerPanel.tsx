@@ -93,20 +93,20 @@ export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
               onChange={e => { setQuery(e.target.value); setSelected(null); }}
               placeholder="Search callsign, ICAO24 or country..."
               style={{
-                flex: 1, padding: '6px 8px', background: 'rgba(0,0,0,0.3)',
+                flex: 1, padding: '6px 8px', background: 'var(--input-bg)',
                 border: `1px solid ${SOURCE_BG}`, borderRadius: 4,
-                color: '#e2e8f0', fontSize: 11, fontFamily: 'monospace',
+                color: 'var(--text)', fontSize: 11, fontFamily: 'monospace',
               }}
             />
-            {loading ? <Loader2 size={14} style={{ color: SOURCE_COLOR, alignSelf: 'center', animation: 'spin 1s linear infinite' }} /> : <Search size={14} style={{ color: '#64748b', alignSelf: 'center' }} />}
+            {loading ? <Loader2 size={14} style={{ color: SOURCE_COLOR, alignSelf: 'center', animation: 'spin 1s linear infinite' }} /> : <Search size={14} style={{ color: 'var(--text-dim)', alignSelf: 'center' }} />}
           </div>
-          <div style={{ color: '#64748b', fontSize: 9, marginTop: 4 }}>
+          <div style={{ color: 'var(--text-dim)', fontSize: 9, marginTop: 4 }}>
             {loading ? 'Loading live flights...' : `${allFlights.length.toLocaleString()} live aircraft`}
           </div>
 
           {/* Quick-Pick Featured Presets */}
           <div style={{ marginTop: 8 }}>
-            <div style={{ fontSize: 9, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
+            <div style={{ fontSize: 9, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
               Quick Filters
             </div>
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -129,7 +129,7 @@ export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
                     borderRadius: 4,
                     background: query.toLowerCase() === preset.q.toLowerCase() ? 'rgba(96,165,250,0.25)' : 'rgba(255,255,255,0.05)',
                     border: query.toLowerCase() === preset.q.toLowerCase() ? '1px solid #60a5fa' : '1px solid rgba(255,255,255,0.1)',
-                    color: query.toLowerCase() === preset.q.toLowerCase() ? '#60a5fa' : '#cbd5e1',
+                    color: query.toLowerCase() === preset.q.toLowerCase() ? '#60a5fa' : 'var(--text)',
                     fontSize: 10,
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
@@ -142,29 +142,29 @@ export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
           </div>
 
           {suggestions.length > 0 && !selected && (
-            <div style={{ marginTop: 8, maxHeight: 250, overflowY: 'auto', borderRadius: 6, background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(96,165,250,0.2)' }}>
+            <div style={{ marginTop: 8, maxHeight: 250, overflowY: 'auto', borderRadius: 6, background: 'var(--input-bg)', border: '1px solid rgba(96,165,250,0.2)' }}>
               {suggestions.map(f => (
                 <div
                   key={f.icao24}
                   onClick={() => handleSelect(f)}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 6, padding: '7px 9px',
-                    cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.04)',
+                    cursor: 'pointer', borderBottom: '1px solid var(--subtle-border)',
                   }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'rgba(96,165,250,0.12)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                 >
-                  <Plane size={12} style={{ color: f.onGround ? '#64748b' : SOURCE_COLOR, flexShrink: 0 }} />
+                  <Plane size={12} style={{ color: f.onGround ? 'var(--text-dim)' : SOURCE_COLOR, flexShrink: 0 }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                       <span style={{ color: '#f8fafc', fontSize: 10, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.callsign}</span>
                       <span style={{ fontSize: 8, padding: '1px 4px', borderRadius: 3, background: SOURCE_BG, color: SOURCE_COLOR, flexShrink: 0 }}>{f.icao24}</span>
                     </div>
-                    <div style={{ color: '#94a3b8', fontSize: 9 }}>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: 9 }}>
                       {f.country ?? 'Unknown'}{f.alt != null ? ` · ${Math.round(mToFt(f.alt)).toLocaleString()} ft` : ''}
                     </div>
                   </div>
-                  <Globe size={10} style={{ color: '#64748b', flexShrink: 0 }} />
+                  <Globe size={10} style={{ color: 'var(--text-dim)', flexShrink: 0 }} />
                 </div>
               ))}
             </div>
@@ -183,10 +183,10 @@ export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
               <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(96, 165, 250, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', color: '#60a5fa' }}>
                 <Plane size={16} />
               </div>
-              <div style={{ color: '#e2e8f0', fontSize: 11, fontWeight: 600, marginBottom: 4 }}>
+              <div style={{ color: 'var(--text)', fontSize: 11, fontWeight: 600, marginBottom: 4 }}>
                 Live ADS-B Transponder Radar
               </div>
-              <div style={{ color: '#94a3b8', fontSize: 10, lineHeight: 1.4, marginBottom: 8 }}>
+              <div style={{ color: 'var(--text-secondary)', fontSize: 10, lineHeight: 1.4, marginBottom: 8 }}>
                 Select an airline filter above or search by callsign, ICAO24 hex code, or country to inspect live altitude, heading, airspeed, and cockpit travel view.
               </div>
               <div style={{ fontSize: 9, color: '#60a5fa', fontFamily: 'monospace' }}>
@@ -201,8 +201,8 @@ export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <Plane size={18} style={{ color: SOURCE_COLOR }} />
               <div>
-                <div style={{ color: '#e2e8f0', fontSize: 12, fontWeight: 600 }}>{selected.callsign}</div>
-                <div style={{ color: '#64748b', fontSize: 9 }}>
+                <div style={{ color: 'var(--text)', fontSize: 12, fontWeight: 600 }}>{selected.callsign}</div>
+                <div style={{ color: 'var(--text-dim)', fontSize: 9 }}>
                   <span style={{ padding: '1px 4px', borderRadius: 3, background: SOURCE_BG, color: SOURCE_COLOR, fontSize: 8 }}>{selected.icao24}</span>
                   {selected.country ? ` · ${selected.country}` : ''}
                 </div>
@@ -221,8 +221,8 @@ export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
                 selected.squawk ? [{ label: 'Squawk', value: selected.squawk }] : [],
               ).map(d => (
                 <div key={d.label} style={{ padding: '6px 8px', borderRadius: 4, background: 'rgba(96,165,250,0.05)', border: '1px solid rgba(96,165,250,0.08)' }}>
-                  <div style={{ color: '#64748b', fontSize: 8, textTransform: 'uppercase' }}>{d.label}</div>
-                  <div style={{ color: '#e2e8f0', fontSize: 11, fontFamily: 'monospace' }}>{d.value}</div>
+                  <div style={{ color: 'var(--text-dim)', fontSize: 8, textTransform: 'uppercase' }}>{d.label}</div>
+                  <div style={{ color: 'var(--text)', fontSize: 11, fontFamily: 'monospace' }}>{d.value}</div>
                 </div>
               ))}
             </div>

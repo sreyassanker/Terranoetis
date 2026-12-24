@@ -53,7 +53,7 @@ function AxisYLabel({ viewBox, children, fill }: {
   const cx = vb.x + 6;
   const cy = vb.y + vb.height - 60;
   return (
-    <text x={cx} y={cy} transform={`rotate(-90 ${cx} ${cy})`} textAnchor="middle" fill={fill ?? '#94a3b8'} fontSize={10}>
+    <text x={cx} y={cy} transform={`rotate(-90 ${cx} ${cy})`} textAnchor="middle" fill={fill ?? 'var(--text-secondary)'} fontSize={10}>
       {children}
     </text>
   );
@@ -61,7 +61,7 @@ function AxisYLabel({ viewBox, children, fill }: {
 
 const tooltipStyle = {
   background: 'rgba(15,23,42,0.95)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  border: '1px solid var(--subtle-border)',
   fontSize: 10,
   borderRadius: 6,
 };
@@ -91,15 +91,15 @@ export function ToolResultChart({ vizType, series, unit, color, colorStops }: Pr
     return unit ? `Value (${unit})` : 'Value';
   };
   const yLabel = yLabelFor(vizType);
-  const labelStyle = { fontSize: 10, fill: '#94a3b8' };
-  const titleStyle: React.CSSProperties = { fontSize: 9, color: '#94a3b8', marginBottom: 2, fontFamily: 'JetBrains Mono, monospace' };
+  const labelStyle = { fontSize: 10, fill: 'var(--text-secondary)' };
+  const titleStyle: React.CSSProperties = { fontSize: 9, color: 'var(--text-secondary)', marginBottom: 2, fontFamily: 'JetBrains Mono, monospace' };
 
   // Clean numeric tick values: avoid full float precision ("0.37275937…"),
   // huge integers ("3000000000000000000") and cramped exponential ticks.
   const fmtTick = (v: unknown): string => {
     return typeof v === 'number' ? formatSciCompact(v) : String(v ?? '');
   };
-  const tickProps = { fontSize: 10, fill: '#64748b' };
+  const tickProps = { fontSize: 10, fill: 'var(--text-dim)' };
 
   const axisLabel = (viz: string) => {
     switch (viz) {

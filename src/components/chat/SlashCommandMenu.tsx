@@ -103,7 +103,7 @@ export function SlashCommandMenu({
                   justifyContent: 'center',
                   width: 22,
                   height: 22,
-                  color: isSelected ? '#0284c7' : '#64748b',
+                  color: isSelected ? '#0284c7' : 'var(--text-dim)',
                   flexShrink: 0,
                 }}
               >
@@ -126,7 +126,7 @@ export function SlashCommandMenu({
                 <span
                   style={{
                     fontSize: 11,
-                    color: isSelected ? '#334155' : '#64748b',
+                    color: isSelected ? 'var(--text-muted)' : 'var(--text-dim)',
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',

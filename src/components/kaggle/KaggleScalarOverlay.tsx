@@ -588,7 +588,7 @@ export function KaggleScalarOverlay({
     <div
       style={{
         position: 'absolute', bottom: 80, right: 20, zIndex: 100,
-        background: 'rgba(0,0,0,0.82)', backdropFilter: 'blur(10px)',
+        background: 'var(--input-bg)', backdropFilter: 'blur(10px)',
         borderRadius: 8, padding: '10px 13px', fontSize: 11, color: '#fff',
         border: `1px solid ${config.accent}60`, maxWidth: 280,
       }}
@@ -620,7 +620,7 @@ export function KaggleScalarOverlay({
                 onMouseLeave={() => setDismissHovered(false)}
                 style={{
                   background: dismissHovered ? 'rgba(255,255,255,0.25)' : 'rgba(255,255,255,0.1)',
-                  border: '1px solid rgba(255,255,255,0.25)',
+                  border: '1px solid var(--subtle-border)',
                   borderRadius: 4, color: '#fff', fontSize: 10,
                   padding: '2px 8px', cursor: 'pointer',
                   transition: 'background 0.15s ease',

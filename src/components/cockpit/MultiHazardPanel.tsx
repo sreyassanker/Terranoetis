@@ -866,7 +866,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
         <button key={tab} onClick={() => setActiveTab(tab)}
           style={{ padding: '2px 10px', fontSize: 10, fontWeight: 600, cursor: 'pointer',
             background: activeTab === tab ? 'rgba(139,92,246,0.4)' : 'transparent',
-            border: 'none', borderRadius: 4, color: activeTab === tab ? '#8b5cf6' : '#475569' }}>
+            border: 'none', borderRadius: 4, color: activeTab === tab ? '#8b5cf6' : 'var(--text-dim)' }}>
           {tab === 'chain' ? 'Chain' : 'What-If'}
         </button>
       ))}
@@ -916,7 +916,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
             </div>
             {categories.map(cat => (
               <div key={cat} style={{ marginBottom: 6, padding: '4px 6px', borderRadius: 4, background: 'rgba(10,10,30,0.92)', border: '1px solid var(--border)' }}>
-                <div style={{ fontSize: 8, color: '#94a3b8', marginBottom: 4, textTransform: 'uppercase', fontWeight: 600 }}>{cat}</div>
+                <div style={{ fontSize: 8, color: 'var(--text-secondary)', marginBottom: 4, textTransform: 'uppercase', fontWeight: 600 }}>{cat}</div>
                 {AVAILABLE_TOOLS.filter(t => t.category === cat).map(tool => {
                   const meta = TOOL_META[tool.name];
                   return (
@@ -956,16 +956,16 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
             <div style={{ display: 'flex', gap: 6, padding: '4px 10px', borderBottom: '1px solid var(--border)', alignItems: 'center' }}>
               <span style={{ fontSize: 8, fontWeight: 600, color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>Date Range</span>
               <input type="date" value={rangeStartDate} onChange={e => setRangeStartDate(e.target.value)}
-                style={{ flex: 1, fontSize: 8, padding: '1px 4px', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)', borderRadius: 3, color: 'var(--text-dim)', outline: 'none' }}
+                style={{ flex: 1, fontSize: 8, padding: '1px 4px', background: 'var(--subtle-bg)', border: '1px solid var(--border)', borderRadius: 3, color: 'var(--text-dim)', outline: 'none' }}
                 placeholder="Start date" />
               <input type="time" value={rangeStartTime} onChange={e => setRangeStartTime(e.target.value)}
-                style={{ width: 95, fontSize: 8, padding: '1px 4px', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)', borderRadius: 3, color: 'var(--text-dim)', outline: 'none' }} />
+                style={{ width: 95, fontSize: 8, padding: '1px 4px', background: 'var(--subtle-bg)', border: '1px solid var(--border)', borderRadius: 3, color: 'var(--text-dim)', outline: 'none' }} />
               <span style={{ fontSize: 8, color: 'var(--text-dim2)' }}>→</span>
               <input type="date" value={rangeEndDate} onChange={e => setRangeEndDate(e.target.value)}
-                style={{ flex: 1, fontSize: 8, padding: '1px 4px', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)', borderRadius: 3, color: 'var(--text-dim)', outline: 'none' }}
+                style={{ flex: 1, fontSize: 8, padding: '1px 4px', background: 'var(--subtle-bg)', border: '1px solid var(--border)', borderRadius: 3, color: 'var(--text-dim)', outline: 'none' }}
                 placeholder="End date" />
               <input type="time" value={rangeEndTime} onChange={e => setRangeEndTime(e.target.value)}
-                style={{ width: 95, fontSize: 8, padding: '1px 4px', background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)', borderRadius: 3, color: 'var(--text-dim)', outline: 'none' }} />
+                style={{ width: 95, fontSize: 8, padding: '1px 4px', background: 'var(--subtle-bg)', border: '1px solid var(--border)', borderRadius: 3, color: 'var(--text-dim)', outline: 'none' }} />
             </div>
 
             {chain.length === 0 ? (
@@ -991,7 +991,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
                   const prob = causalProbs[step.tool];
                   return (
                     <div key={step.id} style={{ padding: '6px 8px', marginBottom: 4, borderRadius: 6,
-                      background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)',
+                      background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                       borderLeft: `3px solid ${meta?.color ?? 'var(--accent)'}` }}>
                       {/* Header row */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
@@ -1024,7 +1024,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
                       {/* Params */}
                       <input value={step.params} onChange={e => updateParams(step.id, e.target.value)}
                         style={{ width: '100%', fontSize: 8, padding: '2px 4px', marginTop: 2, marginBottom: 2,
-                          background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)',
+                          background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                           borderRadius: 3, color: 'var(--text-dim)', fontFamily: 'monospace', outline: 'none',
                           boxSizing: 'border-box' }}
                         placeholder='Auto from study area' spellCheck={false} />
@@ -1162,7 +1162,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
                   {executing ? '⏳ Executing...' : '▶ Run Chain'}
                 </button>
                 <button onClick={exportChain} disabled={chain.length === 0}
-                  style={{ padding: '4px 10px', fontSize: 10, background: 'rgba(255,255,255,0.04)',
+                  style={{ padding: '4px 10px', fontSize: 10, background: 'var(--subtle-bg)',
                     border: '1px solid var(--border)', borderRadius: 6, color: 'var(--text-dim)',
                     cursor: chain.length === 0 ? 'default' : 'pointer', opacity: chain.length === 0 ? 0.3 : 1 }}>
                   Export
@@ -1170,7 +1170,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
                 <button onClick={emailReport} disabled={emailing || Object.keys(causalProbs).length === 0}
                   title="Email the fused risk report"
                   style={{ padding: '4px 10px', fontSize: 10, background: 'rgba(34,197,94,0.08)',
-                    border: '1px solid rgba(34,197,94,0.25)', borderRadius: 6, color: emailing ? '#64748b' : '#4ade80',
+                    border: '1px solid rgba(34,197,94,0.25)', borderRadius: 6, color: emailing ? 'var(--text-dim)' : '#4ade80',
                     cursor: emailing || Object.keys(causalProbs).length === 0 ? 'default' : 'pointer',
                     opacity: Object.keys(causalProbs).length === 0 ? 0.4 : 1 }}>
                   {emailing ? '⏳ Sending…' : '✉ Email Report'}
@@ -1198,7 +1198,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
               </div>
               {causalState && (
                 <div style={{ fontSize: 8, color: 'var(--text-dim2)', marginBottom: 8, padding: '4px 8px',
-                  background: 'rgba(255,255,255,0.03)', borderRadius: 4, border: '1px solid var(--border)' }}>
+                  background: 'var(--subtle-bg)', borderRadius: 4, border: '1px solid var(--border)' }}>
                   Info gain: {causalState.informationGain.toFixed(3)} bits | Nodes: {Object.keys(causalState.beliefs).length}
                 </div>
               )}
@@ -1236,7 +1236,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                   {scenarioDiffs.slice(0, 8).map(d => (
                     <div key={d.toolId} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px',
-                      background: 'rgba(255,255,255,0.03)', borderRadius: 6, border: '1px solid var(--border)', fontSize: 9 }}>
+                      background: 'var(--subtle-bg)', borderRadius: 6, border: '1px solid var(--border)', fontSize: 9 }}>
                       <span style={{ width: 22, height: 16, borderRadius: 3, fontSize: 7, fontWeight: 700,
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
                         background: (TOOL_META[d.toolId]?.color ?? '#666') + '22', color: TOOL_META[d.toolId]?.color ?? '#666' }}>

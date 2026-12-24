@@ -129,25 +129,25 @@ const MarketTab: React.FC = () => {
   return (
     <div style={{ padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <BarChart3 size={12} /> Live Market Data
         </div>
         <RefreshCw
           size={12}
-          style={{ color: '#64748b', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
+          style={{ color: 'var(--text-dim)', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
           onClick={() => fetchQuotes(true)}
         />
       </div>
-      {loading && <div style={{ color: '#64748b', fontSize: 12 }}>Loading market data...</div>}
+      {loading && <div style={{ color: 'var(--text-dim)', fontSize: 12 }}>Loading market data...</div>}
       {error && (
         <div style={{ color: '#ef4444', fontSize: 12, padding: 8, background: 'rgba(239,68,68,0.1)', borderRadius: 6 }}>
           <AlertTriangle size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />
           {error}
-          <div style={{ color: '#94a3b8', marginTop: 4 }}>Set FINNHUB_API_KEY in .env for live quotes</div>
+          <div style={{ color: 'var(--text-secondary)', marginTop: 4 }}>Set FINNHUB_API_KEY in .env for live quotes</div>
         </div>
       )}
       {!loading && !error && quotes.length === 0 && (
-        <div style={{ color: '#64748b', fontSize: 12, textAlign: 'center', padding: 20 }}>
+        <div style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', padding: 20 }}>
           <Radio size={20} style={{ marginBottom: 8, opacity: 0.4 }} />
           <div>No market data available</div>
           <div style={{ fontSize: 10, marginTop: 4 }}>Configure FINNHUB_API_KEY in .env</div>
@@ -170,17 +170,17 @@ const MarketTab: React.FC = () => {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
-                {isExpanded ? <ChevronDown size={10} color="#818cf8" /> : <ChevronRight size={10} color="#64748b" />}
+                {isExpanded ? <ChevronDown size={10} color="#818cf8" /> : <ChevronRight size={10} color="var(--text-dim)" />}
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0' }}>{q.name || q.symbol}</div>
-                  <div style={{ fontSize: 10, color: '#64748b', fontFamily: 'monospace' }}>{q.symbol}</div>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{q.name || q.symbol}</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-dim)', fontFamily: 'monospace' }}>{q.symbol}</div>
                 </div>
               </div>
               {q.sparkline && q.sparkline.length > 1 && !isExpanded && (
                 <Sparkline data={q.sparkline} color={changeColor} />
               )}
               <div style={{ textAlign: 'right', marginLeft: 8 }}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0', fontFamily: 'monospace' }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', fontFamily: 'monospace' }}>
                   {q.price != null ? q.price.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}
                 </div>
                 {q.changePct != null && (
@@ -219,7 +219,7 @@ const MarketTab: React.FC = () => {
                   </div>
                 )}
                 {/* Stats Grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 12px', padding: '6px 8px', background: 'rgba(0,0,0,0.2)', borderRadius: 4 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 12px', padding: '6px 8px', background: 'var(--input-bg)', borderRadius: 4 }}>
                   <StatRow label="Price" value={q.price != null ? `$${q.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}` : '—'} />
                   <StatRow label="Change" value={q.change != null ? `${q.change >= 0 ? '+' : ''}$${Math.abs(q.change).toFixed(2)}` : '—'} color={changeColor} />
                   <StatRow label="Change %" value={q.changePct != null ? `${q.changePct >= 0 ? '+' : ''}${q.changePct.toFixed(2)}%` : '—'} color={changeColor} />
@@ -304,18 +304,18 @@ const EnergyTab: React.FC = () => {
   return (
     <div style={{ padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Zap size={12} /> Energy & Commodities
         </div>
         <RefreshCw
           size={12}
-          style={{ color: '#64748b', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
+          style={{ color: 'var(--text-dim)', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
           onClick={() => fetchData(true)}
         />
       </div>
-      {loading && <div style={{ color: '#64748b', fontSize: 12 }}>Loading energy data...</div>}
+      {loading && <div style={{ color: 'var(--text-dim)', fontSize: 12 }}>Loading energy data...</div>}
       {displayMetrics.map((m) => {
-        const trendColor = m.trend === 'up' ? '#22c55e' : m.trend === 'down' ? '#ef4444' : '#64748b';
+        const trendColor = m.trend === 'up' ? '#22c55e' : m.trend === 'down' ? '#ef4444' : 'var(--text-dim)';
         const isExpanded = expanded === m.id;
         return (
           <div key={m.id} style={{ marginBottom: 4 }}>
@@ -330,14 +330,14 @@ const EnergyTab: React.FC = () => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {isExpanded ? <ChevronDown size={10} color="#eab308" /> : <ChevronRight size={10} color="#64748b" />}
+                  {isExpanded ? <ChevronDown size={10} color="#eab308" /> : <ChevronRight size={10} color="var(--text-dim)" />}
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0' }}>{m.name}</div>
-                    <div style={{ fontSize: 10, color: '#64748b' }}>{m.unit}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{m.name}</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-dim)' }}>{m.unit}</div>
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: '#e2e8f0', fontFamily: 'monospace' }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)', fontFamily: 'monospace' }}>
                     {m.current > 0 ? `$${m.current.toFixed(2)}` : '—'}
                   </div>
                   <div style={{ fontSize: 10, color: trendColor, fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: 2, justifyContent: 'flex-end' }}>
@@ -373,7 +373,7 @@ const EnergyTab: React.FC = () => {
                     />
                   </div>
                 )}
-                <div style={{ padding: '6px 8px', background: 'rgba(0,0,0,0.2)', borderRadius: 4 }}>
+                <div style={{ padding: '6px 8px', background: 'var(--input-bg)', borderRadius: 4 }}>
                   <StatRow label="Current Price" value={m.current > 0 ? `$${m.current.toFixed(2)}` : '—'} />
                   <StatRow label="Change" value={`${m.changePct >= 0 ? '+' : ''}${m.changePct.toFixed(1)}%`} color={trendColor} />
                   <StatRow label="Unit" value={m.unit} />
@@ -388,7 +388,7 @@ const EnergyTab: React.FC = () => {
         <div style={{ fontSize: 10, color: '#22c55e', marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
           <Info size={10} /> Real-time EIA data
         </div>
-        <div style={{ fontSize: 10, color: '#94a3b8' }}>
+        <div style={{ fontSize: 10, color: 'var(--text-secondary)' }}>
           Configure EIA_API_KEY in .env for live energy data from the US Energy Information Administration.
         </div>
       </div>
@@ -487,20 +487,20 @@ const GeopoliticalTab: React.FC<{ onFlyTo: (lat: number, lon: number, opts?: { h
   return (
     <div style={{ padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Globe size={12} /> Geopolitical Risk
         </div>
         <RefreshCw
           size={12}
-          style={{ color: '#64748b', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
+          style={{ color: 'var(--text-dim)', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
           onClick={() => fetchData(true)}
         />
       </div>
-      {loading && <div style={{ color: '#64748b', fontSize: 12 }}>Loading risk data...</div>}
+      {loading && <div style={{ color: 'var(--text-dim)', fontSize: 12 }}>Loading risk data...</div>}
       {displayRisks.map((r) => {
-        const color = riskColors[r.level] || '#64748b';
+        const color = riskColors[r.level] || 'var(--text-dim)';
         const isExpanded = expanded === r.code;
-        const deltaColor = r.delta > 0 ? '#ef4444' : r.delta < 0 ? '#22c55e' : '#64748b';
+        const deltaColor = r.delta > 0 ? '#ef4444' : r.delta < 0 ? '#22c55e' : 'var(--text-dim)';
         return (
           <div key={r.code} style={{ marginBottom: 4 }}>
             <div
@@ -522,9 +522,9 @@ const GeopoliticalTab: React.FC<{ onFlyTo: (lat: number, lon: number, opts?: { h
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {isExpanded ? <ChevronDown size={10} color={color} /> : <ChevronRight size={10} color="#64748b" />}
+                  {isExpanded ? <ChevronDown size={10} color={color} /> : <ChevronRight size={10} color="var(--text-dim)" />}
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0' }}>{r.country}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{r.country}</div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
                       <div style={{ width: 6, height: 6, borderRadius: '50%', background: color }} />
                       <span style={{ fontSize: 10, color, textTransform: 'capitalize' }}>{r.level}</span>
@@ -540,7 +540,7 @@ const GeopoliticalTab: React.FC<{ onFlyTo: (lat: number, lon: number, opts?: { h
                 </div>
               </div>
               {/* Score bar */}
-              <div style={{ marginTop: 6, height: 3, background: 'rgba(255,255,255,0.08)', borderRadius: 2 }}>
+              <div style={{ marginTop: 6, height: 3, background: 'var(--subtle-bg)', borderRadius: 2 }}>
                 <div style={{ height: '100%', width: `${r.score}%`, background: color, borderRadius: 2, transition: 'width 0.5s' }} />
               </div>
             </div>
@@ -552,16 +552,16 @@ const GeopoliticalTab: React.FC<{ onFlyTo: (lat: number, lon: number, opts?: { h
                 animation: 'fadeIn 0.2s ease',
               }}>
                 <div style={{ marginBottom: 10 }}>
-                  <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 4 }}>Event Activity (20 days)</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-secondary)', marginBottom: 4 }}>Event Activity (20 days)</div>
                                     {(eventTimeline[r.code] && eventTimeline[r.code]!.length >= 1) ? (
                     <DetailLineChart data={eventTimeline[r.code]!} color={color} width={340} height={80} showArea showGrid />
                   ) : (
-                    <div style={{ height: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: 10 }}>
+                    <div style={{ height: 80, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-dim)', fontSize: 10 }}>
                       {eventTimeline[r.code] ? 'No events in this region' : 'Loading event data...'}
                     </div>
                   )}
                 </div>
-                <div style={{ padding: '6px 8px', background: 'rgba(0,0,0,0.2)', borderRadius: 4 }}>
+                <div style={{ padding: '6px 8px', background: 'var(--input-bg)', borderRadius: 4 }}>
                   <StatRow label="Risk Score" value={`${r.score}/100`} color={color} />
                   <StatRow label="Threat Level" value={r.level.toUpperCase()} color={color} />
                   <StatRow label="30-Day Change" value={`${r.delta > 0 ? '+' : ''}${r.delta}`} color={deltaColor} />
@@ -622,25 +622,25 @@ const CorrelationTab: React.FC = () => {
   return (
     <div style={{ padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Link size={12} /> Cross-Source Signals
         </div>
         <RefreshCw
           size={12}
-          style={{ color: '#64748b', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
+          style={{ color: 'var(--text-dim)', cursor: 'pointer', opacity: refreshing ? 0.5 : 1, transition: 'transform 0.3s', transform: refreshing ? 'rotate(180deg)' : 'none' }}
           onClick={() => fetchData(true)}
         />
       </div>
-      {loading && <div style={{ color: '#64748b', fontSize: 12 }}>Analyzing signals...</div>}
+      {loading && <div style={{ color: 'var(--text-dim)', fontSize: 12 }}>Analyzing signals...</div>}
       {!loading && cards.length === 0 && (
-        <div style={{ color: '#64748b', fontSize: 12, textAlign: 'center', padding: 20 }}>
+        <div style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', padding: 20 }}>
           <Eye size={20} style={{ marginBottom: 8, opacity: 0.4 }} />
           <div>No convergence patterns detected</div>
           <div style={{ marginTop: 4, fontSize: 10 }}>The correlation engine analyzes signals across domains in real-time.</div>
         </div>
       )}
       {cards.map((card) => {
-        const color = domainColors[card.domain] || '#64748b';
+        const color = domainColors[card.domain] || 'var(--text-dim)';
         const isExpanded = expanded === card.id;
         return (
           <div key={card.id} style={{ marginBottom: 4 }}>
@@ -655,19 +655,19 @@ const CorrelationTab: React.FC = () => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                  {isExpanded ? <ChevronDown size={10} color={color} style={{ marginTop: 3, flexShrink: 0 }} /> : <ChevronRight size={10} color="#64748b" style={{ marginTop: 3, flexShrink: 0 }} />}
+                  {isExpanded ? <ChevronDown size={10} color={color} style={{ marginTop: 3, flexShrink: 0 }} /> : <ChevronRight size={10} color="var(--text-dim)" style={{ marginTop: 3, flexShrink: 0 }} />}
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: '#e2e8f0', lineHeight: 1.3 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text)', lineHeight: 1.3 }}>
                       {card.title}
                     </div>
                     <div style={{ display: 'flex', gap: 6, marginTop: 4, alignItems: 'center' }}>
                       <span style={{ fontSize: 9, color, background: `${color}20`, padding: '2px 6px', borderRadius: 4, textTransform: 'capitalize' }}>
                         {card.domain}
                       </span>
-                      <span style={{ fontSize: 9, color: '#64748b', display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <span style={{ fontSize: 9, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 2 }}>
                         <Radio size={8} /> {card.signals} signals
                       </span>
-                      {card.trend === 'escalating' ? <TrendingUp size={9} color="#ef4444" style={{display:'inline'}} /> : card.trend === 'de-escalating' ? <TrendingDown size={9} color="#22c55e" style={{display:'inline'}} /> : <ArrowRight size={9} color="#64748b" style={{display:'inline'}} />}
+                      {card.trend === 'escalating' ? <TrendingUp size={9} color="#ef4444" style={{display:'inline'}} /> : card.trend === 'de-escalating' ? <TrendingDown size={9} color="#22c55e" style={{display:'inline'}} /> : <ArrowRight size={9} color="var(--text-dim)" style={{display:'inline'}} />}
                     </div>
                   </div>
                 </div>
@@ -688,31 +688,31 @@ const CorrelationTab: React.FC = () => {
               }}>
                 {/* Signal strength bars */}
                 <div style={{ marginBottom: 10 }}>
-                  <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 6 }}>Signal Components</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-secondary)', marginBottom: 6 }}>Signal Components</div>
                   {Array.from({ length: Math.min(card.signals, 5) }, (_, i) => {
                     const strength = Math.min(100, Math.max(10, card.score - 10 + Math.sin(i * 2.1) * 20));
                     return (
                       <div key={i} style={{ marginBottom: 4 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
-                          <span style={{ fontSize: 9, color: '#94a3b8' }}>Source {i + 1}</span>
+                          <span style={{ fontSize: 9, color: 'var(--text-secondary)' }}>Source {i + 1}</span>
                           <span style={{ fontSize: 9, color, fontFamily: 'monospace' }}>{strength.toFixed(0)}%</span>
                         </div>
-                        <div style={{ height: 3, background: 'rgba(255,255,255,0.06)', borderRadius: 2 }}>
+                        <div style={{ height: 3, background: 'var(--subtle-bg)', borderRadius: 2 }}>
                           <div style={{ height: '100%', width: `${strength}%`, background: color, borderRadius: 2, transition: 'width 0.5s' }} />
                         </div>
                       </div>
                     );
                   })}
                 </div>
-                <div style={{ padding: '6px 8px', background: 'rgba(0,0,0,0.2)', borderRadius: 4 }}>
+                <div style={{ padding: '6px 8px', background: 'var(--input-bg)', borderRadius: 4 }}>
                   <StatRow label="Convergence Score" value={`${card.score}/100`} color={card.score >= 70 ? '#ef4444' : card.score >= 40 ? '#f59e0b' : '#22c55e'} />
                   <StatRow label="Domain" value={card.domain.charAt(0).toUpperCase() + card.domain.slice(1)} color={color} />
                   <StatRow label="Active Signals" value={`${card.signals}`} />
                   <StatRow label="Trend" value={card.trend.charAt(0).toUpperCase() + card.trend.slice(1)} color={card.trend === 'escalating' ? '#ef4444' : '#22c55e'} />
                 </div>
                 {card.assessment && (
-                  <div style={{ marginTop: 8, padding: '8px 10px', background: 'rgba(0,0,0,0.15)', borderRadius: 4, borderLeft: `3px solid ${color}` }}>
-                    <div style={{ fontSize: 10, color: '#94a3b8', fontStyle: 'italic', lineHeight: 1.4 }}>
+                  <div style={{ marginTop: 8, padding: '8px 10px', background: 'var(--input-bg)', borderRadius: 4, borderLeft: `3px solid ${color}` }}>
+                    <div style={{ fontSize: 10, color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.4 }}>
                       {card.assessment}
                     </div>
                   </div>
@@ -767,10 +767,10 @@ const SentimentTab: React.FC = () => {
   return (
     <div style={{ padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Brain size={12} /> AI Sentiment Analysis
         </div>
-        <span style={{ fontSize: 9, color: '#475569' }}>Xoomar Pulse</span>
+        <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>Xoomar Pulse</span>
       </div>
       {/* Filter chips */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 10, flexWrap: 'wrap' }}>
@@ -778,33 +778,33 @@ const SentimentTab: React.FC = () => {
           <button key={k} onClick={() => setFilter(k)} style={{
             padding: '3px 10px', borderRadius: 12, border: `1px solid ${filter === k ? '#818cf8' : 'rgba(255,255,255,0.1)'}`,
             background: filter === k ? 'rgba(129,140,248,0.15)' : 'transparent',
-            color: filter === k ? '#818cf8' : '#64748b', fontSize: 10, cursor: 'pointer', textTransform: 'capitalize',
+            color: filter === k ? '#818cf8' : 'var(--text-dim)', fontSize: 10, cursor: 'pointer', textTransform: 'capitalize',
           }}>
             {k}
           </button>
         ))}
       </div>
-      {loading && <div style={{ color: '#64748b', fontSize: 12 }}>Loading sentiment data...</div>}
+      {loading && <div style={{ color: 'var(--text-dim)', fontSize: 12 }}>Loading sentiment data...</div>}
       {filtered.map((a: Record<string, unknown>) => {
         const composite = formatScore(a.composite as number);
-        const barColor = composite > 0.3 ? '#22c55e' : composite < -0.3 ? '#ef4444' : '#64748b';
+        const barColor = composite > 0.3 ? '#22c55e' : composite < -0.3 ? '#ef4444' : 'var(--text-dim)';
         const barWidth = Math.abs(composite) * 100;
         return (
-          <div key={`${a.slug}-${a.window}`} style={{ marginBottom: 6, padding: '8px 10px', borderRadius: 6, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div key={`${a.slug}-${a.window}`} style={{ marginBottom: 6, padding: '8px 10px', borderRadius: 6, background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: kindColors[a.kind as string] || '#64748b' }} />
-                <span style={{ fontSize: 11, fontWeight: 600, color: '#e2e8f0' }}>{a.name as string}</span>
-                <span style={{ fontSize: 9, color: '#475569', textTransform: 'uppercase' }}>{a.kind as string}</span>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: kindColors[a.kind as string] || 'var(--text-dim)' }} />
+                <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text)' }}>{a.name as string}</span>
+                <span style={{ fontSize: 9, color: 'var(--text-dim)', textTransform: 'uppercase' }}>{a.kind as string}</span>
               </div>
               <span style={{ fontSize: 12, fontWeight: 700, color: barColor, fontFamily: 'monospace' }}>
                 {(composite * 100).toFixed(0)}
               </span>
             </div>
-            <div style={{ height: 3, background: 'rgba(255,255,255,0.06)', borderRadius: 2, marginBottom: 4 }}>
+            <div style={{ height: 3, background: 'var(--subtle-bg)', borderRadius: 2, marginBottom: 4 }}>
               <div style={{ height: '100%', width: `${Math.min(100, barWidth)}%`, background: barColor, borderRadius: 2, transition: 'width 0.5s' }} />
             </div>
-            <div style={{ display: 'flex', gap: 12, fontSize: 9, color: '#64748b' }}>
+            <div style={{ display: 'flex', gap: 12, fontSize: 9, color: 'var(--text-dim)' }}>
               {a.newsScore != null && <span>News: {(formatScore(a.newsScore) * 100).toFixed(0)}</span>}
               {a.crowdScore != null && <span>Crowd: {(formatScore(a.crowdScore) * 100).toFixed(0)}</span>}
               {a.institutionalScore != null && <span>Inst: {(formatScore(a.institutionalScore) * 100).toFixed(0)}</span>}
@@ -813,12 +813,12 @@ const SentimentTab: React.FC = () => {
         );
       })}
       {!loading && filtered.length === 0 && (
-        <div style={{ color: '#64748b', fontSize: 12, textAlign: 'center', padding: 20 }}>
+        <div style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', padding: 20 }}>
           <Brain size={20} style={{ marginBottom: 8, opacity: 0.4 }} />
           <div>No sentiment data available</div>
         </div>
       )}
-      <div style={{ marginTop: 8, padding: '6px 8px', background: 'rgba(129,140,248,0.06)', borderRadius: 6, fontSize: 9, color: '#64748b', display: 'flex', alignItems: 'center', gap: 4 }}>
+      <div style={{ marginTop: 8, padding: '6px 8px', background: 'rgba(129,140,248,0.06)', borderRadius: 6, fontSize: 9, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 4 }}>
         <Info size={8} /> AI-scored from news (50%), crowd funding rates (25%), institutional COT (25%). Updated hourly.
       </div>
     </div>
@@ -862,22 +862,22 @@ const HeatmapTab: React.FC = () => {
   return (
     <div style={{ padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Activity size={12} /> Market Heatmap
         </div>
       </div>
-      {loading && <div style={{ color: '#64748b', fontSize: 12, textAlign: 'center', padding: 20 }}>Loading...</div>}
+      {loading && <div style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', padding: 20 }}>Loading...</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 3 }}>
         {assets.map(a => {
           const pct = a.changePct ?? 0;
           return (
             <div key={a.symbol} style={{ padding: '8px 4px', borderRadius: 4, background: colorFor(pct), textAlign: 'center' }}>
-              <div style={{ fontSize: 8, color: '#94a3b8', fontWeight: 600, marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.symbol}</div>
+              <div style={{ fontSize: 8, color: 'var(--text-secondary)', fontWeight: 600, marginBottom: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.symbol}</div>
               <div style={{ fontSize: 10, fontWeight: 700, color: pct >= 0 ? '#4ade80' : '#f87171', fontFamily: 'monospace' }}>
                 {a.changePct != null ? `${a.changePct >= 0 ? '+' : ''}${a.changePct.toFixed(1)}%` : '—'}
               </div>
               {a.price != null && (
-                <div style={{ fontSize: 8, color: '#64748b', fontFamily: 'monospace', marginTop: 1 }}>
+                <div style={{ fontSize: 8, color: 'var(--text-dim)', fontFamily: 'monospace', marginTop: 1 }}>
                   ${a.price.toLocaleString('en-US', { maximumFractionDigits: 2 })}
                 </div>
               )}
@@ -886,7 +886,7 @@ const HeatmapTab: React.FC = () => {
         })}
       </div>
       {!loading && assets.length === 0 && (
-        <div style={{ color: '#64748b', fontSize: 12, textAlign: 'center', padding: 20 }}>No data available</div>
+        <div style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', padding: 20 }}>No data available</div>
       )}
     </div>
   );
@@ -977,12 +977,12 @@ const IntelTab: React.FC = () => {
   return (
     <div style={{ padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <div style={{ fontSize: 11, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: 6 }}>
           <Shield size={12} /> Sentinel Intel
         </div>
         <RefreshCw
           size={12}
-          style={{ color: '#64748b', cursor: 'pointer', transition: 'transform 0.3s' }}
+          style={{ color: 'var(--text-dim)', cursor: 'pointer', transition: 'transform 0.3s' }}
           onClick={fetchData}
         />
       </div>
@@ -992,18 +992,18 @@ const IntelTab: React.FC = () => {
         <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
           <div style={{ flex: 1, padding: '8px 10px', borderRadius: 6, background: 'rgba(251,113,133,0.08)', border: '1px solid rgba(251,113,133,0.2)' }}>
             <div style={{ fontSize: 9, color: '#fb7185' }}>Active Alerts</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: '#e2e8f0', fontFamily: 'monospace' }}>{forceStatus.activeAlerts ?? forceStatus.alertCount ?? 0}</div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', fontFamily: 'monospace' }}>{forceStatus.activeAlerts ?? forceStatus.alertCount ?? 0}</div>
           </div>
           <div style={{ flex: 1, padding: '8px 10px', borderRadius: 6, background: 'rgba(129,140,248,0.08)', border: '1px solid rgba(129,140,248,0.2)' }}>
             <div style={{ fontSize: 9, color: '#818cf8' }}>Installations</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: '#e2e8f0', fontFamily: 'monospace' }}>
-              <span style={{ fontSize: 10, color: '#64748b' }}>via </span>/api/force-posture
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', fontFamily: 'monospace' }}>
+              <span style={{ fontSize: 10, color: 'var(--text-dim)' }}>via </span>/api/force-posture
             </div>
           </div>
         </div>
       )}
 
-      {loading && <div style={{ color: '#64748b', fontSize: 12, textAlign: 'center', padding: 20 }}>Loading intel data...</div>}
+      {loading && <div style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', padding: 20 }}>Loading intel data...</div>}
 
       {/* Section rows */}
       {sections.map(s => {
@@ -1022,9 +1022,9 @@ const IntelTab: React.FC = () => {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {isExpanded ? <ChevronDown size={10} color={s.color} /> : <ChevronRight size={10} color="#64748b" />}
+                  {isExpanded ? <ChevronDown size={10} color={s.color} /> : <ChevronRight size={10} color="var(--text-dim)" />}
                   {s.icon}
-                  <span style={{ fontSize: 11, fontWeight: 600, color: '#e2e8f0' }}>{s.label}</span>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text)' }}>{s.label}</span>
                 </div>
                 <span style={{
                   fontSize: 10, fontWeight: 700, color: s.color, fontFamily: 'monospace',
@@ -1041,13 +1041,13 @@ const IntelTab: React.FC = () => {
                 animation: 'fadeIn 0.2s ease', maxHeight: 300, overflowY: 'auto',
               }}>
                 {items.length === 0 && (
-                  <div style={{ color: '#475569', fontSize: 11, textAlign: 'center', padding: 10 }}>No data</div>
+                  <div style={{ color: 'var(--text-dim)', fontSize: 11, textAlign: 'center', padding: 10 }}>No data</div>
                 )}
                 {items.slice(0, 20).map((item, i) => (
                   <div key={item.id as string ?? i} style={{
                     padding: '6px 8px', marginBottom: 4, borderRadius: 4,
-                    background: 'rgba(0,0,0,0.15)', fontSize: 10, lineHeight: 1.4,
-                    color: '#cbd5e1', fontFamily: 'monospace',
+                    background: 'var(--input-bg)', fontSize: 10, lineHeight: 1.4,
+                    color: 'var(--text)', fontFamily: 'monospace',
                   }}>
                     {item.title as string ?? item.label as string ?? item.event as string ?? item.type as string ?? JSON.stringify(item).slice(0, 120)}
                   </div>
@@ -1061,7 +1061,7 @@ const IntelTab: React.FC = () => {
                 animation: 'fadeIn 0.2s ease',
               }}>
                 {cyberTotal === 0 && (
-                  <div style={{ color: '#475569', fontSize: 11, textAlign: 'center', padding: 10 }}>No threat data</div>
+                  <div style={{ color: 'var(--text-dim)', fontSize: 11, textAlign: 'center', padding: 10 }}>No threat data</div>
                 )}
                 {Object.entries(cyberSources).map(([source, srcItems]) =>
                   srcItems.length > 0 && (
@@ -1072,8 +1072,8 @@ const IntelTab: React.FC = () => {
                       {srcItems.slice(0, 8).map((item, i) => (
                         <div key={i} style={{
                           padding: '4px 8px', marginBottom: 2, borderRadius: 4,
-                          background: 'rgba(0,0,0,0.15)', fontSize: 9, lineHeight: 1.3,
-                          color: '#cbd5e1', fontFamily: 'monospace',
+                          background: 'var(--input-bg)', fontSize: 9, lineHeight: 1.3,
+                          color: 'var(--text)', fontFamily: 'monospace',
                         }}>
                           {item.ip as string ?? item.hostname as string ?? item.url as string ?? item.domain as string ?? item.location as string ?? item.source as string ?? Object.values(item)[0] as string ?? JSON.stringify(item).slice(0, 100)}
                         </div>
@@ -1151,7 +1151,7 @@ export const MarketIntelPanel: React.FC<MarketIntelPanelProps> = ({
 
         {/* Tab Bar */}
         <div className="tab-bar" style={{
-          display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)',
+          display: 'flex', borderBottom: '1px solid var(--subtle-border)',
           padding: '0 8px', overflowX: 'auto', scrollbarWidth: 'none',
         }}>
           {tabs.map((tab) => (
@@ -1161,13 +1161,13 @@ export const MarketIntelPanel: React.FC<MarketIntelPanelProps> = ({
               style={{
                 flex: 1, padding: '10px 6px', background: 'none', border: 'none',
                 borderBottom: `2px solid ${activeTab === tab.id ? '#818cf8' : 'transparent'}`,
-                color: activeTab === tab.id ? '#e2e8f0' : '#64748b',
+                color: activeTab === tab.id ? 'var(--text)' : 'var(--text-dim)',
                 cursor: 'pointer', fontSize: 10, fontWeight: activeTab === tab.id ? 600 : 400,
                 transition: 'all 0.15s', whiteSpace: 'nowrap',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
               }}
-              onMouseEnter={(e) => { if (activeTab !== tab.id) e.currentTarget.style.color = '#94a3b8'; }}
-              onMouseLeave={(e) => { if (activeTab !== tab.id) e.currentTarget.style.color = '#64748b'; }}
+              onMouseEnter={(e) => { if (activeTab !== tab.id) e.currentTarget.style.color = 'var(--text-secondary)'; }}
+              onMouseLeave={(e) => { if (activeTab !== tab.id) e.currentTarget.style.color = 'var(--text-dim)'; }}
             >
               {tab.icon}
               {tab.label}
@@ -1186,13 +1186,13 @@ export const MarketIntelPanel: React.FC<MarketIntelPanelProps> = ({
 
         {/* Footer */}
         <div style={{
-          padding: '8px 16px', borderTop: '1px solid rgba(255,255,255,0.08)',
+          padding: '8px 16px', borderTop: '1px solid var(--subtle-border)',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
-          <div style={{ fontSize: 9, color: '#475569', display: 'flex', alignItems: 'center', gap: 4 }}>
+          <div style={{ fontSize: 9, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 4 }}>
             <Layers size={9} /> Real-time data
           </div>
-          <div style={{ fontSize: 9, color: '#475569', display: 'flex', alignItems: 'center', gap: 4 }}>
+          <div style={{ fontSize: 9, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 4 }}>
             <Hash size={9} /> CMD+K search
           </div>
         </div>

@@ -290,7 +290,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
       {/* Navigation Tabs */}
       <div style={{
         display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)',
-        borderBottom: '1px solid var(--border)', background: 'rgba(0,0,0,0.2)',
+        borderBottom: '1px solid var(--border)', background: 'var(--input-bg)',
         padding: '4px', gap: 2, flexShrink: 0,
       }}>
         {[
@@ -346,7 +346,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
               sensoryEvents.map((e, idx) => (
                 <div key={idx} style={{
                   padding: '6px 8px', marginBottom: 6, borderRadius: 6,
-                  background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)',
+                  background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                   borderLeft: `3px solid ${e.importanceScore > 0.7 ? '#ef4444' : e.importanceScore > 0.4 ? '#f59e0b' : '#3b82f6'}`,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
@@ -358,7 +358,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
                   </div>
                   {e.data && (
                     <div style={{
-                      fontSize: 9, color: '#94a3b8', background: 'rgba(0,0,0,0.35)',
+                      fontSize: 9, color: 'var(--text-secondary)', background: 'var(--input-bg)',
                       padding: '4px 6px', borderRadius: 4, fontFamily: 'monospace',
                       wordBreak: 'break-word', whiteSpace: 'pre-wrap', lineHeight: 1.35,
                     }}>
@@ -399,7 +399,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
               proceduralPatterns.map((p, idx) => (
                 <div key={idx} style={{
                   padding: '6px 8px', marginBottom: 6, borderRadius: 6,
-                  background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)',
+                  background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                   borderLeft: '3px solid #8b5cf6',
                 }}>
                   <div style={{ fontSize: 10, fontWeight: 600, color: '#c4b5fd', marginBottom: 2 }}>
@@ -446,7 +446,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
               predictiveItems.map((item, idx) => (
                 <div key={idx} style={{
                   padding: '6px 8px', marginBottom: 6, borderRadius: 6,
-                  background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)',
+                  background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                   borderLeft: `3px solid ${item.probability > 0.5 ? '#ef4444' : '#10b981'}`,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 2 }}>
@@ -473,7 +473,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
                 placeholder="Search semantic facts and past episodes..."
                 style={{
                   flex: 1, padding: '5px 8px', fontSize: 10, borderRadius: 6,
-                  background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border)',
+                  background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                   color: 'var(--text)', outline: 'none',
                 }}
               />
@@ -494,7 +494,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
                   key={s} onClick={() => { setQuery(s); }}
                   style={{
                     fontSize: 8, padding: '2px 6px', borderRadius: 8, cursor: 'pointer',
-                    background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)',
+                    background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                     color: 'var(--text-dim)',
                   }}
                 >
@@ -513,7 +513,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
                 {results.map((item, i) => (
                   <div key={item.id || i} style={{
                     padding: '6px 8px', marginBottom: 4, borderRadius: 6,
-                    background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)',
+                    background: 'var(--subtle-bg)', border: '1px solid var(--border)',
                     borderLeft: `3px solid ${item.role === 'user' ? 'var(--accent)' : 'var(--purple)'}`,
                   }}>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 2 }}>
@@ -547,7 +547,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
       </div>
 
       {/* Memory Status & Consolidation Footer */}
-      <div style={{ padding: '8px 10px', borderTop: '1px solid var(--border)', background: 'rgba(0,0,0,0.4)', flexShrink: 0 }}>
+      <div style={{ padding: '8px 10px', borderTop: '1px solid var(--border)', background: 'var(--input-bg)', flexShrink: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span className="pulse-dot" style={{ background: '#22d3ee' }} />

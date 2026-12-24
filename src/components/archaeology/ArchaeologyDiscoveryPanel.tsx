@@ -817,7 +817,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
           style={{
             display: 'flex',
             alignItems: 'center',
-            background: 'rgba(0,0,0,0.55)',
+            background: 'var(--input-bg)',
             borderBottom: '1px solid rgba(251,191,36,0.18)',
             padding: '6px 8px',
             gap: 6,
@@ -954,7 +954,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
               {/* Study Area Definition Card */}
               <div
                 style={{
-                  background: 'rgba(0,0,0,0.35)',
+                  background: 'var(--input-bg)',
                   border: '1px solid rgba(245,158,11,0.2)',
                   borderRadius: 8,
                   padding: 12,
@@ -1018,7 +1018,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                         gap: 6,
                         fontSize: 10,
                         color: 'var(--text)',
-                        background: 'rgba(255,255,255,0.02)',
+                        background: 'var(--subtle-bg)',
                         padding: '8px 10px',
                         borderRadius: 6,
                         border: '1px solid var(--border)',
@@ -1153,7 +1153,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
               {/* Direct Coordinate Jump & Scan */}
               <div
                 style={{
-                  background: 'rgba(0,0,0,0.35)',
+                  background: 'var(--input-bg)',
                   border: '1px solid rgba(245,158,11,0.25)',
                   borderRadius: 8,
                   padding: 10,
@@ -1177,7 +1177,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                     }}
                     style={{
                       flex: 1,
-                      background: 'rgba(0,0,0,0.4)',
+                      background: 'var(--input-bg)',
                       border: '1px solid var(--border)',
                       borderRadius: 6,
                       padding: '6px 10px',
@@ -1237,7 +1237,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                 {benchmarkAudit && (
                   <div
                     style={{
-                      background: 'rgba(0,0,0,0.5)',
+                      background: 'var(--input-bg)',
                       border: '1px solid rgba(34,197,94,0.4)',
                       borderRadius: 8,
                       padding: '6px 10px',
@@ -1271,7 +1271,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                           flexDirection: 'column',
                           alignItems: 'flex-start',
                           padding: '8px 10px',
-                          background: 'rgba(255, 255, 255, 0.03)',
+                          background: 'var(--subtle-bg)',
                           border: '1px solid var(--border)',
                           borderRadius: 6,
                           cursor: 'pointer',
@@ -1304,7 +1304,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
               {/* Geographically Inferred Biome Selector */}
               <div
                 style={{
-                  background: 'rgba(0,0,0,0.35)',
+                  background: 'var(--input-bg)',
                   border: '1px solid var(--border)',
                   borderRadius: 8,
                   padding: 10,
@@ -1355,7 +1355,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
               {/* Atmospheric Quality & Cloud Ceiling Filter */}
               <div
                 style={{
-                  background: 'rgba(0,0,0,0.35)',
+                  background: 'var(--input-bg)',
                   border: '1px solid var(--border)',
                   borderRadius: 8,
                   padding: 10,
@@ -1424,7 +1424,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
               {/* 3D IDW Surface Classification Map Controls */}
               <div
                 style={{
-                  background: 'rgba(0,0,0,0.4)',
+                  background: 'var(--input-bg)',
                   border: '1px solid rgba(56,189,248,0.25)',
                   borderRadius: 8,
                   padding: 10,
@@ -1478,7 +1478,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                       height: 9,
                       borderRadius: 4,
                       background: 'linear-gradient(90deg, rgb(15,23,42) 0%, rgb(14,116,144) 20%, rgb(34,197,94) 45%, rgb(245,158,11) 65%, rgb(249,115,22) 82%, rgb(239,68,68) 100%)',
-                      border: '1px solid rgba(255,255,255,0.15)',
+                      border: '1px solid var(--subtle-border)',
                     }}
                   />
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 8, color: 'var(--text-dim)' }}>
@@ -1586,14 +1586,14 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                         </span>
                       </div>
 
-                      <div style={{ fontSize: 9.5, color: '#cbd5e1', lineHeight: 1.45 }}>
+                      <div style={{ fontSize: 9.5, color: 'var(--text)', lineHeight: 1.45 }}>
                         {sensor.description}
                       </div>
 
                       {/* Live Telemetry Display */}
                       {sensor.id === 's2' && scanResult?.liveSensors.sentinel2 && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 2 }}>
-                          <div style={{ fontSize: 8.5, color: '#38bdf8', background: 'rgba(0,0,0,0.4)', padding: '3px 6px', borderRadius: 4 }}>
+                          <div style={{ fontSize: 8.5, color: '#38bdf8', background: 'var(--input-bg)', padding: '3px 6px', borderRadius: 4 }}>
                             Scene: {scanResult.liveSensors.sentinel2.sceneId} · Cloud: {scanResult.liveSensors.sentinel2.cloudCoverPercent}%
                           </div>
                           {scanResult.liveSensors.sentinel2.pixelStatistics && (
@@ -1608,20 +1608,20 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                       )}
 
                       {sensor.id === 's1' && scanResult?.liveSensors.sentinel1 && (
-                        <div style={{ fontSize: 8.5, color: '#06b6d4', background: 'rgba(0,0,0,0.4)', padding: '3px 6px', borderRadius: 4, marginTop: 2 }}>
+                        <div style={{ fontSize: 8.5, color: '#06b6d4', background: 'var(--input-bg)', padding: '3px 6px', borderRadius: 4, marginTop: 2 }}>
                           {scanResult.liveSensors.sentinel1.platform} RTC · Pols: {scanResult.liveSensors.sentinel1.polarizations.join('/')}
                           {scanResult.liveSensors.sentinel1.measuredCrossPolRatioDb !== undefined ? ` · Cross-Pol: ${scanResult.liveSensors.sentinel1.measuredCrossPolRatioDb} dB (VH ${scanResult.liveSensors.sentinel1.measuredVhMeanDb} dB, VV ${scanResult.liveSensors.sentinel1.measuredVvMeanDb} dB)` : ''}
                         </div>
                       )}
 
                       {sensor.id === 'dem' && scanResult?.liveSensors.dem && (
-                        <div style={{ fontSize: 8.5, color: '#f97316', background: 'rgba(0,0,0,0.4)', padding: '3px 6px', borderRadius: 4, marginTop: 2 }}>
+                        <div style={{ fontSize: 8.5, color: '#f97316', background: 'var(--input-bg)', padding: '3px 6px', borderRadius: 4, marginTop: 2 }}>
                           SRTM 30m: {scanResult.liveSensors.dem.minElevationM}m–{scanResult.liveSensors.dem.maxElevationM}m · Slope: {scanResult.liveSensors.dem.slopeDegrees}° · σ: {scanResult.liveSensors.dem.elevationStdDevM}m
                         </div>
                       )}
 
                       {sensor.id === 'landcover' && scanResult?.liveSensors.landCover && (
-                        <div style={{ fontSize: 8.5, color: '#10b981', background: 'rgba(0,0,0,0.4)', padding: '3px 6px', borderRadius: 4, marginTop: 2 }}>
+                        <div style={{ fontSize: 8.5, color: '#10b981', background: 'var(--input-bg)', padding: '3px 6px', borderRadius: 4, marginTop: 2 }}>
                           ESA WorldCover 10m: Built-Up {scanResult.liveSensors.landCover.builtUpPercent}% · Cropland {scanResult.liveSensors.landCover.croplandPercent}% · Water {scanResult.liveSensors.landCover.waterPercent}% {scanResult.liveSensors.landCover.isUrbanFabric ? '(Urban Fabric)' : ''}
                         </div>
                       )}
@@ -1754,7 +1754,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                   {/* 3D IDW Surface Classification Legend & Controls in Dossier */}
                   <div
                     style={{
-                      background: 'rgba(0,0,0,0.35)',
+                      background: 'var(--input-bg)',
                       border: '1px solid rgba(56,189,248,0.25)',
                       borderRadius: 8,
                       padding: '8px 10px',
@@ -1807,7 +1807,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                           height: 7,
                           borderRadius: 3,
                           background: 'linear-gradient(90deg, rgb(15,23,42) 0%, rgb(14,116,144) 20%, rgb(34,197,94) 45%, rgb(245,158,11) 65%, rgb(249,115,22) 82%, rgb(239,68,68) 100%)',
-                          border: '1px solid rgba(255,255,255,0.1)',
+                          border: '1px solid var(--subtle-border)',
                         }}
                       />
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 7, color: 'var(--text-dim)' }}>
@@ -1819,7 +1819,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                     </div>
 
                     {hoverProbe && (
-                      <div style={{ fontSize: 8, color: '#38bdf8', display: 'flex', justifyContent: 'space-between', background: 'rgba(0,0,0,0.3)', padding: '3px 6px', borderRadius: 4 }}>
+                      <div style={{ fontSize: 8, color: '#38bdf8', display: 'flex', justifyContent: 'space-between', background: 'var(--input-bg)', padding: '3px 6px', borderRadius: 4 }}>
                         <span>⌖ Reticle: {hoverProbe.lat.toFixed(4)}°, {hoverProbe.lon.toFixed(4)}°</span>
                         <span style={{ fontWeight: 800, color: hoverProbe.value >= 0.7 ? '#f87171' : hoverProbe.value >= 0.4 ? '#facc15' : '#4ade80' }}>
                           Index: {hoverProbe.value.toFixed(2)} ({hoverProbe.value >= 0.7 ? 'HOTSPOT' : 'BASELINE'})
@@ -1889,8 +1889,8 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                           {/* Historical Cadastral Metadata Box */}
                           <div
                             style={{
-                              background: 'rgba(0,0,0,0.3)',
-                              border: '1px solid rgba(255,255,255,0.07)',
+                              background: 'var(--input-bg)',
+                              border: '1px solid var(--subtle-border)',
                               borderRadius: 6,
                               padding: 10,
                               display: 'flex',
@@ -1912,7 +1912,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                               <span style={{ color: 'var(--text-muted)' }}>{heritage.source}</span>
                             </div>
                             {heritage.architecturalContext && (
-                              <div style={{ fontSize: 8.5, color: 'var(--text-dim)', marginTop: 2, lineHeight: 1.4, borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: 4 }}>
+                              <div style={{ fontSize: 8.5, color: 'var(--text-dim)', marginTop: 2, lineHeight: 1.4, borderTop: '1px solid var(--subtle-border)', paddingTop: 4 }}>
                                 {heritage.architecturalContext}
                               </div>
                             )}
@@ -1963,7 +1963,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                       {/* Live Telemetry Diagnostic Certificate Panel */}
                       <div
                         style={{
-                          background: 'rgba(0,0,0,0.4)',
+                          background: 'var(--input-bg)',
                           border: '1px solid var(--border)',
                           borderRadius: 8,
                           padding: 12,
@@ -1978,7 +1978,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                         </div>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 9 }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                             <span style={{ color: '#38bdf8', fontWeight: 600 }}>Copernicus Sentinel-2 Optical:</span>
                             <span style={{ color: 'var(--text)' }}>
                               {scanResult.liveSensors.sentinel2 ? `${scanResult.liveSensors.sentinel2.platform} (Cloud ${scanResult.liveSensors.sentinel2.cloudCoverPercent}%)` : 'Not available'}
@@ -1986,7 +1986,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                           </div>
 
                           {scanResult.liveSensors.landCover && (
-                            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 5 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                               <span style={{ color: '#a78bfa', fontWeight: 600 }}>ESA WorldCover 10m:</span>
                               <span style={{ color: '#fde68a' }}>
                                 Built-up {scanResult.liveSensors.landCover.builtUpPercent}%, Cropland {scanResult.liveSensors.landCover.croplandPercent}% [Standing Heritage Fabric Masked]
@@ -1994,14 +1994,14 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                             </div>
                           )}
 
-                          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                             <span style={{ color: '#06b6d4', fontWeight: 600 }}>Sentinel-1 C-Band SAR:</span>
                             <span style={{ color: 'var(--text)' }}>
                               {scanResult.liveSensors.sentinel1 ? `${scanResult.liveSensors.sentinel1.platform} (${scanResult.liveSensors.sentinel1.polarizations.join('/')})` : 'Not available'}
                             </span>
                           </div>
 
-                          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                             <span style={{ color: '#f97316', fontWeight: 600 }}>SRTM 30m Topography:</span>
                             <span style={{ color: 'var(--text)' }}>
                               {scanResult.liveSensors.dem ? `${scanResult.liveSensors.dem.minElevationM}m–${scanResult.liveSensors.dem.maxElevationM}m (Slope ${scanResult.liveSensors.dem.slopeDegrees}°, σ ${scanResult.liveSensors.dem.elevationStdDevM}m)` : 'Not available'}
@@ -2027,7 +2027,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                             gap: 6,
                             padding: '6px 10px',
                             borderRadius: 6,
-                            background: 'rgba(255,255,255,0.05)',
+                            background: 'var(--subtle-bg)',
                             border: '1px solid var(--border)',
                             color: 'var(--text-dim)',
                             fontSize: 9,
@@ -2081,7 +2081,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                         </div>
                       </div>
                     </div>
-                    <div style={{ fontSize: 10, color: 'var(--text)', lineHeight: 1.5, background: 'rgba(0,0,0,0.25)', padding: '8px 10px', borderRadius: 6 }}>
+                    <div style={{ fontSize: 10, color: 'var(--text)', lineHeight: 1.5, background: 'var(--input-bg)', padding: '8px 10px', borderRadius: 6 }}>
                       {scanResult.statusMessage}
                     </div>
                   </div>
@@ -2089,7 +2089,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                   {/* Live Telemetry Diagnostic Certificate Panel */}
                   <div
                     style={{
-                      background: 'rgba(0,0,0,0.4)',
+                      background: 'var(--input-bg)',
                       border: '1px solid var(--border)',
                       borderRadius: 8,
                       padding: 12,
@@ -2104,7 +2104,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 9 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 5 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                         <span style={{ color: '#38bdf8', fontWeight: 600 }}>Copernicus Sentinel-2 Optical:</span>
                         <span style={{ color: 'var(--text)' }}>
                           {scanResult.liveSensors.sentinel2 ? `${scanResult.liveSensors.sentinel2.platform} (Cloud ${scanResult.liveSensors.sentinel2.cloudCoverPercent}%)` : 'Not available'}
@@ -2112,7 +2112,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                       </div>
 
                       {scanResult.liveSensors.sentinel2?.multiTemporal && (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 5 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                           <span style={{ color: '#38bdf8', fontWeight: 600 }}>Dual-Date Differential:</span>
                           <span style={{ color: '#facc15' }}>
                             {scanResult.liveSensors.sentinel2.multiTemporal.stressDate} vs {scanResult.liveSensors.sentinel2.multiTemporal.baselineDate} (ΔNDRE {scanResult.liveSensors.sentinel2.multiTemporal.deltaNdre})
@@ -2121,7 +2121,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                       )}
 
                       {scanResult.liveSensors.landCover && (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 5 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                           <span style={{ color: '#a78bfa', fontWeight: 600 }}>ESA WorldCover 10m:</span>
                           <span style={{ color: scanResult.liveSensors.landCover.isUrbanFabric ? '#f87171' : 'var(--text)' }}>
                             Built-up {scanResult.liveSensors.landCover.builtUpPercent}%, Cropland {scanResult.liveSensors.landCover.croplandPercent}% {scanResult.liveSensors.landCover.isUrbanFabric ? '[Urban Fabric Masked]' : ''}
@@ -2129,14 +2129,14 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                         </div>
                       )}
 
-                      <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 5 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                         <span style={{ color: '#06b6d4', fontWeight: 600 }}>Sentinel-1 C-Band SAR:</span>
                         <span style={{ color: 'var(--text)' }}>
                           {scanResult.liveSensors.sentinel1 ? `${scanResult.liveSensors.sentinel1.platform} (${scanResult.liveSensors.sentinel1.polarizations.join('/')})` : 'Not available'}
                         </span>
                       </div>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 5 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                         <span style={{ color: '#f97316', fontWeight: 600 }}>SRTM 30m Topography:</span>
                         <span style={{ color: 'var(--text)' }}>
                           {scanResult.liveSensors.dem ? `${scanResult.liveSensors.dem.minElevationM}m–${scanResult.liveSensors.dem.maxElevationM}m (Slope ${scanResult.liveSensors.dem.slopeDegrees}°, σ ${scanResult.liveSensors.dem.elevationStdDevM}m)` : 'Not available'}
@@ -2162,7 +2162,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                         gap: 6,
                         padding: '6px 10px',
                         borderRadius: 6,
-                        background: 'rgba(255,255,255,0.05)',
+                        background: 'var(--subtle-bg)',
                         border: '1px solid var(--border)',
                         color: 'var(--text-dim)',
                         fontSize: 9,
@@ -2299,11 +2299,11 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                         </span>
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 8.5 }}>
-                        <div style={{ background: 'rgba(0,0,0,0.3)', padding: '4px 6px', borderRadius: 4 }}>
+                        <div style={{ background: 'var(--input-bg)', padding: '4px 6px', borderRadius: 4 }}>
                           <span style={{ color: 'var(--text-dim)' }}>Stress Pass: </span>
                           <strong style={{ color: '#facc15' }}>{scanResult.liveSensors.sentinel2.multiTemporal.stressDate}</strong>
                         </div>
-                        <div style={{ background: 'rgba(0,0,0,0.3)', padding: '4px 6px', borderRadius: 4 }}>
+                        <div style={{ background: 'var(--input-bg)', padding: '4px 6px', borderRadius: 4 }}>
                           <span style={{ color: 'var(--text-dim)' }}>Baseline Pass: </span>
                           <strong style={{ color: '#4ade80' }}>{scanResult.liveSensors.sentinel2.multiTemporal.baselineDate}</strong>
                         </div>
@@ -2318,8 +2318,8 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                   {scanResult.liveSensors.landCover && (
                     <div
                       style={{
-                        background: 'rgba(0,0,0,0.3)',
-                        border: '1px solid rgba(255,255,255,0.08)',
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--subtle-border)',
                         borderRadius: 6,
                         padding: '6px 10px',
                         fontSize: 8.5,
@@ -2435,7 +2435,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                               gap: 4,
                               padding: '6px 10px',
                               borderRadius: 6,
-                              background: 'rgba(255,255,255,0.05)',
+                              background: 'var(--subtle-bg)',
                               border: '1px solid var(--border)',
                               color: copiedCoords ? '#4ade80' : 'var(--text-dim)',
                               fontSize: 10,
@@ -2453,7 +2453,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                             display: 'grid',
                             gridTemplateColumns: 'repeat(2, 1fr)',
                             gap: 8,
-                            background: 'rgba(0,0,0,0.3)',
+                            background: 'var(--input-bg)',
                             padding: 10,
                             borderRadius: 8,
                             border: '1px solid var(--border)',
@@ -2519,7 +2519,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                         </div>
 
                         {activeAnomaly.culturalContext && (
-                          <div style={{ fontSize: 9, color: 'var(--text-muted)', lineHeight: 1.4, borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 6 }}>
+                          <div style={{ fontSize: 9, color: 'var(--text-muted)', lineHeight: 1.4, borderTop: '1px solid var(--subtle-border)', paddingTop: 6 }}>
                             <strong>Cultural Period: </strong>{activeAnomaly.culturalContext}
                           </div>
                         )}
@@ -2636,8 +2636,8 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                 fontSize: 9.5,
                 fontWeight: 900,
                 color: hoveredAnomaly.anomaly.confidenceScore >= 0.75 ? '#4ade80' : '#facc15',
-                background: 'rgba(0, 0, 0, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
+                background: 'var(--input-bg)',
+                border: '1px solid var(--subtle-border)',
                 padding: '2px 6px',
                 borderRadius: 4,
               }}
@@ -2652,12 +2652,12 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
           </div>
 
           {/* Centroid & Area Row */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 10, color: '#94a3b8', marginBottom: 9 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 10, color: 'var(--text-secondary)', marginBottom: 9 }}>
             <span>⌖ {hoveredAnomaly.anomaly.centroid.lat.toFixed(4)}°, {hoveredAnomaly.anomaly.centroid.lon.toFixed(4)}°</span>
             <span>·</span>
             <span>📐 {hoveredAnomaly.anomaly.areaM2.toLocaleString()} m²</span>
             {hoveredAnomaly.anomaly.areaM2 >= 10000 && (
-              <span style={{ color: '#cbd5e1' }}>({(hoveredAnomaly.anomaly.areaM2 / 10000).toFixed(2)} ha)</span>
+              <span style={{ color: 'var(--text)' }}>({(hoveredAnomaly.anomaly.areaM2 / 10000).toFixed(2)} ha)</span>
             )}
           </div>
 
@@ -2667,8 +2667,8 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
               display: 'grid',
               gridTemplateColumns: 'repeat(3, 1fr)',
               gap: 5,
-              background: 'rgba(0, 0, 0, 0.35)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
+              background: 'var(--input-bg)',
+              border: '1px solid var(--subtle-border)',
               borderRadius: 6,
               padding: '6px 8px',
               marginBottom: 8,
@@ -2676,20 +2676,20 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
             }}
           >
             <div>
-              <div style={{ color: '#64748b', fontWeight: 600 }}>NDRE OPTICAL</div>
+              <div style={{ color: 'var(--text-dim)', fontWeight: 600 }}>NDRE OPTICAL</div>
               <div style={{ color: '#38bdf8', fontWeight: 800 }}>
                 {hoveredAnomaly.anomaly.evidence?.spectralContrastDelta >= 0 ? '+' : ''}
                 {hoveredAnomaly.anomaly.evidence?.spectralContrastDelta?.toFixed(2) ?? '0.12'}
               </div>
             </div>
             <div>
-              <div style={{ color: '#64748b', fontWeight: 600 }}>SAR RADAR</div>
+              <div style={{ color: 'var(--text-dim)', fontWeight: 600 }}>SAR RADAR</div>
               <div style={{ color: '#a78bfa', fontWeight: 800 }}>
                 {hoveredAnomaly.anomaly.evidence?.radarBackscatterRatioDb?.toFixed(1) ?? '3.9'} dB
               </div>
             </div>
             <div>
-              <div style={{ color: '#64748b', fontWeight: 600 }}>MICRO-RELIEF</div>
+              <div style={{ color: 'var(--text-dim)', fontWeight: 600 }}>MICRO-RELIEF</div>
               <div style={{ color: '#f59e0b', fontWeight: 800 }}>
                 +{hoveredAnomaly.anomaly.evidence?.microReliefDepthMeters?.toFixed(2) ?? '1.15'}m
               </div>
@@ -2701,7 +2701,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
             <div
               style={{
                 fontSize: 9.5,
-                color: '#cbd5e1',
+                color: 'var(--text)',
                 lineHeight: 1.35,
                 borderLeft: '2px solid rgba(245, 158, 11, 0.5)',
                 paddingLeft: 6,
@@ -2720,9 +2720,9 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
               alignItems: 'center',
               justifyContent: 'space-between',
               paddingTop: 6,
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+              borderTop: '1px solid var(--subtle-border)',
               fontSize: 8.5,
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
             }}
           >
             <span>💡 Click to inspect in Dossier</span>
@@ -2762,10 +2762,10 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
           <div style={{ fontSize: 13.5, fontWeight: 800, color: '#fde68a', marginBottom: 4 }}>
             {hoveredHeritage.heritage.name}
           </div>
-          <div style={{ fontSize: 10, color: '#cbd5e1', marginBottom: 6 }}>
+          <div style={{ fontSize: 10, color: 'var(--text)', marginBottom: 6 }}>
             {hoveredHeritage.heritage.periodOrEpoch || 'Standing Monument'} · {hoveredHeritage.heritage.source}
           </div>
-          <div style={{ fontSize: 9.5, color: '#94a3b8' }}>
+          <div style={{ fontSize: 9.5, color: 'var(--text-secondary)' }}>
             ⌖ {hoveredHeritage.heritage.coordinates.lat.toFixed(4)}°N, {hoveredHeritage.heritage.coordinates.lon.toFixed(4)}°E
           </div>
         </div>,

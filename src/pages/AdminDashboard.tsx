@@ -201,8 +201,8 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
         <div className="admin-panel" style={{ textAlign: 'center', padding: 40 }}>
           <Lock size={48} />
           <h2>Access Denied</h2>
-          <p style={{ color: '#94a3b8' }}>Admin privileges required.</p>
-          <button onClick={onClose} style={{ marginTop: 16, padding: '8px 24px', borderRadius: 8, border: 'none', background: '#334155', color: '#e2e8f0', cursor: 'pointer' }}>Close</button>
+          <p style={{ color: 'var(--text-secondary)' }}>Admin privileges required.</p>
+          <button onClick={onClose} style={{ marginTop: 16, padding: '8px 24px', borderRadius: 8, border: 'none', background: 'var(--text-muted)', color: 'var(--text)', cursor: 'pointer' }}>Close</button>
         </div>
       </div>
     );
@@ -211,16 +211,16 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
   return (
     <div className="admin-overlay" style={{
       position: 'fixed', inset: 0, zIndex: 9999,
-      background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)',
+      background: 'var(--input-bg)', backdropFilter: 'blur(6px)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
       <div className="admin-panel" style={{
-        background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)',
+        background: 'var(--panel-solid)', border: '1px solid var(--subtle-border)',
         borderRadius: 16, width: '90%', maxWidth: 900, height: '85vh',
         display: 'flex', flexDirection: 'column', overflow: 'hidden',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', padding: '16px 24px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#e2e8f0' }}><Shield size={18} style={{display:'inline',marginRight:6}} /> Admin Dashboard</h2>
+        <div style={{ display: 'flex', alignItems: 'center', padding: '16px 24px', borderBottom: '1px solid var(--subtle-border)' }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--text)' }}><Shield size={18} style={{display:'inline',marginRight:6}} /> Admin Dashboard</h2>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
             <button
               onClick={() => {
@@ -245,17 +245,17 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             >
               <LogOut size={13} /> Sign Out
             </button>
-            <button onClick={onClose} style={{ padding: '6px 14px', borderRadius: 6, border: 'none', background: '#334155', color: '#e2e8f0', cursor: 'pointer', fontSize: 12 }}><X size={12} /></button>
+            <button onClick={onClose} style={{ padding: '6px 14px', borderRadius: 6, border: 'none', background: 'var(--text-muted)', color: 'var(--text)', cursor: 'pointer', fontSize: 12 }}><X size={12} /></button>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 2, padding: '8px 16px', borderBottom: '1px solid rgba(255,255,255,0.05)', overflowX: 'auto' }}>
+        <div style={{ display: 'flex', gap: 2, padding: '8px 16px', borderBottom: '1px solid var(--subtle-border)', overflowX: 'auto' }}>
           {(['home', 'local-ai', 'metrics', 'audit', 'plugins', 'health', 'evolution'] as Tab[]).map(t => (
             <button key={t} onClick={() => setTab(t)}
               style={{
                 padding: '8px 14px', borderRadius: '6px 6px 0 0', border: 'none',
                 background: tab === t ? 'rgba(59,130,246,0.15)' : 'transparent',
-                color: tab === t ? '#60a5fa' : '#94a3b8', cursor: 'pointer', fontSize: 13, fontWeight: tab === t ? 600 : 400,
+                color: tab === t ? '#60a5fa' : 'var(--text-secondary)', cursor: 'pointer', fontSize: 13, fontWeight: tab === t ? 600 : 400,
                 whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 5,
               }}>
               {t === 'home' ? <><Home size={13} /> Home</> :
@@ -273,25 +273,25 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           {tab === 'home' && (
             <div>
               {/* ── Live location + timezone ── */}
-              <h3 style={{ margin: '0 0 12px', fontSize: 14, color: '#94a3b8' }}>
+              <h3 style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--text-secondary)' }}>
                 <MapPin size={13} style={{display:'inline',marginRight:4}} /> Location &amp; Timezone
               </h3>
               <div style={{
-                background: 'rgba(255,255,255,0.03)', borderRadius: 10, padding: 14, marginBottom: 20,
-                border: '1px solid rgba(255,255,255,0.06)',
+                background: 'var(--subtle-bg)', borderRadius: 10, padding: 14, marginBottom: 20,
+                border: '1px solid var(--subtle-border)',
               }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
-                  <span style={{ fontSize: 11, color: '#94a3b8' }}>Your location:</span>
+                  <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Your location:</span>
                   <div style={{ display: 'flex', flex: 1, minWidth: 220, gap: 6 }}>
-                    <Search size={13} style={{ alignSelf: 'center', color: '#64748b' }} />
+                    <Search size={13} style={{ alignSelf: 'center', color: 'var(--text-dim)' }} />
                     <input
                       value={locQuery}
                       onChange={e => setLocQuery(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') void searchLocation(); }}
                       placeholder="Search a city / region (e.g. Delhi, Punjab, Tokyo)"
                       style={{
-                        flex: 1, padding: '6px 10px', borderRadius: 4, border: '1px solid rgba(255,255,255,0.1)',
-                        background: 'rgba(0,0,0,0.2)', color: '#e2e8f0', fontSize: 12, outline: 'none',
+                        flex: 1, padding: '6px 10px', borderRadius: 4, border: '1px solid var(--subtle-border)',
+                        background: 'var(--input-bg)', color: 'var(--text)', fontSize: 12, outline: 'none',
                       }}
                     />
                     <button onClick={() => void searchLocation()} disabled={locSearching}
@@ -308,30 +308,30 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                   <div style={{ marginBottom: 8 }}>
                     {locResults.map((r, i) => (
                       <button key={i} onClick={() => selectLocation(r)}
-                        style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', marginBottom: 3, background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', borderRadius: 5, color: '#e2e8f0', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>
+                        style={{ display: 'block', width: '100%', textAlign: 'left', padding: '6px 10px', marginBottom: 3, background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.2)', borderRadius: 5, color: 'var(--text)', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' }}>
                         {r.label}
                       </button>
                     ))}
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
-                  <Clock size={13} style={{ color: '#64748b' }} />
-                  <span style={{ fontSize: 11, color: '#94a3b8' }}>Timezone:</span>
+                  <Clock size={13} style={{ color: 'var(--text-dim)' }} />
+                  <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Timezone:</span>
                   <input
                     value={tzQuery}
                     onChange={e => setTzQuery(e.target.value)}
                     placeholder="Search timezone (e.g. Shanghai, Moscow, UTC−3)"
                     style={{
-                      flex: 1, minWidth: 180, padding: '6px 10px', borderRadius: 4, border: '1px solid rgba(255,255,255,0.1)',
-                      background: 'rgba(0,0,0,0.2)', color: '#e2e8f0', fontSize: 12, outline: 'none',
+                      flex: 1, minWidth: 180, padding: '6px 10px', borderRadius: 4, border: '1px solid var(--subtle-border)',
+                      background: 'var(--input-bg)', color: 'var(--text)', fontSize: 12, outline: 'none',
                     }}
                   />
                   <select
                     value={pref.timezone}
                     onChange={e => { setPref({ timezone: e.target.value }); setTzQuery(''); }}
                     style={{
-                      flex: 1, minWidth: 260, padding: '6px 10px', borderRadius: 4, border: '1px solid rgba(255,255,255,0.1)',
-                      background: 'rgba(0,0,0,0.3)', color: '#e2e8f0', fontSize: 12, outline: 'none',
+                      flex: 1, minWidth: 260, padding: '6px 10px', borderRadius: 4, border: '1px solid var(--subtle-border)',
+                      background: 'var(--input-bg)', color: 'var(--text)', fontSize: 12, outline: 'none',
                     }}>
                     {filteredTz.map(tz => (
                       <option key={tz.id} value={tz.id}>
@@ -340,16 +340,16 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                     ))}
                   </select>
                 </div>
-                <div style={{ fontSize: 11, color: '#64748b', marginTop: 6 }}>
+                <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 6 }}>
                   Active location: <strong style={{ color: '#60a5fa' }}>{pref.label}</strong> · {pref.lat.toFixed(4)}, {pref.lon.toFixed(4)} · Now: <strong style={{ color: '#34d399' }}>{formatISTTime(now)} ({pref.timezone})</strong>
                 </div>
-                <div style={{ fontSize: 10, color: '#64748b', marginTop: 4 }}>
+                <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 4 }}>
                   All timestamps across the app (chat, reports, panels) now follow this timezone.
                 </div>
               </div>
 
               {/* ── Quick access to all sections ── */}
-              <h3 style={{ margin: '0 0 12px', fontSize: 14, color: '#94a3b8' }}>Dashboard Sections</h3>
+              <h3 style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--text-secondary)' }}>Dashboard Sections</h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10 }}>
                 {([
                   { key: 'local-ai' as Tab, icon: <Cpu size={18} />, title: 'Local AI Models', desc: 'On-device GGUF models, Hugging Face Hub, Metal GPU' },
@@ -361,13 +361,13 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                 ]).map(c => (
                   <button key={c.key} onClick={() => setTab(c.key)}
                     style={{
-                      textAlign: 'left', padding: '14px 16px', background: 'rgba(255,255,255,0.03)', borderRadius: 10,
-                      border: '1px solid rgba(255,255,255,0.07)', color: '#e2e8f0', cursor: 'pointer', fontFamily: 'inherit',
+                      textAlign: 'left', padding: '14px 16px', background: 'var(--subtle-bg)', borderRadius: 10,
+                      border: '1px solid var(--subtle-border)', color: 'var(--text)', cursor: 'pointer', fontFamily: 'inherit',
                       display: 'flex', flexDirection: 'column', gap: 4,
                     }}>
                     <span style={{ color: '#60a5fa' }}>{c.icon}</span>
                     <strong style={{ fontSize: 14 }}>{c.title}</strong>
-                    <span style={{ fontSize: 11, color: '#94a3b8' }}>{c.desc}</span>
+                    <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{c.desc}</span>
                   </button>
                 ))}
               </div>
@@ -377,11 +377,11 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           {tab === 'local-ai' && (
             <div>
               <div style={{ marginBottom: 16 }}>
-                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: '#f1f5f9', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Cpu size={18} style={{ color: '#38bdf8' }} />
                   <span>On-Device Local AI &amp; Hugging Face Hub</span>
                 </h2>
-                <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)' }}>
                   Discover, download, and run privacy-preserving local GGUF models directly on your hardware with Metal GPU acceleration.
                 </p>
               </div>
@@ -392,11 +392,11 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           {tab === 'metrics' && (
             <div>
               <div style={{ marginBottom: 16 }}>
-                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: '#f1f5f9', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <BarChart3 size={18} style={{ color: '#38bdf8' }} />
                   <span>Telemetry &amp; Prometheus Metrics</span>
                 </h2>
-                <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)' }}>
                   Live runtime performance, V8 memory allocation, event loop latency distribution, and open metrics exposition.
                 </p>
               </div>
@@ -410,17 +410,17 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
 
           {tab === 'audit' && (
             <div>
-              <h3 style={{ margin: '0 0 12px', fontSize: 14, color: '#94a3b8' }}>Audit Logs</h3>
+              <h3 style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--text-secondary)' }}>Audit Logs</h3>
               {auditLogs.length === 0 ? (
-                <div style={{ color: '#64748b', padding: 20, textAlign: 'center' }}>No audit events recorded.</div>
+                <div style={{ color: 'var(--text-dim)', padding: 20, textAlign: 'center' }}>No audit events recorded.</div>
               ) : auditLogs.map(log => (
-                <div key={log.id} style={{ padding: '10px 14px', background: 'rgba(255,255,255,0.03)', borderRadius: 8, marginBottom: 6 }}>
+                <div key={log.id} style={{ padding: '10px 14px', background: 'var(--subtle-bg)', borderRadius: 8, marginBottom: 6 }}>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
-                    <strong style={{ color: '#e2e8f0' }}>{log.action}</strong>
-                    <span style={{ color: '#64748b', fontSize: 11 }}>{log.resource || 'system'}</span>
-                    <span style={{ marginLeft: 'auto', color: '#64748b', fontSize: 10 }}>{log.created_at}</span>
+                    <strong style={{ color: 'var(--text)' }}>{log.action}</strong>
+                    <span style={{ color: 'var(--text-dim)', fontSize: 11 }}>{log.resource || 'system'}</span>
+                    <span style={{ marginLeft: 'auto', color: 'var(--text-dim)', fontSize: 10 }}>{log.created_at}</span>
                   </div>
-                  <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 4 }}>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: 11, marginTop: 4 }}>
                     {log.user_id || 'anonymous'}{log.details ? ` · ${log.details}` : ''}
                   </div>
                 </div>
@@ -431,11 +431,11 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           {tab === 'plugins' && (
             <div>
               <div style={{ marginBottom: 16 }}>
-                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: '#f1f5f9', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Plug size={18} style={{ color: '#38bdf8' }} />
                   <span>Geospatial Extensions &amp; Plugin Ecosystem</span>
                 </h2>
-                <p style={{ margin: 0, fontSize: 12, color: '#94a3b8' }}>
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)' }}>
                   Manage modular domain extensions, test neural tool handlers in the live sandbox playground, and deploy custom intelligence algorithms.
                 </p>
               </div>
@@ -451,7 +451,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                     <Heart size={16} style={{ color: healthColor }} />
                     <span>System Health &amp; Runtime Subsystems</span>
                   </h3>
-                  <span style={{ fontSize: 11, color: '#64748b' }}>
+                  <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>
                     Live empirical health diagnostics (polling every 5s)
                   </span>
                 </div>
@@ -464,9 +464,9 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                     gap: 6,
                     padding: '6px 14px',
                     borderRadius: 6,
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    color: '#94a3b8',
+                    background: 'var(--subtle-bg)',
+                    border: '1px solid var(--subtle-border)',
+                    color: 'var(--text-secondary)',
                     cursor: 'pointer',
                     fontSize: 12,
                   }}
@@ -480,7 +480,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                 <>
                   {/* Category 1: Core Platform */}
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
                       Core Platform &amp; Host Telemetry
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>
@@ -498,7 +498,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
 
                   {/* Category 2: Cognitive AI Engines */}
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
                       Cognitive Architecture &amp; Intelligence Engines
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>
@@ -527,7 +527,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
 
                   {/* Category 3: Communications & External Services */}
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>
                       Services &amp; Integrations
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>
@@ -554,7 +554,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                   </div>
                 </>
               ) : (
-                <div style={{ color: '#64748b', padding: 30, textAlign: 'center' }}>Loading system health diagnostics...</div>
+                <div style={{ color: 'var(--text-dim)', padding: 30, textAlign: 'center' }}>Loading system health diagnostics...</div>
               )}
             </div>
           )}
@@ -579,16 +579,16 @@ function getCheckColor(status: string) {
 function HealthCard({ label, value, color, detail }: { label: string; value: string; color: string; detail?: string }) {
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.03)', borderRadius: 10, padding: '14px 16px',
+      background: 'var(--subtle-bg)', borderRadius: 10, padding: '14px 16px',
       border: `1px solid ${color}33`,
       display: 'flex', flexDirection: 'column', gap: 4,
     }}>
-      <div style={{ fontSize: 10, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>{label}</div>
+      <div style={{ fontSize: 10, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>{label}</div>
       <div style={{ fontSize: 18, fontWeight: 700, color, marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, display: 'inline-block', boxShadow: color === '#22c55e' ? '0 0 8px #22c55e' : 'none' }} />
         <span style={{ textTransform: 'capitalize' }}>{value}</span>
       </div>
-      {detail && <div style={{ fontSize: 11, color: '#64748b', marginTop: 4, lineHeight: 1.3 }}>{detail}</div>}
+      {detail && <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4, lineHeight: 1.3 }}>{detail}</div>}
     </div>
   );
 }

@@ -134,7 +134,7 @@ export default function PerformanceMonitor({ viewer, visible, onToggle, sidebarC
       padding: '8px 12px',
       fontSize: 11,
       fontFamily: 'monospace',
-      color: '#e2e8f0',
+      color: 'var(--text)',
       lineHeight: 1.6,
       minWidth: 196,
       pointerEvents: 'auto',

@@ -273,7 +273,7 @@ export default function LiveProcessPanel({
         onClick={() => setThinkingExpanded(!thinkingExpanded)}
         aria-expanded={thinkingExpanded}
       >
-        <span className="live-process-status" style={{ color: active ? currentColor : allDone ? '#22c55e' : '#94a3b8' }} aria-hidden="true">
+        <span className="live-process-status" style={{ color: active ? currentColor : allDone ? '#22c55e' : 'var(--text-secondary)' }} aria-hidden="true">
           {active
             ? <BrailleSpinner />
             : allDone

@@ -95,17 +95,17 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
               onChange={e => { setQuery(e.target.value); setSelected(null); }}
               placeholder="Search satellite by name..."
               style={{
-                flex: 1, padding: '6px 8px', background: 'rgba(0,0,0,0.3)',
+                flex: 1, padding: '6px 8px', background: 'var(--input-bg)',
                 border: '1px solid rgba(0,212,255,0.2)', borderRadius: 4,
-                color: '#e2e8f0', fontSize: 11, fontFamily: 'monospace',
+                color: 'var(--text)', fontSize: 11, fontFamily: 'monospace',
               }}
             />
-            {loading ? <Loader2 size={14} style={{ color: '#00D4FF', alignSelf: 'center', animation: 'spin 1s linear infinite' }} /> : <Search size={14} style={{ color: '#64748b', alignSelf: 'center' }} />}
+            {loading ? <Loader2 size={14} style={{ color: '#00D4FF', alignSelf: 'center', animation: 'spin 1s linear infinite' }} /> : <Search size={14} style={{ color: 'var(--text-dim)', alignSelf: 'center' }} />}
           </div>
 
           {/* Quick-Pick Featured Presets */}
           <div style={{ marginTop: 8 }}>
-            <div style={{ fontSize: 9, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
+            <div style={{ fontSize: 9, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
               Featured Missions
             </div>
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -128,7 +128,7 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
                     borderRadius: 4,
                     background: query.toLowerCase() === preset.q.toLowerCase() ? 'rgba(0,212,255,0.25)' : 'rgba(255,255,255,0.05)',
                     border: query.toLowerCase() === preset.q.toLowerCase() ? '1px solid #00D4FF' : '1px solid rgba(255,255,255,0.1)',
-                    color: query.toLowerCase() === preset.q.toLowerCase() ? '#00D4FF' : '#cbd5e1',
+                    color: query.toLowerCase() === preset.q.toLowerCase() ? '#00D4FF' : 'var(--text)',
                     fontSize: 10,
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
@@ -141,14 +141,14 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
           </div>
 
           {suggestions.length > 0 && !selected && (
-            <div style={{ marginTop: 8, maxHeight: 250, overflowY: 'auto', borderRadius: 6, background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(0,212,255,0.15)' }}>
+            <div style={{ marginTop: 8, maxHeight: 250, overflowY: 'auto', borderRadius: 6, background: 'var(--input-bg)', border: '1px solid rgba(0,212,255,0.15)' }}>
               {suggestions.map(s => (
                 <div
                   key={s.id}
                   onClick={() => handleSelect(s)}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 6, padding: '7px 9px',
-                    cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.04)',
+                    cursor: 'pointer', borderBottom: '1px solid var(--subtle-border)',
                     opacity: s.tle1 && s.tle2 ? 1 : 0.6,
                   }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'rgba(0,212,255,0.12)')}
@@ -156,19 +156,19 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
                 >
                   {s.tle1 && s.tle2
                     ? <Satellite size={12} style={{ color: '#00D4FF', flexShrink: 0 }} />
-                    : <EyeOff size={12} style={{ color: '#64748b', flexShrink: 0 }} />
+                    : <EyeOff size={12} style={{ color: 'var(--text-dim)', flexShrink: 0 }} />
                   }
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                       <span style={{ color: '#f8fafc', fontSize: 10, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</span>
-                      <span style={{ fontSize: 8, padding: '1px 4px', borderRadius: 3, background: SOURCE_BG[s.source] ?? 'rgba(100,116,139,0.2)', color: SOURCE_COLORS[s.source] ?? '#94a3b8', flexShrink: 0 }}>{s.source}</span>
+                      <span style={{ fontSize: 8, padding: '1px 4px', borderRadius: 3, background: SOURCE_BG[s.source] ?? 'rgba(100,116,139,0.2)', color: SOURCE_COLORS[s.source] ?? 'var(--text-secondary)', flexShrink: 0 }}>{s.source}</span>
                     </div>
-                    <div style={{ color: '#94a3b8', fontSize: 9 }}>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: 9 }}>
                       {s.tle1 && s.tle2 ? `NORAD ${s.id}` : s.source === 'UCS' ? (s.country ?? s.orbitClass ?? 'Satellite') : `v${s.version ?? '?'}`}
                       {s.altitude != null ? ` · ${s.altitude.toLocaleString()}m` : ''}
                     </div>
                   </div>
-                  <Globe size={10} style={{ color: '#64748b', flexShrink: 0 }} />
+                  <Globe size={10} style={{ color: 'var(--text-dim)', flexShrink: 0 }} />
                 </div>
               ))}
             </div>
@@ -187,10 +187,10 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
               <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(0, 212, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 8px', color: '#00D4FF' }}>
                 <Satellite size={16} />
               </div>
-              <div style={{ color: '#e2e8f0', fontSize: 11, fontWeight: 600, marginBottom: 4 }}>
+              <div style={{ color: 'var(--text)', fontSize: 11, fontWeight: 600, marginBottom: 4 }}>
                 Real-Time SGP4 Propagation
               </div>
-              <div style={{ color: '#94a3b8', fontSize: 10, lineHeight: 1.4, marginBottom: 8 }}>
+              <div style={{ color: 'var(--text-secondary)', fontSize: 10, lineHeight: 1.4, marginBottom: 8 }}>
                 Select a featured mission above or enter any satellite name or NORAD ID to track orbits, compute altitude, and render ground tracks.
               </div>
               <div style={{ fontSize: 9, color: '#38bdf8', fontFamily: 'monospace' }}>
@@ -205,12 +205,12 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               {selected.tle1 && selected.tle2
                 ? <Satellite size={18} style={{ color: '#00D4FF' }} />
-                : <EyeOff size={18} style={{ color: '#64748b' }} />
+                : <EyeOff size={18} style={{ color: 'var(--text-dim)' }} />
               }
               <div>
-                <div style={{ color: '#e2e8f0', fontSize: 12, fontWeight: 600 }}>{selected.name}</div>
-                <div style={{ color: '#64748b', fontSize: 9 }}>
-                  <span style={{ padding: '1px 4px', borderRadius: 3, background: SOURCE_BG[selected.source] ?? 'rgba(100,116,139,0.2)', color: SOURCE_COLORS[selected.source] ?? '#94a3b8', fontSize: 8 }}>{selected.source}</span>
+                <div style={{ color: 'var(--text)', fontSize: 12, fontWeight: 600 }}>{selected.name}</div>
+                <div style={{ color: 'var(--text-dim)', fontSize: 9 }}>
+                  <span style={{ padding: '1px 4px', borderRadius: 3, background: SOURCE_BG[selected.source] ?? 'rgba(100,116,139,0.2)', color: SOURCE_COLORS[selected.source] ?? 'var(--text-secondary)', fontSize: 8 }}>{selected.source}</span>
                   {selected.country ? ` · ${selected.country}` : ''}
                 </div>
               </div>
@@ -227,8 +227,8 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
                 selected.orbitClass ? [{ label: 'Orbit', value: selected.orbitClass }] : [],
               ).map(d => (
                 <div key={d.label} style={{ padding: '6px 8px', borderRadius: 4, background: 'rgba(0,212,255,0.05)', border: '1px solid rgba(0,212,255,0.08)' }}>
-                  <div style={{ color: '#64748b', fontSize: 8, textTransform: 'uppercase' }}>{d.label}</div>
-                  <div style={{ color: '#e2e8f0', fontSize: 11, fontFamily: 'monospace' }}>{d.value}</div>
+                  <div style={{ color: 'var(--text-dim)', fontSize: 8, textTransform: 'uppercase' }}>{d.label}</div>
+                  <div style={{ color: 'var(--text)', fontSize: 11, fontFamily: 'monospace' }}>{d.value}</div>
                 </div>
               ))}
             </div>
@@ -247,7 +247,7 @@ export function SatelliteTrackerPanel({ onClose, onTrackSatellite, onTravelView,
                 </button>
               )}
               {(!selected.tle1 || !selected.tle2) && (
-                <div style={{ flex: 1, padding: '6px', fontSize: 9, color: '#64748b', textAlign: 'center', alignSelf: 'center' }}>
+                <div style={{ flex: 1, padding: '6px', fontSize: 9, color: 'var(--text-dim)', textAlign: 'center', alignSelf: 'center' }}>
                   Real-time tracking unavailable
                 </div>
               )}

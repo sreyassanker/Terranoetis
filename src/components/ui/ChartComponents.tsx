@@ -42,7 +42,7 @@ export const DetailLineChart: React.FC<{
         const y = pad.top + (i / 4) * chartH;
         ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke();
         const val = max - (i / 4) * valRange;
-        ctx.fillStyle = '#64748b'; ctx.font = '9px monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'var(--text-dim)'; ctx.font = '9px monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         ctx.fillText(val >= 1000 ? (val / 1000).toFixed(1) + 'k' : val.toFixed(val < 10 ? 2 : 0), pad.left - 4, y);
       }
     }
@@ -76,7 +76,7 @@ export const DetailLineChart: React.FC<{
     }
 
     if (labels && labels.length > 0) {
-      ctx.fillStyle = '#64748b'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'var(--text-dim)'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
       const step = Math.max(1, Math.floor(labels.length / 5));
       for (let i = 0; i < labels.length; i += step) {
         ctx.fillText(labels[i]!, pad.left + (i / (labels.length - 1)) * chartW, height - 4);
@@ -121,14 +121,14 @@ export const DetailLineChart: React.FC<{
       {tooltip && (
         <div style={{
           position: 'absolute', left: tooltip.x + 12, top: tooltip.y - 20,
-          background: '#1e293b', border: '1px solid rgba(255,255,255,0.15)',
+          background: 'var(--panel-solid)', border: '1px solid var(--subtle-border)',
           borderRadius: 4, padding: '3px 8px', pointerEvents: 'none',
           zIndex: 10, whiteSpace: 'nowrap', fontSize: 10,
         }}>
-          <div style={{ color: '#e2e8f0', fontWeight: 600, fontFamily: 'monospace' }}>
+          <div style={{ color: 'var(--text)', fontWeight: 600, fontFamily: 'monospace' }}>
             {tooltip.value.toFixed(2)}
           </div>
-          {tooltip.label && <div style={{ color: '#64748b', fontSize: 8 }}>{tooltip.label}</div>}
+          {tooltip.label && <div style={{ color: 'var(--text-dim)', fontSize: 8 }}>{tooltip.label}</div>}
         </div>
       )}
       {onRangeChange && (
@@ -141,7 +141,7 @@ export const DetailLineChart: React.FC<{
                 padding: '2px 8px', borderRadius: 4, border: '1px solid',
                 borderColor: range === r ? '#818cf8' : 'rgba(255,255,255,0.1)',
                 background: range === r ? 'rgba(129,140,248,0.15)' : 'transparent',
-                color: range === r ? '#818cf8' : '#64748b',
+                color: range === r ? '#818cf8' : 'var(--text-dim)',
                 fontSize: 9, cursor: 'pointer', fontWeight: range === r ? 600 : 400,
               }}
             >
@@ -181,13 +181,13 @@ export const CorrelationHeatmap: React.FC<{
       ctx.fillStyle = `rgb(${r},${g},${b})`;
       ctx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
       if (cellSize > 20) {
-        ctx.fillStyle = v > 0.5 || v < -0.5 ? '#fff' : '#94a3b8';
+        ctx.fillStyle = v > 0.5 || v < -0.5 ? '#fff' : 'var(--text-secondary)';
         ctx.font = `${Math.min(10, cellSize * 0.3)}px monospace`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(v.toFixed(1), x + cellSize / 2, y + cellSize / 2);
       }
     }
-    ctx.fillStyle = '#94a3b8'; ctx.font = '9px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'var(--text-secondary)'; ctx.font = '9px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (let i = 0; i < labels.length; i++) {
       ctx.fillText(labels[i], offsetX - 4, offsetY + i * cellSize + cellSize / 2);
     }
@@ -219,7 +219,7 @@ export const Sparkline: React.FC<{ data: number[]; color: string; width?: number
 
 export const StatRow: React.FC<{ label: string; value: string; color?: string }> = ({ label, value, color }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
-    <span style={{ fontSize: 10, color: '#64748b' }}>{label}</span>
-    <span style={{ fontSize: 10, color: color || '#e2e8f0', fontFamily: 'monospace', fontWeight: 500 }}>{value}</span>
+    <span style={{ fontSize: 10, color: 'var(--text-dim)' }}>{label}</span>
+    <span style={{ fontSize: 10, color: color || 'var(--text)', fontFamily: 'monospace', fontWeight: 500 }}>{value}</span>
   </div>
 );

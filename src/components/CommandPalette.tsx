@@ -332,7 +332,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onClick={onClose}
         style={{
           position: 'fixed', inset: 0, zIndex: 1000,
-          background: 'rgba(0,0,0,0.6)',
+          background: 'var(--input-bg)',
           backdropFilter: 'blur(5px)',
           animation: 'fadeIn 0.15s ease',
         }}
@@ -348,7 +348,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           maxWidth: 'calc(100vw - 32px)',
           zIndex: 1001,
           background: 'linear-gradient(135deg, #0b1120 0%, #17223b 100%)',
-          border: '1px solid rgba(255,255,255,0.16)',
+          border: '1px solid var(--subtle-border)',
           borderRadius: 14,
           boxShadow: '0 25px 80px rgba(0,0,0,0.7), 0 0 60px rgba(99,102,241,0.2)',
           overflow: 'hidden',
@@ -361,7 +361,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           display: 'flex',
           alignItems: 'center',
           padding: '14px 18px',
-          borderBottom: '1px solid rgba(255,255,255,0.1)',
+          borderBottom: '1px solid var(--subtle-border)',
           background: 'rgba(15, 23, 42, 0.4)',
           gap: 12,
         }}>
@@ -386,11 +386,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           <div style={{
             fontSize: 11,
             fontWeight: 600,
-            color: '#cbd5e1',
-            background: 'rgba(255,255,255,0.08)',
+            color: 'var(--text)',
+            background: 'var(--subtle-bg)',
             padding: '3px 8px',
             borderRadius: 5,
-            border: '1px solid rgba(255,255,255,0.15)',
+            border: '1px solid var(--subtle-border)',
             fontFamily: 'monospace',
           }}>
             ESC
@@ -400,13 +400,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         {/* Results */}
         <div ref={listRef} style={{ maxHeight: 420, overflowY: 'auto' }}>
           {results.length === 0 && (
-            <div style={{ padding: '36px 20px', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+            <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: 13 }}>
               No results found for "{query}"
             </div>
           )}
           {results.map((result, i) => {
             const isFirstOfGroup = i === 0 || results[i - 1].type !== result.type;
-            const meta = typeMeta[result.type] || { label: result.type, color: '#94a3b8' };
+            const meta = typeMeta[result.type] || { label: result.type, color: 'var(--text-secondary)' };
             const isSelected = i === selectedIndex;
 
             return (
@@ -418,7 +418,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     fontWeight: 700,
                     letterSpacing: '0.08em',
                     textTransform: 'uppercase',
-                    color: '#94a3b8',
+                    color: 'var(--text-secondary)',
                     borderTop: i > 0 ? '1px solid rgba(255,255,255,0.06)' : 'none',
                     background: 'rgba(11, 17, 32, 0.7)',
                     display: 'flex',
@@ -445,11 +445,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 >
                   <span style={{ fontSize: 17, width: 24, textAlign: 'center' }}>{result.icon}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, color: isSelected ? '#ffffff' : '#f1f5f9', fontWeight: 500 }}>
+                    <div style={{ fontSize: 13, color: isSelected ? '#ffffff' : 'var(--panel-solid)', fontWeight: 500 }}>
                       {result.label}
                     </div>
                     {result.description && (
-                      <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
                         {result.description}
                       </div>
                     )}
@@ -475,27 +475,27 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         {/* Footer */}
         <div style={{
           padding: '10px 18px',
-          borderTop: '1px solid rgba(255,255,255,0.08)',
+          borderTop: '1px solid var(--subtle-border)',
           background: 'rgba(15, 23, 42, 0.5)',
           display: 'flex',
           alignItems: 'center',
           gap: 16,
           fontSize: 11,
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
         }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <kbd style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: '#f1f5f9', fontFamily: 'monospace' }}>↑↓</kbd>
+            <kbd style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>↑↓</kbd>
             Navigate
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <kbd style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: '#f1f5f9', fontFamily: 'monospace' }}>↵</kbd>
+            <kbd style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>↵</kbd>
             Select
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <kbd style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: '#f1f5f9', fontFamily: 'monospace' }}>ESC</kbd>
+            <kbd style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>ESC</kbd>
             Close
           </span>
-          <span style={{ marginLeft: 'auto', fontSize: 11, color: '#64748b' }}>
+          <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-dim)' }}>
             {results.length} items
           </span>
         </div>

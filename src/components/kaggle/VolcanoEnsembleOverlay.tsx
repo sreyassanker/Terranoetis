@@ -175,7 +175,7 @@ export default function VolcanoEnsembleOverlay({
     <div
       style={{
         position: 'absolute', bottom: 80, right: 20, zIndex: 100,
-        background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)',
+        background: 'var(--input-bg)', backdropFilter: 'blur(10px)',
         borderRadius: 8, padding: '10px 13px', fontSize: 11, color: '#fff',
         border: '1px solid rgba(234,88,12,0.6)', maxWidth: 300,
       }}
@@ -188,7 +188,7 @@ export default function VolcanoEnsembleOverlay({
           <button
             onClick={onDismiss}
             style={{
-              background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.25)',
+              background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)',
               borderRadius: 4, color: '#fff', fontSize: 10, padding: '2px 8px', cursor: 'pointer',
             }}
             title="Remove ensemble overlay"
@@ -283,7 +283,7 @@ export default function VolcanoEnsembleOverlay({
       </div>
 
       {/* Summary */}
-      <div style={{ borderTop: '1px solid rgba(255,255,255,0.15)', paddingTop: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 8px', fontSize: 9.5, opacity: 0.9 }}>
+      <div style={{ borderTop: '1px solid var(--subtle-border)', paddingTop: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 8px', fontSize: 9.5, opacity: 0.9 }}>
         <span>Max ash · P50 / P95</span>
         <span style={{ fontVariantNumeric: 'tabular-nums' }}>
           {s.p50_max_ash_mm.toFixed(1)} / {s.p95_max_ash_mm.toFixed(1)} mm
@@ -301,7 +301,7 @@ export default function VolcanoEnsembleOverlay({
       </div>
 
       {/* Method footnote */}
-      <div style={{ fontSize: 8.5, color: '#6b7280', marginTop: 6, lineHeight: 1.4, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 5 }}>
+      <div style={{ fontSize: 8.5, color: '#6b7280', marginTop: 6, lineHeight: 1.4, borderTop: '1px solid var(--subtle-border)', paddingTop: 5 }}>
         Perturbed: wind speed (σ 25%), wind direction (σ 20°), ash diameter, diffusivity, wind shear, intensity (×0.3–3.0).
         Percentiles are computed per cell across all members. P5 = confident, P95 = conservative planning envelope.
       </div>

@@ -248,7 +248,7 @@ export default function SpatialSketching({ viewer, onClose, onGenerateScenario, 
 
         {/* Bounding Box Info */}
         {boundingBox && (
-          <div className="scenario-info" style={{ background: 'rgba(0,0,0,0.2)', borderRadius: 8, padding: 10 }}>
+          <div className="scenario-info" style={{ background: 'var(--input-bg)', borderRadius: 8, padding: 10 }}>
             <div style={{ fontSize: 10, fontWeight: 600, marginBottom: 6, color: 'var(--text-dim)' }}>Selection Boundary</div>
             <div className="info-row"><span className="info-key">Lat</span><span className="info-val">{boundingBox.minLat.toFixed(2)}° – {boundingBox.maxLat.toFixed(2)}°</span></div>
             <div className="info-row"><span className="info-key">Lon</span><span className="info-val">{boundingBox.minLon.toFixed(2)}° – {boundingBox.maxLon.toFixed(2)}°</span></div>

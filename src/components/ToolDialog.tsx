@@ -220,10 +220,10 @@ function buildStudyAreaHint(allowed: StudyAreaMode[], sel: StudyAreaSelection): 
 
 const fieldStyle: React.CSSProperties = {
   width: '100%', padding: '4px 6px', borderRadius: 4,
-  background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(139,92,246,0.25)',
-  color: '#e2e8f0', fontSize: 10, fontFamily: 'JetBrains Mono, monospace', outline: 'none', boxSizing: 'border-box',
+  background: 'var(--input-bg)', border: '1px solid rgba(139,92,246,0.25)',
+  color: 'var(--text)', fontSize: 10, fontFamily: 'JetBrains Mono, monospace', outline: 'none', boxSizing: 'border-box',
 };
-const labelStyle: React.CSSProperties = { fontSize: 9, color: '#64748b', marginBottom: 2, display: 'block' };
+const labelStyle: React.CSSProperties = { fontSize: 9, color: 'var(--text-dim)', marginBottom: 2, display: 'block' };
 
 const ENGINEERING_SYMBOLS = new Set([
   'm', 'CD', 'A', 'A1', 'A2', 'v', 'n', 'R', 'C', 'K', 'X', 'Q', 'T', 'S',
@@ -240,7 +240,7 @@ const ParamInput: React.FC<{
   const isEngineering = ENGINEERING_SYMBOLS.has(param.symbol);
   return (
     <div>
-      <div style={{ fontSize: 9, color: '#64748b', marginBottom: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ fontSize: 9, color: 'var(--text-dim)', marginBottom: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           {label}
           {isEngineering && (
@@ -249,7 +249,7 @@ const ParamInput: React.FC<{
             </span>
           )}
         </span>
-        {unit && <span style={{ fontFamily: 'JetBrains Mono, monospace', color: '#475569' }}>{unit}</span>}
+        {unit && <span style={{ fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-dim)' }}>{unit}</span>}
       </div>
       {options ? (
         <select value={value} onChange={(e) => onChange(e.target.value)}
@@ -276,7 +276,7 @@ const NumberField: React.FC<{ label: string; value: number; unit?: string; onCha
 );
 
 const sectionStyle: React.CSSProperties = {
-  fontSize: 9, fontWeight: 600, color: '#64748b', textTransform: 'uppercase',
+  fontSize: 9, fontWeight: 600, color: 'var(--text-dim)', textTransform: 'uppercase',
   letterSpacing: 0.5, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 5,
 };
 
@@ -332,10 +332,10 @@ const GridHeatmap: React.FC<{ grid: ToolGrid; color: string; schemeColors?: Arra
       <div style={{ marginTop: 6, padding: '6px 8px', borderRadius: 4, background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.18)' }}>
         <div style={{ fontSize: 8, fontWeight: 600, color: '#34d399', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>Field Statistics</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '3px 12px', fontSize: 10, fontFamily: 'JetBrains Mono, monospace' }}>
-          <span style={{ color: '#94a3b8' }}>Mean <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{formatResult(valueMean)}</span></span>
-          <span style={{ color: '#94a3b8' }}>Std Dev <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{formatResult(valueStd)}</span></span>
-          <span style={{ color: '#94a3b8' }}>Median <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{formatResult(valueMedian)}</span></span>
-          <span style={{ color: '#94a3b8' }}>Cells <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{finiteCellCount} / {nLat * nLon}</span></span>
+          <span style={{ color: 'var(--text-secondary)' }}>Mean <span style={{ color: 'var(--text)', fontWeight: 600 }}>{formatResult(valueMean)}</span></span>
+          <span style={{ color: 'var(--text-secondary)' }}>Std Dev <span style={{ color: 'var(--text)', fontWeight: 600 }}>{formatResult(valueStd)}</span></span>
+          <span style={{ color: 'var(--text-secondary)' }}>Median <span style={{ color: 'var(--text)', fontWeight: 600 }}>{formatResult(valueMedian)}</span></span>
+          <span style={{ color: 'var(--text-secondary)' }}>Cells <span style={{ color: 'var(--text)', fontWeight: 600 }}>{finiteCellCount} / {nLat * nLon}</span></span>
         </div>
       </div>
       {hasNaN && (
@@ -520,16 +520,16 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
         borderBottom: `1px solid ${color}20`,
       }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
             {displayName}
             <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: color, background: `${color}15`, padding: '1px 5px', borderRadius: 3 }}>#{tool.id}</span>
           </div>
           {tool.shortDescription && (
-            <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>{tool.shortDescription}</div>
+            <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 2 }}>{tool.shortDescription}</div>
           )}
         </div>
         <button onClick={onClose}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: 2 }}>
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-dim)', padding: 2 }}>
           <X size={14} />
         </button>
       </div>
@@ -538,8 +538,8 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px 14px', maxHeight: 420 }}>
         {/* Equation */}
         {tool.equation && (
-          <div style={{ marginBottom: 10, padding: '6px 10px', borderRadius: 6, background: 'rgba(0,0,0,0.3)', border: `1px solid ${color}15` }}>
-            <div style={{ fontSize: 8, color: '#64748b', marginBottom: 3, textTransform: 'uppercase', letterSpacing: 0.5 }}>Equation</div>
+          <div style={{ marginBottom: 10, padding: '6px 10px', borderRadius: 6, background: 'var(--input-bg)', border: `1px solid ${color}15` }}>
+            <div style={{ fontSize: 8, color: 'var(--text-dim)', marginBottom: 3, textTransform: 'uppercase', letterSpacing: 0.5 }}>Equation</div>
             <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11, color: color, lineHeight: 1.5 }}>{tool.equation}</div>
           </div>
         )}
@@ -556,7 +556,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             )}
             {Object.entries(groupedParams).map(([group, params]) => (
               <div key={group} style={{ marginBottom: group ? 8 : 0 }}>
-                {group && <div style={{ fontSize: 9, color: '#475569', marginBottom: 4 }}>{group}</div>}
+                {group && <div style={{ fontSize: 9, color: 'var(--text-dim)', marginBottom: 4 }}>{group}</div>}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
                   {params.map((p) => (
                     <ParamInput key={p.symbol} param={p} value={paramValues[p.symbol] ?? ''}
@@ -587,7 +587,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
                   flex: 1, padding: '3px 0', borderRadius: 4, fontSize: 9, cursor: 'pointer',
                   border: `1px solid ${area.mode === m ? color : 'rgba(255,255,255,0.1)'}`,
                   background: area.mode === m ? `${color}20` : 'transparent',
-                  color: area.mode === m ? '#c4b5fd' : '#94a3b8',
+                  color: area.mode === m ? '#c4b5fd' : 'var(--text-secondary)',
                 }}>
                 {STUDY_AREA_MODE_LABELS[m]}
               </button>
@@ -644,7 +644,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
         {/* Time */}
         {needsTime && (
           <div style={{ marginBottom: 10 }}>
-            <div style={sectionStyle}><Clock size={10} /> Time Range {meta && <span style={{ marginLeft: 4, fontSize: 8, color: '#64748b' }}>({TEMPORAL_MODE_LABELS[meta.temporalMode]})</span>}</div>
+            <div style={sectionStyle}><Clock size={10} /> Time Range {meta && <span style={{ marginLeft: 4, fontSize: 8, color: 'var(--text-dim)' }}>({TEMPORAL_MODE_LABELS[meta.temporalMode]})</span>}</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
               {meta?.timeGranularity === 'multi-year' ? (
                 <>
@@ -751,11 +751,11 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
           <div style={{ marginBottom: 10 }}>
             <div style={sectionStyle}><Info size={10} /> Outputs</div>
             {tool.outputs.map((o) => (
-              <div key={o.id} style={{ fontSize: 10, color: '#94a3b8', display: 'flex', gap: 6, alignItems: 'center' }}>
+              <div key={o.id} style={{ fontSize: 10, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center' }}>
                 <span style={{ width: 6, height: 6, borderRadius: '50%', background: color, flexShrink: 0 }} />
                 <span>{o.label}</span>
-                {o.unit && <span style={{ color: '#475569', fontFamily: 'JetBrains Mono, monospace' }}>({o.unit})</span>}
-                <span style={{ fontSize: 9, color: '#475569' }}>{o.type}</span>
+                {o.unit && <span style={{ color: 'var(--text-dim)', fontFamily: 'JetBrains Mono, monospace' }}>({o.unit})</span>}
+                <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>{o.type}</span>
               </div>
             ))}
           </div>
@@ -766,7 +766,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
           style={{
             width: '100%', padding: '10px 0', borderRadius: 6, border: 'none',
             background: (running || !validSelection) ? `${color}30` : `linear-gradient(135deg, ${color}40, ${color}20)`,
-            color: (running || !validSelection) ? '#64748b' : '#e2e8f0', fontSize: 12, fontWeight: 600,
+            color: (running || !validSelection) ? 'var(--text-dim)' : 'var(--text)', fontSize: 12, fontWeight: 600,
             cursor: (running || !validSelection) ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
             marginBottom: 8,
@@ -796,7 +796,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             <div style={{ fontSize: 9, fontWeight: 600, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4, color: resultIsFinite ? '#22c55e' : '#f59e0b' }}>
               {resultIsFinite ? <Check size={9} /> : <AlertCircle size={9} />} Result
             </div>
-            <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 14, color: '#e2e8f0', fontWeight: 600 }}>
+            <div style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 14, color: 'var(--text)', fontWeight: 600 }}>
               {formatResult(result.result, result.unit)}
             </div>
 
@@ -804,9 +804,9 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             {result.secondary && result.secondary.length > 0 && (
               <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {result.secondary.map((s) => (
-                  <div key={s.key} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontFamily: 'JetBrains Mono, monospace', color: '#94a3b8', padding: '1px 0', borderBottom: '1px dashed rgba(255,255,255,0.06)' }}>
+                  <div key={s.key} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-secondary)', padding: '1px 0', borderBottom: '1px dashed var(--subtle-border)' }}>
                     <span>{s.label}</span>
-                    <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{Number.isFinite(s.value) ? (Math.abs(s.value) >= 100 ? s.value.toFixed(1) : s.value.toFixed(2)) + (s.unit ? ` ${s.unit}` : '') : 'NaN'}</span>
+                    <span style={{ color: 'var(--text)', fontWeight: 600 }}>{Number.isFinite(s.value) ? (Math.abs(s.value) >= 100 ? s.value.toFixed(1) : s.value.toFixed(2)) + (s.unit ? ` ${s.unit}` : '') : 'NaN'}</span>
                   </div>
                 ))}
               </div>
@@ -824,7 +824,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             {/* Data Source Provenance */}
             {result.dataSource && result.dataSource !== 'user-provided' && (
               <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
-                <Database size={9} color="#475569" />
+                <Database size={9} color="var(--text-dim)" />
                 {result.dataSource.split(', ').map((src, i) => (
                   <span key={i} style={{ fontSize: 8, padding: '1px 5px', borderRadius: 3, background: 'rgba(139,92,246,0.1)', border: '1px solid rgba(139,92,246,0.2)', color: '#a78bfa', fontFamily: 'JetBrains Mono, monospace' }}>{src}</span>
                 ))}
@@ -849,7 +849,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
                 </span>
               )}
               {result.processingTimeMs !== undefined && (
-                <span style={{ fontSize: 8, padding: '2px 6px', borderRadius: 4, background: 'rgba(100,116,139,0.1)', border: '1px solid rgba(100,116,139,0.2)', color: '#94a3b8' }}>
+                <span style={{ fontSize: 8, padding: '2px 6px', borderRadius: 4, background: 'rgba(100,116,139,0.1)', border: '1px solid rgba(100,116,139,0.2)', color: 'var(--text-secondary)' }}>
                   {result.processingTimeMs < 1000 ? result.processingTimeMs + 'ms' : (result.processingTimeMs / 1000).toFixed(1) + 's'}
                 </span>
               )}
@@ -860,7 +860,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
               <div style={{ marginTop: 6, padding: '4px 8px', borderRadius: 4, background: `${result.interpretation.classification.color}15`, border: `1px solid ${result.interpretation.classification.color}40`, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: result.interpretation.classification.color, flexShrink: 0 }} />
                 <span style={{ fontSize: 10, fontWeight: 600, color: result.interpretation.classification.color }}>{result.interpretation.classification.label}</span>
-                <span style={{ fontSize: 9, color: '#94a3b8', flex: 1 }}>{result.interpretation.classification.description}</span>
+                <span style={{ fontSize: 9, color: 'var(--text-secondary)', flex: 1 }}>{result.interpretation.classification.description}</span>
               </div>
             )}
 
@@ -869,7 +869,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
               <div style={{ marginTop: 6, padding: '6px 8px', borderRadius: 4, background: 'rgba(59,130,246,0.05)', border: '1px solid rgba(59,130,246,0.15)' }}>
                 <div style={{ fontSize: 8, fontWeight: 600, color: '#60a5fa', marginBottom: 3, textTransform: 'uppercase', letterSpacing: 0.5 }}>Uncertainty Estimation</div>
                 {result.uncertainty.rmse !== undefined && (
-                  <div style={{ fontSize: 9, color: '#94a3b8', fontFamily: 'JetBrains Mono, monospace' }}>
+                  <div style={{ fontSize: 9, color: 'var(--text-secondary)', fontFamily: 'JetBrains Mono, monospace' }}>
                     RMSE: {result.uncertainty.rmse} {result.uncertainty.rmseUnit || ''} (method: {result.uncertainty.method})
                   </div>
                 )}
@@ -878,13 +878,13 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
                     {(result.uncertainty.confidenceInterval.level * 100).toFixed(0)}% CI: [{result.uncertainty.confidenceInterval.lower.toFixed(4)}, {result.uncertainty.confidenceInterval.upper.toFixed(4)}]
                   </div>
                 )}
-                <div style={{ fontSize: 9, color: '#64748b', marginTop: 3, lineHeight: 1.4 }}>{result.uncertainty.overallAssessment}</div>
+                <div style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 3, lineHeight: 1.4 }}>{result.uncertainty.overallAssessment}</div>
                 {result.uncertainty.contributingFactors.length > 0 && (
                   <div style={{ marginTop: 3 }}>
                     {result.uncertainty.contributingFactors.map((f, i) => (
-                      <div key={i} style={{ fontSize: 8, color: '#64748b', display: 'flex', gap: 4, marginTop: 1 }}>
-                        <span style={{ color: '#475569' }}>•</span>
-                        <span><b style={{ color: '#94a3b8' }}>{f.factor}:</b> {f.contribution}</span>
+                      <div key={i} style={{ fontSize: 8, color: 'var(--text-dim)', display: 'flex', gap: 4, marginTop: 1 }}>
+                        <span style={{ color: 'var(--text-dim)' }}>•</span>
+                        <span><b style={{ color: 'var(--text-secondary)' }}>{f.factor}:</b> {f.contribution}</span>
                       </div>
                     ))}
                   </div>
@@ -896,7 +896,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             {result.interpretation?.contextualAnalysis && (
               <div style={{ marginTop: 6, padding: '6px 8px', borderRadius: 4, background: 'rgba(168,85,247,0.05)', border: '1px solid rgba(168,85,247,0.15)' }}>
                 <div style={{ fontSize: 8, fontWeight: 600, color: '#c084fc', marginBottom: 3, textTransform: 'uppercase', letterSpacing: 0.5 }}>Contextual Analysis</div>
-                <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.5 }}>{result.interpretation.contextualAnalysis}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{result.interpretation.contextualAnalysis}</div>
               </div>
             )}
 
@@ -907,7 +907,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
                   <TrendingUp size={9} /> Scientific Recommendations
                 </div>
                 {result.interpretation.recommendations.map((rec, i) => (
-                  <div key={i} style={{ fontSize: 9, color: '#94a3b8', display: 'flex', gap: 4, marginBottom: 2, lineHeight: 1.4 }}>
+                  <div key={i} style={{ fontSize: 9, color: 'var(--text-secondary)', display: 'flex', gap: 4, marginBottom: 2, lineHeight: 1.4 }}>
                     <span style={{ color: '#22c55e', flexShrink: 0 }}>{i + 1}.</span>
                     <span>{rec}</span>
                   </div>
@@ -940,14 +940,14 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
 
             {/* Computation Steps */}
             {result.steps?.length > 0 && (
-              <div style={{ marginTop: 6, borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 6 }}>
-                <button onClick={() => setShowAdvanced(p => !p)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: 9, display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}>
+              <div style={{ marginTop: 6, borderTop: '1px solid var(--subtle-border)', paddingTop: 6 }}>
+                <button onClick={() => setShowAdvanced(p => !p)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-dim)', fontSize: 9, display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}>
                   <Activity size={9} /> {showAdvanced ? 'Hide' : 'Show'} computation steps ({result.steps.length})
                 </button>
                 {showAdvanced && (
                   <div style={{ marginTop: 4 }}>
                     {result.steps.map((step, i) => (
-                      <div key={i} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: '#94a3b8', lineHeight: 1.6, paddingLeft: 8, borderLeft: `2px solid ${color}30`, marginBottom: 2 }}>{step}</div>
+                      <div key={i} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.6, paddingLeft: 8, borderLeft: `2px solid ${color}30`, marginBottom: 2 }}>{step}</div>
                     ))}
                   </div>
                 )}
@@ -956,12 +956,12 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
 
             {/* Workflow Log (7-stage pipeline) */}
             {result.workflowLog && result.workflowLog.length > 0 && showAdvanced && (
-              <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 6, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.06)', maxHeight: 150, overflowY: 'auto' }}>
-                <div style={{ fontSize: 9, color: '#64748b', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 6, background: 'var(--input-bg)', border: '1px solid var(--subtle-border)', maxHeight: 150, overflowY: 'auto' }}>
+                <div style={{ fontSize: 9, color: 'var(--text-dim)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
                   <Activity size={9} /> SCIENTIFIC WORKFLOW LOG ({result.workflowLog.length} entries)
                 </div>
                 {result.workflowLog.map((l, i) => (
-                  <div key={i} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: l.includes('ERROR') ? '#ef4444' : l.includes('WARN') ? '#fbbf24' : l.includes('PASS') ? '#86efac' : l.match(/^\[\d\/7\]/) ? '#a78bfa' : '#94a3b8', lineHeight: 1.5 }}>{l}</div>
+                  <div key={i} style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 9, color: l.includes('ERROR') ? '#ef4444' : l.includes('WARN') ? '#fbbf24' : l.includes('PASS') ? '#86efac' : l.match(/^\[\d\/7\]/) ? '#a78bfa' : 'var(--text-secondary)', lineHeight: 1.5 }}>{l}</div>
                 ))}
               </div>
             )}
@@ -1100,10 +1100,10 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             <button onClick={() => setShowScientificConcept(p => !p)}
               style={{ background: 'none', border: 'none', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}>
               <div style={{ ...sectionStyle, flex: 1, marginBottom: 0 }}><Info size={10} /> Scientific Concept</div>
-              <span style={{ fontSize: 9, color: '#64748b' }}>{showScientificConcept ? 'Hide' : 'View'}</span>
+              <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>{showScientificConcept ? 'Hide' : 'View'}</span>
             </button>
             {showScientificConcept && (
-              <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.5, marginTop: 4 }}>{tool.scientificConcept}</div>
+              <div style={{ fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.5, marginTop: 4 }}>{tool.scientificConcept}</div>
             )}
           </div>
         )}
@@ -1114,17 +1114,17 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             <button onClick={() => setShowMethodology(p => !p)}
               style={{ background: 'none', border: 'none', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}>
               <div style={{ ...sectionStyle, flex: 1, marginBottom: 0 }}><Zap size={10} /> Processing Methodology</div>
-              <span style={{ fontSize: 9, color: '#64748b' }}>{showMethodology ? 'Hide' : 'View'}</span>
+              <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>{showMethodology ? 'Hide' : 'View'}</span>
             </button>
             {showMethodology && (
               tool.processingSteps ? (
-                <ol style={{ margin: 0, paddingLeft: 16, fontSize: 10, color: '#94a3b8', lineHeight: 1.6, marginTop: 4 }}>
+                <ol style={{ margin: 0, paddingLeft: 16, fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.6, marginTop: 4 }}>
                   {tool.processingSteps.map((step, i) => (
                     <li key={i} style={{ marginBottom: 3 }}>{step}</li>
                   ))}
                 </ol>
               ) : (
-                <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.5, whiteSpace: 'pre-wrap', marginTop: 4 }}>{tool.methodology}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.5, whiteSpace: 'pre-wrap', marginTop: 4 }}>{tool.methodology}</div>
               )
             )}
           </div>
@@ -1136,10 +1136,10 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             <button onClick={() => setShowOutputInterpretation(p => !p)}
               style={{ background: 'none', border: 'none', cursor: 'pointer', width: '100%', display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}>
               <div style={{ ...sectionStyle, flex: 1, marginBottom: 0 }}><TrendingUp size={10} /> Output Interpretation</div>
-              <span style={{ fontSize: 9, color: '#64748b' }}>{showOutputInterpretation ? 'Hide' : 'View'}</span>
+              <span style={{ fontSize: 9, color: 'var(--text-dim)' }}>{showOutputInterpretation ? 'Hide' : 'View'}</span>
             </button>
             {showOutputInterpretation && (
-              <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.5, whiteSpace: 'pre-wrap', marginTop: 4 }}>{tool.outputInterpretation}</div>
+              <div style={{ fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.5, whiteSpace: 'pre-wrap', marginTop: 4 }}>{tool.outputInterpretation}</div>
             )}
           </div>
         )}
@@ -1150,7 +1150,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             {tool.assumptions && tool.assumptions.length > 0 && (
               <div style={{ marginBottom: 4 }}>
                 <div style={{ fontSize: 8, color: '#f59e0b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 }}>Assumptions</div>
-                <ul style={{ margin: 0, paddingLeft: 14, fontSize: 9, color: '#94a3b8', lineHeight: 1.5 }}>
+                <ul style={{ margin: 0, paddingLeft: 14, fontSize: 9, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                   {tool.assumptions.map((a, i) => <li key={i}>{a}</li>)}
                 </ul>
               </div>
@@ -1158,7 +1158,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
             {tool.limitations && tool.limitations.length > 0 && (
               <div>
                 <div style={{ fontSize: 8, color: '#ef4444', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 3 }}>Limitations</div>
-                <ul style={{ margin: 0, paddingLeft: 14, fontSize: 9, color: '#94a3b8', lineHeight: 1.5 }}>
+                <ul style={{ margin: 0, paddingLeft: 14, fontSize: 9, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                   {tool.limitations.map((l, i) => <li key={i}>{l}</li>)}
                 </ul>
               </div>
@@ -1167,14 +1167,14 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
         )}
 
         {/* Reference (collapsible) */}
-        <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: 6 }}>
+        <div style={{ borderTop: '1px solid var(--subtle-border)', paddingTop: 6 }}>
           <button onClick={() => setShowRef(p => !p)}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: 10, display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}>
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-dim)', fontSize: 10, display: 'flex', alignItems: 'center', gap: 4, padding: 0 }}>
             <BookOpen size={10} /> {showRef ? 'Hide' : 'View'} Academic Reference
           </button>
           {showRef && (
-            <div style={{ marginTop: 6, fontSize: 10, color: '#94a3b8', lineHeight: 1.5 }}>
-              <div style={{ marginBottom: 4 }}><span style={{ color: '#64748b' }}>Reference: </span>{tool.reference}</div>
+            <div style={{ marginTop: 6, fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <div style={{ marginBottom: 4 }}><span style={{ color: 'var(--text-dim)' }}>Reference: </span>{tool.reference}</div>
               {tool.paperUrl && (
                 <div style={{ marginBottom: 4 }}>
                   <a href={tool.paperUrl} target="_blank" rel="noopener noreferrer"
@@ -1185,9 +1185,9 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
                 </div>
               )}
               {tool.paperSummary && (
-                <div style={{ marginBottom: 4, whiteSpace: 'pre-wrap' }}><span style={{ color: '#64748b' }}>Paper Summary: </span>{tool.paperSummary}</div>
+                <div style={{ marginBottom: 4, whiteSpace: 'pre-wrap' }}><span style={{ color: 'var(--text-dim)' }}>Paper Summary: </span>{tool.paperSummary}</div>
               )}
-              <div><span style={{ color: '#64748b' }}>Applies to: </span>{tool.appliesTo}</div>
+              <div><span style={{ color: 'var(--text-dim)' }}>Applies to: </span>{tool.appliesTo}</div>
             </div>
           )}
         </div>

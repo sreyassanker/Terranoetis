@@ -260,7 +260,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
         padding: '14px 18px',
         background: 'rgba(15, 23, 42, 0.95)',
         backdropFilter: 'blur(12px)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
+        border: '1px solid var(--subtle-border)',
         borderRadius: 12,
         position: 'sticky',
         top: 0,
@@ -306,7 +306,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                 {isEngineActive ? `Engine Active · Cycle #${cycleCount}` : 'Standby · Ready'}
               </span>
             </div>
-            <p style={{ margin: '3px 0 0', fontSize: 11, color: '#94a3b8' }}>
+            <p style={{ margin: '3px 0 0', fontSize: 11, color: 'var(--text-secondary)' }}>
               Autonomous intent discovery, reinforcement feedback learning, and continuous pipeline self-optimization.
             </p>
           </div>
@@ -322,11 +322,11 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
+              background: 'var(--subtle-bg)',
+              border: '1px solid var(--subtle-border)',
               borderRadius: 6,
               padding: '7px 12px',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               fontSize: 12,
               cursor: loading ? 'not-allowed' : 'pointer',
             }}
@@ -371,33 +371,33 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
       {/* ── KPI Metric Cards ── */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
         <div style={{
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.07)',
+          background: 'var(--subtle-bg)',
+          border: '1px solid var(--subtle-border)',
           borderRadius: 10,
           padding: '14px 16px',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Pending Proposals
             </span>
-            <Sparkles size={16} style={{ color: totalPending > 0 ? '#fbbf24' : '#64748b' }} />
+            <Sparkles size={16} style={{ color: totalPending > 0 ? '#fbbf24' : 'var(--text-dim)' }} />
           </div>
           <div style={{ fontSize: 24, fontWeight: 700, color: totalPending > 0 ? '#fbbf24' : '#f8fafc', marginTop: 8 }}>
             {totalPending}
           </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+          <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4 }}>
             {pendingArchCount} architecture · {pendingIntentCount} intent
           </div>
         </div>
 
         <div style={{
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.07)',
+          background: 'var(--subtle-bg)',
+          border: '1px solid var(--subtle-border)',
           borderRadius: 10,
           padding: '14px 16px',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Bandit Router Arms
             </span>
             <Cpu size={16} style={{ color: '#38bdf8' }} />
@@ -405,19 +405,19 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
           <div style={{ fontSize: 24, fontWeight: 700, color: '#38bdf8', marginTop: 8 }}>
             {evoStatus?.banditStats?.length ? `${evoStatus.banditStats.length} Tiers` : '—'}
           </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+          <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4 }}>
             {bestArm && bestArm.pulls > 0 ? `Best: ${bestArm.arm} (${Math.round(bestArm.estimatedValue * 100)}%)` : 'Evaluating baseline (0 pulls)'}
           </div>
         </div>
 
         <div style={{
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.07)',
+          background: 'var(--subtle-bg)',
+          border: '1px solid var(--subtle-border)',
           borderRadius: 10,
           padding: '14px 16px',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Satisfaction Score
             </span>
             <TrendingUp size={16} style={{ color: '#4ade80' }} />
@@ -425,19 +425,19 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
           <div style={{ fontSize: 24, fontWeight: 700, color: '#4ade80', marginTop: 8 }}>
             {avgSatisfaction !== null ? `${avgSatisfaction}%` : '—'}
           </div>
-          <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+          <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4 }}>
             {performances.length > 0 ? `${performances.length} monitored intent types` : 'No intent sessions recorded yet'}
           </div>
         </div>
 
         <div style={{
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.07)',
+          background: 'var(--subtle-bg)',
+          border: '1px solid var(--subtle-border)',
           borderRadius: 10,
           padding: '14px 16px',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Git Integration
             </span>
             <GitBranch size={16} style={{ color: '#a78bfa' }} />
@@ -452,7 +452,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
       </div>
 
       {/* ── Tabs Navigation ── */}
-      <div style={{ display: 'flex', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', gap: 8 }}>
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--subtle-border)', gap: 8 }}>
         <button
           onClick={() => setTab('proposals')}
           style={{
@@ -460,7 +460,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             background: 'transparent',
             border: 'none',
             borderBottom: tab === 'proposals' ? '2px solid #8b5cf6' : '2px solid transparent',
-            color: tab === 'proposals' ? '#f8fafc' : '#94a3b8',
+            color: tab === 'proposals' ? '#f8fafc' : 'var(--text-secondary)',
             fontWeight: tab === 'proposals' ? 600 : 500,
             fontSize: 13,
             cursor: 'pointer',
@@ -469,7 +469,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             gap: 6,
           }}
         >
-          <Sparkles size={14} style={{ color: tab === 'proposals' ? '#a855f7' : '#64748b' }} />
+          <Sparkles size={14} style={{ color: tab === 'proposals' ? '#a855f7' : 'var(--text-dim)' }} />
           <span>Actionable Proposals ({totalPending})</span>
         </button>
 
@@ -480,7 +480,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             background: 'transparent',
             border: 'none',
             borderBottom: tab === 'bandit' ? '2px solid #8b5cf6' : '2px solid transparent',
-            color: tab === 'bandit' ? '#f8fafc' : '#94a3b8',
+            color: tab === 'bandit' ? '#f8fafc' : 'var(--text-secondary)',
             fontWeight: tab === 'bandit' ? 600 : 500,
             fontSize: 13,
             cursor: 'pointer',
@@ -489,7 +489,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             gap: 6,
           }}
         >
-          <Cpu size={14} style={{ color: tab === 'bandit' ? '#38bdf8' : '#64748b' }} />
+          <Cpu size={14} style={{ color: tab === 'bandit' ? '#38bdf8' : 'var(--text-dim)' }} />
           <span>Bandit Model Routing</span>
         </button>
 
@@ -500,7 +500,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             background: 'transparent',
             border: 'none',
             borderBottom: tab === 'drift' ? '2px solid #8b5cf6' : '2px solid transparent',
-            color: tab === 'drift' ? '#f8fafc' : '#94a3b8',
+            color: tab === 'drift' ? '#f8fafc' : 'var(--text-secondary)',
             fontWeight: tab === 'drift' ? 600 : 500,
             fontSize: 13,
             cursor: 'pointer',
@@ -509,7 +509,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             gap: 6,
           }}
         >
-          <Activity size={14} style={{ color: tab === 'drift' ? '#4ade80' : '#64748b' }} />
+          <Activity size={14} style={{ color: tab === 'drift' ? '#4ade80' : 'var(--text-dim)' }} />
           <span>Intent Performance &amp; Drift</span>
         </button>
 
@@ -520,7 +520,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             background: 'transparent',
             border: 'none',
             borderBottom: tab === 'ledger' ? '2px solid #8b5cf6' : '2px solid transparent',
-            color: tab === 'ledger' ? '#f8fafc' : '#94a3b8',
+            color: tab === 'ledger' ? '#f8fafc' : 'var(--text-secondary)',
             fontWeight: tab === 'ledger' ? 600 : 500,
             fontSize: 13,
             cursor: 'pointer',
@@ -529,7 +529,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             gap: 6,
           }}
         >
-          <Clock size={14} style={{ color: tab === 'ledger' ? '#fbbf24' : '#64748b' }} />
+          <Clock size={14} style={{ color: tab === 'ledger' ? '#fbbf24' : 'var(--text-dim)' }} />
           <span>Cycle History &amp; Ledger</span>
         </button>
       </div>
@@ -539,7 +539,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {/* Architecture proposals section */}
           <div>
-            <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: '#f1f5f9', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Layers size={15} style={{ color: '#818cf8' }} />
               <span>Pipeline &amp; Architecture Proposals</span>
               <span style={{ fontSize: 11, padding: '1px 6px', borderRadius: 4, background: 'rgba(129, 140, 248, 0.15)', color: '#818cf8' }}>
@@ -548,7 +548,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             </h4>
 
             {archProposals.length === 0 ? (
-              <div style={{ padding: 24, background: 'rgba(255,255,255,0.02)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center', color: '#64748b', fontSize: 12 }}>
+              <div style={{ padding: 24, background: 'var(--subtle-bg)', borderRadius: 8, border: '1px solid var(--subtle-border)', textAlign: 'center', color: 'var(--text-dim)', fontSize: 12 }}>
                 No architecture proposals formulated yet. Click <strong>Run Evolution Cycle</strong> above to analyze current pipeline metrics.
               </div>
             ) : (
@@ -557,8 +557,8 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                   <div
                     key={p.id}
                     style={{
-                      background: 'rgba(255, 255, 255, 0.03)',
-                      border: '1px solid rgba(255, 255, 255, 0.07)',
+                      background: 'var(--subtle-bg)',
+                      border: '1px solid var(--subtle-border)',
                       borderRadius: 10,
                       padding: 16,
                       display: 'flex',
@@ -581,7 +581,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                             {p.category}
                           </span>
                         </div>
-                        <p style={{ margin: '6px 0 0', fontSize: 12, color: '#cbd5e1', lineHeight: 1.4 }}>
+                        <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--text)', lineHeight: 1.4 }}>
                           {p.description}
                         </p>
                       </div>
@@ -658,14 +658,14 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                       alignItems: 'center',
                       gap: 16,
                       fontSize: 11,
-                      color: '#64748b',
-                      borderTop: '1px solid rgba(255,255,255,0.04)',
+                      color: 'var(--text-dim)',
+                      borderTop: '1px solid var(--subtle-border)',
                       paddingTop: 8,
                     }}>
-                      <span>Effort: <strong style={{ color: '#94a3b8' }}>{p.effort}</strong></span>
+                      <span>Effort: <strong style={{ color: 'var(--text-secondary)' }}>{p.effort}</strong></span>
                       <span>Impact Rating: <strong style={{ color: '#4ade80' }}>{typeof p.expectedImpact === 'number' && p.expectedImpact > 0 ? `+${Math.round(p.expectedImpact * 100)}%` : 'Assessing empirical impact'}</strong></span>
                       {p.evidence && p.evidence.length > 0 && (
-                        <span>Evidence: <em style={{ color: '#94a3b8' }}>{p.evidence.join(' · ')}</em></span>
+                        <span>Evidence: <em style={{ color: 'var(--text-secondary)' }}>{p.evidence.join(' · ')}</em></span>
                       )}
                     </div>
                   </div>
@@ -676,7 +676,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
 
           {/* Intent proposals section */}
           <div style={{ marginTop: 12 }}>
-            <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: '#f1f5f9', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Brain size={15} style={{ color: '#a78bfa' }} />
               <span>Intent Classification Proposals</span>
               <span style={{ fontSize: 11, padding: '1px 6px', borderRadius: 4, background: 'rgba(167, 139, 250, 0.15)', color: '#a78bfa' }}>
@@ -685,7 +685,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             </h4>
 
             {intentProposals.length === 0 ? (
-              <div style={{ padding: 24, background: 'rgba(255,255,255,0.02)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center', color: '#64748b', fontSize: 12 }}>
+              <div style={{ padding: 24, background: 'var(--subtle-bg)', borderRadius: 8, border: '1px solid var(--subtle-border)', textAlign: 'center', color: 'var(--text-dim)', fontSize: 12 }}>
                 No unhandled intent clusters discovered yet. Intent clusters are automatically grouped when recurring user queries deviate from base classifications.
               </div>
             ) : (
@@ -694,8 +694,8 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                   <div
                     key={ip.name}
                     style={{
-                      background: 'rgba(255, 255, 255, 0.03)',
-                      border: '1px solid rgba(255, 255, 255, 0.07)',
+                      background: 'var(--subtle-bg)',
+                      border: '1px solid var(--subtle-border)',
                       borderRadius: 8,
                       padding: 12,
                       display: 'flex',
@@ -707,7 +707,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                     <div>
                       <code style={{ fontSize: 12, color: '#a78bfa', fontWeight: 600 }}>{ip.name}</code>
                       {ip.description && (
-                        <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>{ip.description}</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>{ip.description}</div>
                       )}
                     </div>
 
@@ -762,12 +762,12 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
       {/* ── TAB 2: BANDIT ROUTING ── */}
       {tab === 'bandit' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8' }}>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             Multi-Armed Bandit reinforcement router dynamically shifts model tier workloads based on empirical response latency, quality rewards, and user feedback.
           </div>
 
           {(!evoStatus?.banditStats || evoStatus.banditStats.length === 0) ? (
-            <div style={{ padding: 24, background: 'rgba(255,255,255,0.02)', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)', textAlign: 'center', color: '#64748b', fontSize: 12 }}>
+            <div style={{ padding: 24, background: 'var(--subtle-bg)', borderRadius: 8, border: '1px solid var(--subtle-border)', textAlign: 'center', color: 'var(--text-dim)', fontSize: 12 }}>
               No bandit router arms registered in the active router.
             </div>
           ) : (
@@ -781,8 +781,8 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                   <div
                     key={arm.arm}
                     style={{
-                      background: 'rgba(255, 255, 255, 0.03)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      background: 'var(--subtle-bg)',
+                      border: '1px solid var(--subtle-border)',
                       borderRadius: 10,
                       padding: 16,
                       display: 'flex',
@@ -793,19 +793,19 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <Cpu size={16} style={{ color: '#38bdf8' }} />
-                        <strong style={{ fontSize: 13, color: '#f1f5f9' }}>{arm.arm}</strong>
+                        <strong style={{ fontSize: 13, color: 'var(--panel-solid)' }}>{arm.arm}</strong>
                       </div>
                       <span style={{
                         fontSize: 11,
                         fontWeight: 700,
-                        color: !hasPulls ? '#64748b' : valPercent >= 80 ? '#4ade80' : '#fbbf24',
+                        color: !hasPulls ? 'var(--text-dim)' : valPercent >= 80 ? '#4ade80' : '#fbbf24',
                       }}>
                         {hasPulls ? `${valPercent}% Value` : 'Unsampled (0 pulls)'}
                       </span>
                     </div>
 
                     {/* Value progress bar */}
-                    <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 3, overflow: 'hidden' }}>
+                    <div style={{ width: '100%', height: 6, background: 'var(--subtle-bg)', borderRadius: 3, overflow: 'hidden' }}>
                       <div style={{
                         width: `${valPercent}%`,
                         height: '100%',
@@ -815,9 +815,9 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                       }} />
                     </div>
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748b' }}>
-                      <span>Pulls: <strong style={{ color: '#94a3b8' }}>{arm.pulls}</strong></span>
-                      <span>Rewards: <strong style={{ color: '#94a3b8' }}>{arm.rewards}</strong></span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-dim)' }}>
+                      <span>Pulls: <strong style={{ color: 'var(--text-secondary)' }}>{arm.pulls}</strong></span>
+                      <span>Rewards: <strong style={{ color: 'var(--text-secondary)' }}>{arm.rewards}</strong></span>
                       <span>Exploration: <strong style={{ color: '#38bdf8' }}>{Math.round(explorationRate * 100)}%</strong></span>
                     </div>
                   </div>
@@ -831,19 +831,19 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
       {/* ── TAB 3: INTENT PERFORMANCE & DRIFT ── */}
       {tab === 'drift' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8' }}>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             Empirical intent classification performance, average execution latency, and statistical drift flags across conversational domains:
           </div>
 
           <div style={{
-            background: 'rgba(255, 255, 255, 0.02)',
-            border: '1px solid rgba(255, 255, 255, 0.06)',
+            background: 'var(--subtle-bg)',
+            border: '1px solid var(--subtle-border)',
             borderRadius: 10,
             overflow: 'hidden',
           }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, textAlign: 'left' }}>
               <thead>
-                <tr style={{ background: 'rgba(255, 255, 255, 0.04)', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', color: '#94a3b8' }}>
+                <tr style={{ background: 'var(--subtle-bg)', borderBottom: '1px solid var(--subtle-border)', color: 'var(--text-secondary)' }}>
                   <th style={{ padding: '10px 14px' }}>Intent Domain</th>
                   <th style={{ padding: '10px 14px' }}>Accuracy</th>
                   <th style={{ padding: '10px 14px' }}>Satisfaction</th>
@@ -855,13 +855,13 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
               <tbody>
                 {performances.length === 0 ? (
                   <tr>
-                    <td colSpan={6} style={{ padding: 24, textAlign: 'center', color: '#64748b' }}>
+                    <td colSpan={6} style={{ padding: 24, textAlign: 'center', color: 'var(--text-dim)' }}>
                       No intent metrics recorded yet. Conversations in chat will populate this table automatically.
                     </td>
                   </tr>
                 ) : (
                   performances.map(p => (
-                    <tr key={p.intentType} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.04)', color: '#cbd5e1' }}>
+                    <tr key={p.intentType} style={{ borderBottom: '1px solid var(--subtle-border)', color: 'var(--text)' }}>
                       <td style={{ padding: '10px 14px' }}>
                         <code style={{ color: '#38bdf8', fontSize: 12 }}>{p.intentType}</code>
                       </td>
@@ -871,10 +871,10 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                       <td style={{ padding: '10px 14px', color: '#f8fafc' }}>
                         {Math.round(p.satisfaction * 100)}%
                       </td>
-                      <td style={{ padding: '10px 14px', color: '#94a3b8' }}>
+                      <td style={{ padding: '10px 14px', color: 'var(--text-secondary)' }}>
                         {p.avgLatency ? `${p.avgLatency}ms` : 'sub-10ms'}
                       </td>
-                      <td style={{ padding: '10px 14px', color: '#64748b' }}>
+                      <td style={{ padding: '10px 14px', color: 'var(--text-dim)' }}>
                         {p.sampleCount}
                       </td>
                       <td style={{ padding: '10px 14px' }}>
@@ -900,25 +900,25 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
       {/* ── TAB 4: CYCLE LEDGER ── */}
       {tab === 'ledger' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 12, color: '#94a3b8' }}>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
             Historical audit trace of automated self-evolution runs and cognitive model optimizations:
           </div>
 
           <div style={{
-            background: 'rgba(255, 255, 255, 0.03)',
-            border: '1px solid rgba(255, 255, 255, 0.07)',
+            background: 'var(--subtle-bg)',
+            border: '1px solid var(--subtle-border)',
             borderRadius: 10,
             padding: 18,
             display: 'flex',
             flexDirection: 'column',
             gap: 12,
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Clock size={16} style={{ color: '#fbbf24' }} />
                 <strong style={{ fontSize: 13, color: '#f8fafc' }}>Latest Cognitive Cycle Report</strong>
               </div>
-              <span style={{ fontSize: 11, color: '#64748b' }}>
+              <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>
                 Total Executed Cycles: <strong style={{ color: '#38bdf8' }}>{cycleCount}</strong>
               </span>
             </div>
@@ -926,32 +926,32 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
             {metaStatus?.lastReport ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, fontSize: 12 }}>
                 <div>
-                  <div style={{ color: '#64748b' }}>Last Run Timestamp</div>
-                  <div style={{ color: '#cbd5e1', fontWeight: 600, marginTop: 2 }}>
+                  <div style={{ color: 'var(--text-dim)' }}>Last Run Timestamp</div>
+                  <div style={{ color: 'var(--text)', fontWeight: 600, marginTop: 2 }}>
                     {new Date(metaStatus.lastReport.timestamp).toLocaleTimeString()}
                   </div>
                 </div>
                 <div>
-                  <div style={{ color: '#64748b' }}>Improvements Applied</div>
+                  <div style={{ color: 'var(--text-dim)' }}>Improvements Applied</div>
                   <div style={{ color: '#4ade80', fontWeight: 600, marginTop: 2 }}>
                     {metaStatus.lastReport.improvementsApplied}
                   </div>
                 </div>
                 <div>
-                  <div style={{ color: '#64748b' }}>Prompts Evolved</div>
+                  <div style={{ color: 'var(--text-dim)' }}>Prompts Evolved</div>
                   <div style={{ color: '#818cf8', fontWeight: 600, marginTop: 2 }}>
                     {metaStatus.lastReport.promptsEvolved}
                   </div>
                 </div>
                 <div>
-                  <div style={{ color: '#64748b' }}>Drift Flags Addressed</div>
+                  <div style={{ color: 'var(--text-dim)' }}>Drift Flags Addressed</div>
                   <div style={{ color: '#fbbf24', fontWeight: 600, marginTop: 2 }}>
                     {metaStatus.lastReport.driftDetected}
                   </div>
                 </div>
               </div>
             ) : (
-              <div style={{ color: '#94a3b8', fontSize: 12, lineHeight: 1.5 }}>
+              <div style={{ color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5 }}>
                 No cycle reports logged yet in this session. Running an evolution cycle executes drift mitigation, updates prompt baselines, and generates new architecture proposals.
               </div>
             )}

@@ -139,7 +139,7 @@ export const LaunchReplayPanel: React.FC<LaunchReplayPanelProps> = ({ open, onCl
             <div style={{ fontSize: 10, color: '#f87171', padding: '8px 10px', borderRadius: 6, background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', marginBottom: 8 }}>{error}</div>
           )}
           {loading && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#64748b', fontSize: 11, padding: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-dim)', fontSize: 11, padding: 8 }}>
               <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} /> Loading launches…
             </div>
           )}
@@ -148,7 +148,7 @@ export const LaunchReplayPanel: React.FC<LaunchReplayPanelProps> = ({ open, onCl
               const l = launches.find(x => x.id === e.target.value);
               if (l) { stopReplay(); setSelected(l); setT(0); setState(null); }
             }}
-              style={{ width: '100%', padding: '6px 8px', borderRadius: 6, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(251,146,60,0.3)', color: '#e2e8f0', fontSize: 11, outline: 'none', marginBottom: 8 }}>
+              style={{ width: '100%', padding: '6px 8px', borderRadius: 6, background: 'var(--input-bg)', border: '1px solid rgba(251,146,60,0.3)', color: 'var(--text)', fontSize: 11, outline: 'none', marginBottom: 8 }}>
               {launches.map(l => <option key={l.id} value={l.id}>{l.name} — {l.net.slice(0, 10)}</option>)}
             </select>
           )}
@@ -156,13 +156,13 @@ export const LaunchReplayPanel: React.FC<LaunchReplayPanelProps> = ({ open, onCl
           {selected && (
             <div style={{ padding: '8px 10px', borderRadius: 8, background: 'rgba(251,146,60,0.06)', border: '1px solid rgba(251,146,60,0.2)', marginBottom: 10 }}>
               <div style={{ fontSize: 12, fontWeight: 600, color: '#fed7aa' }}>{selected.name}</div>
-              <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>{selected.net}</div>
+              <div style={{ fontSize: 10, color: 'var(--text-secondary)', marginTop: 2 }}>{selected.net}</div>
               <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 4, background: 'rgba(34,211,238,0.12)', border: '1px solid rgba(34,211,238,0.3)', color: '#67e8f9' }}>{selected.rocket || 'Rocket'}</span>
                 <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 4, background: 'rgba(167,139,250,0.12)', border: '1px solid rgba(167,139,250,0.3)', color: '#c4b5fd' }}>{selected.orbit}</span>
                 <span style={{ fontSize: 9, padding: '1px 6px', borderRadius: 4, background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.3)', color: '#6ee7b7' }}>{selected.status}</span>
               </div>
-              <div style={{ fontSize: 9, color: '#64748b', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
+              <div style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
                 <RotateCcw size={9} /> Ascent path is a <b>reconstructed estimate</b> from real pad coordinates to the parking-orbit altitude.
               </div>
             </div>
@@ -175,7 +175,7 @@ export const LaunchReplayPanel: React.FC<LaunchReplayPanelProps> = ({ open, onCl
               onDoubleClick={handleResetClick}
               disabled={!selected}
               title={selected ? 'Click to play/pause · Double-click to reset' : 'Select a launch first'}
-              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 0', borderRadius: 6, border: 'none', cursor: selected ? 'pointer' : 'not-allowed', background: selected ? 'linear-gradient(135deg, #fb923c40, #ea580c20)' : 'rgba(255,255,255,0.05)', color: selected ? '#fed7aa' : '#64748b', fontSize: 11, fontWeight: 600 }}>
+              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '8px 0', borderRadius: 6, border: 'none', cursor: selected ? 'pointer' : 'not-allowed', background: selected ? 'linear-gradient(135deg, #fb923c40, #ea580c20)' : 'rgba(255,255,255,0.05)', color: selected ? '#fed7aa' : 'var(--text-dim)', fontSize: 11, fontWeight: 600 }}>
               {playing ? <Pause size={13} /> : <Play size={13} />} {playing ? 'Pause' : 'Play'}
             </button>
             <div style={{ position: 'relative', width: 30, height: 30 }}>
@@ -186,7 +186,7 @@ export const LaunchReplayPanel: React.FC<LaunchReplayPanelProps> = ({ open, onCl
                 title="Change trail color"
                 style={{ position: 'absolute', inset: 0, width: 30, height: 30, opacity: 0, cursor: 'pointer', border: 'none', padding: 0 }}
               />
-              <div style={{ position: 'absolute', inset: 0, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#94a3b8', pointerEvents: 'none' }}>
+              <div style={{ position: 'absolute', inset: 0, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', color: 'var(--text-secondary)', pointerEvents: 'none' }}>
                 <Palette size={17} />
               </div>
             </div>
@@ -195,34 +195,34 @@ export const LaunchReplayPanel: React.FC<LaunchReplayPanelProps> = ({ open, onCl
           {/* Scrubber */}
           <div style={{ marginBottom: 10 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <SkipBack size={12} color="#64748b" onClick={() => viewer && seek(0, viewer)} style={{ cursor: 'pointer' }} />
+              <SkipBack size={12} color="var(--text-dim)" onClick={() => viewer && seek(0, viewer)} style={{ cursor: 'pointer' }} />
               <input type="range" min={0} max={1} step={0.001} value={t}
                 onChange={e => viewer && seek(Number(e.target.value), viewer)}
                 style={{ flex: 1, accentColor: '#fb923c' }} />
             </div>
             {state && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, marginTop: 6 }}>
-                <div style={{ padding: '5px 8px', borderRadius: 4, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center' }}>
-                  <div style={{ fontSize: 8, color: '#64748b' }}>ALTITUDE</div>
-                  <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: '#e2e8f0' }}>{state.altKm.toFixed(0)} km</div>
+                <div style={{ padding: '5px 8px', borderRadius: 4, background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', textAlign: 'center' }}>
+                  <div style={{ fontSize: 8, color: 'var(--text-dim)' }}>ALTITUDE</div>
+                  <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text)' }}>{state.altKm.toFixed(0)} km</div>
                 </div>
-                <div style={{ padding: '5px 8px', borderRadius: 4, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center' }}>
-                  <div style={{ fontSize: 8, color: '#64748b' }}>SPEED</div>
-                  <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: '#e2e8f0' }}>{state.speedKms.toFixed(1)} km/s</div>
+                <div style={{ padding: '5px 8px', borderRadius: 4, background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', textAlign: 'center' }}>
+                  <div style={{ fontSize: 8, color: 'var(--text-dim)' }}>SPEED</div>
+                  <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text)' }}>{state.speedKms.toFixed(1)} km/s</div>
                 </div>
-                <div style={{ padding: '5px 8px', borderRadius: 4, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center' }}>
-                  <div style={{ fontSize: 8, color: '#64748b' }}>T+</div>
-                  <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: '#e2e8f0' }}>{Math.round(t * 540)}s</div>
+                <div style={{ padding: '5px 8px', borderRadius: 4, background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', textAlign: 'center' }}>
+                  <div style={{ fontSize: 8, color: 'var(--text-dim)' }}>T+</div>
+                  <div style={{ fontSize: 11, fontFamily: 'JetBrains Mono, monospace', color: 'var(--text)' }}>{Math.round(t * 540)}s</div>
                 </div>
               </div>
             )}
           </div>
 
           {selected?.image && (
-            <img src={selected.image} alt="" style={{ width: '100%', borderRadius: 8, marginTop: 4, border: '1px solid rgba(255,255,255,0.08)' }} />
+            <img src={selected.image} alt="" style={{ width: '100%', borderRadius: 8, marginTop: 4, border: '1px solid var(--subtle-border)' }} />
           )}
           {selected && (
-            <a href={`https://ll.thespacedevs.com`} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 9, color: '#64748b', marginTop: 8, textDecoration: 'none' }}>
+            <a href={`https://ll.thespacedevs.com`} target="_blank" rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 9, color: 'var(--text-dim)', marginTop: 8, textDecoration: 'none' }}>
               <ExternalLink size={9} /> Data: Launch Library 2
             </a>
           )}

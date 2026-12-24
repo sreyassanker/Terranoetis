@@ -80,10 +80,10 @@ export const FirstRunCard: React.FC<FirstRunCardProps> = ({ onDismiss, onStage, 
           <Satellite size={17} />
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#e2e8f0' }}>Terranoetis</div>
-          <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 1 }}>Real-time geospatial intelligence — real data, real equations.</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>Terranoetis</div>
+          <div style={{ fontSize: 10, color: 'var(--text-secondary)', marginTop: 1 }}>Real-time geospatial intelligence — real data, real equations.</div>
         </div>
-        <button onClick={dismiss} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: 4 }} title="Dismiss">
+        <button onClick={dismiss} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-dim)', padding: 4 }} title="Dismiss">
           <X size={14} />
         </button>
       </div>
@@ -97,7 +97,7 @@ export const FirstRunCard: React.FC<FirstRunCardProps> = ({ onDismiss, onStage, 
             <button key={m.id} onClick={() => stage(m.id)} disabled={staging !== null}
               style={{
                 display: 'flex', alignItems: 'flex-start', gap: 10, padding: '9px 10px', borderRadius: 8,
-                background: 'rgba(255,255,255,0.03)', border: `1px solid ${m.color}30`,
+                background: 'var(--subtle-bg)', border: `1px solid ${m.color}30`,
                 cursor: staging === null ? 'pointer' : 'default', textAlign: 'left', transition: 'all 0.15s',
               }}
               onMouseEnter={e => { e.currentTarget.style.background = `${m.color}12`; }}
@@ -106,13 +106,13 @@ export const FirstRunCard: React.FC<FirstRunCardProps> = ({ onDismiss, onStage, 
                 {m.icon}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: '#e2e8f0' }}>{m.label}</div>
-                <div style={{ fontSize: 9.5, color: '#94a3b8', lineHeight: 1.4, marginTop: 2 }}>{m.desc}</div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text)' }}>{m.label}</div>
+                <div style={{ fontSize: 9.5, color: 'var(--text-secondary)', lineHeight: 1.4, marginTop: 2 }}>{m.desc}</div>
               </div>
             </button>
           ))}
         </div>
-        <div style={{ fontSize: 9, color: '#475569', marginTop: 10, display: 'flex', alignItems: 'center', gap: 4 }}>
+        <div style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 10, display: 'flex', alignItems: 'center', gap: 4 }}>
           <Globe2 size={9} /> All missions use live public data — nothing is simulated.
         </div>
       </div>
