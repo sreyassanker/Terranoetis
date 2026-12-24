@@ -5,7 +5,7 @@ import DOMPurify from 'dompurify';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import LoginModal from '@/components/LoginModal';
 import { formatIST, formatISTTime, formatISTCalendarDate, getTimezone, timezoneLabel } from '@/lib/formatTime';
-import AdminDashboard from '@/pages/AdminDashboard';
+
 import { useAuth, authHeaders } from '@/context/AuthContext';
 import * as Cesium from 'cesium';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
@@ -68,21 +68,8 @@ import { fetchAndStoreSatnogsData, getSatnogsForNorad, addSatnogsEntities } from
 import { fetchAndStoreUcsData, getUcsForNorad, addUcsEntities } from '@/rendering/ucsSatelliteDb';
 import { HumanOverrideBanner } from '@/components/explainability/index';
 
-import { MultiHazardPanel, MemoryExplorer } from '@/components/cockpit/index';
 import { ApiVault } from '@/components/ui/ApiVault';
 import Panel from '@/components/ui/Panel';
-import ScenarioEditor from '@/components/scenarios/ScenarioEditor';
-import KaggleFloodOverlay from '@/components/KaggleFloodOverlay';
-import KaggleLandslideOverlay from '@/components/KaggleLandslideOverlay';
-import KaggleEarthquakeOverlay from '@/components/KaggleEarthquakeOverlay';
-import KaggleHurricaneOverlay from '@/components/KaggleHurricaneOverlay';
-import KaggleWildfireOverlay from '@/components/KaggleWildfireOverlay';
-import KaggleVolcanoOverlay from '@/components/KaggleVolcanoOverlay';
-import KaggleTsunamiOverlay from '@/components/KaggleTsunamiOverlay';
-import ScenarioGallery from '@/components/scenarios/ScenarioGallery';
-import CinematicDirector from '@/components/scenarios/CinematicDirector';
-import SpatialSketching from '@/components/scenarios/SpatialSketching';
-import PerformanceMonitor from '@/components/PerformanceMonitor';
 import { IssTravelView } from '@/components/IssTravelView';
 import { FlightTravelView } from '@/components/FlightTravelView';
 import { HelicopterHud } from '@/components/HelicopterHud';
@@ -103,8 +90,7 @@ import { HeliAudioEngine } from '@/rendering/heliAudio';
  * from its authored cockpit geometry, so they remain intentionally disabled. */
 const HELI_DOM_DECK = true;
 import { classifyAircraft, getAircraftGltf, type AircraftClass } from '@/rendering/aircraftHangar';
-import { CommandPalette } from '@/components/CommandPalette';
-import { AnalyticsWorkbench } from '@/components/AnalyticsWorkbench';
+
 import type { StudyAreaDrawType } from '@/components/ToolDialog';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { createRenderScheduler } from '@/lib/batchScheduler';
@@ -149,6 +135,7 @@ import { exportConversationAsPDF } from '@/lib/pdfReport';
 import { formatSci } from '@/lib/formatSci';
 import { PlanCardView, SubAgentActivityView, ArtifactView, ToolApprovalView, TraceExpander, VoiceModeIndicator } from '@/components/chat/AdvancedChatViews';
 import { isDesktopApp, DESKTOP_API_SERVER, openInBrowser, getYoutubeEmbedUrl, resolveApiUrl } from '@/lib/desktop';
+import { exportSituationReport as exportSituationReportPDF } from '@/lib/situationReport';
 
 /* ═════════════════════════════════════════════════════════════════
    LAZY PANELS
@@ -170,6 +157,26 @@ const LazyRadioTunerPanel = lazy(() => import('@/components/RadioTunerPanel').th
 const LazySatelliteImageryPanel = lazy(() => import('@/components/ui/SatelliteImageryPanel'));
 const LazySatelliteTrackerPanel = lazy(() => import('@/components/trackers/SatelliteTrackerPanel').then(m => ({ default: m.SatelliteTrackerPanel })));
 const LazyLifelinePanel = lazy(() => import('@/components/LifelinePanel'));
+// Heavy, on-demand UI that used to sit in the first-paint bundle: overlays,
+// scenario editors, the admin console and the command palette. Each one now
+// downloads its own chunk the first time it opens.
+const LazyMultiHazardPanel = lazy(() => import('@/components/cockpit/index').then(m => ({ default: m.MultiHazardPanel })));
+const LazyMemoryExplorer = lazy(() => import('@/components/cockpit/index').then(m => ({ default: m.MemoryExplorer })));
+const LazyScenarioEditor = lazy(() => import('@/components/scenarios/ScenarioEditor'));
+const LazyScenarioGallery = lazy(() => import('@/components/scenarios/ScenarioGallery'));
+const LazyCinematicDirector = lazy(() => import('@/components/scenarios/CinematicDirector'));
+const LazySpatialSketching = lazy(() => import('@/components/scenarios/SpatialSketching'));
+const LazyPerformanceMonitor = lazy(() => import('@/components/PerformanceMonitor'));
+const LazyAdminDashboard = lazy(() => import('@/pages/AdminDashboard'));
+const LazyCommandPalette = lazy(() => import('@/components/CommandPalette').then(m => ({ default: m.CommandPalette })));
+const LazyAnalyticsWorkbench = lazy(() => import('@/components/AnalyticsWorkbench').then(m => ({ default: m.AnalyticsWorkbench })));
+const LazyKaggleFloodOverlay = lazy(() => import('@/components/KaggleFloodOverlay'));
+const LazyKaggleLandslideOverlay = lazy(() => import('@/components/KaggleLandslideOverlay'));
+const LazyKaggleEarthquakeOverlay = lazy(() => import('@/components/KaggleEarthquakeOverlay'));
+const LazyKaggleHurricaneOverlay = lazy(() => import('@/components/KaggleHurricaneOverlay'));
+const LazyKaggleWildfireOverlay = lazy(() => import('@/components/KaggleWildfireOverlay'));
+const LazyKaggleVolcanoOverlay = lazy(() => import('@/components/KaggleVolcanoOverlay'));
+const LazyKaggleTsunamiOverlay = lazy(() => import('@/components/KaggleTsunamiOverlay'));
 
 /** Suspense boundary for the lazy panels — a silent null keeps the layout
  *  stable while a panel chunk loads (panels render after user interaction,
@@ -11553,6 +11560,39 @@ case 'openPanel':
     showNotification('Snapshot saved!', 'success');
   }, []);
 
+  /* One-page situation report: map image, active layers, view, AI summary. */
+  const handleExportSituationReport = () => {
+    const v = viewerRef.current;
+    let view: { lat: number; lon: number; heightKm: number } | null = null;
+    let mapImageDataUrl: string | null = null;
+    if (v) {
+      v.render();
+      const pos = v.camera.positionCartographic;
+      view = {
+        lat: Cesium.Math.toDegrees(pos.latitude),
+        lon: Cesium.Math.toDegrees(pos.longitude),
+        heightKm: pos.height / 1000,
+      };
+      try { mapImageDataUrl = v.scene.canvas.toDataURL('image/png'); } catch { mapImageDataUrl = null; }
+    }
+    const lastAnswer = [...aiMessages].reverse().find(m => m.role === 'assistant');
+    const areaName = studyAreas.find(a => a.id === activeStudyAreaId)?.name;
+    const filename = exportSituationReportPDF({
+      title: 'Situation Report',
+      subtitle: areaName ? `Study area: ${areaName}` : 'Live globe view',
+      mapImageDataUrl,
+      layers: layers.filter(l => l.on).map(l => ({
+        label: l.label.replace(/\sAPI$/i, ''),
+        category: CATEGORIES.find(c => c.id === l.category)?.label,
+      })),
+      view,
+      dataTime: showTimeSlider ? formatISTTime(timeSliderValue) : null,
+      summary: lastAnswer?.content,
+      model: lastAnswer?.modelTier,
+    });
+    showNotification(`Report saved: ${filename}`, 'success');
+  };
+
   const generateShareUrl = useCallback(() => {
     const v = viewerRef.current;
     if (!v) return '';
@@ -12808,6 +12848,7 @@ case 'openPanel':
               { label: 'ISS Tracker', icon: <Satellite size={15} />, onClick: () => toggleISS() },
               { label: 'Auto Rotate', icon: <RefreshCw size={15} />, active: isAutoRotating, onClick: () => toggleAutoRotate() },
               { label: 'Snapshot', icon: <Camera size={15} />, onClick: () => takeSnapshot() },
+              { label: 'Report (PDF)', icon: <FileDown size={15} />, onClick: () => handleExportSituationReport() },
             ]}
           />
 
@@ -14517,7 +14558,7 @@ case 'openPanel':
 
 {/* Multi-Hazard Panel */}
       <div style={{ position: 'absolute', top: 60, right: 10, zIndex: getPanelZIndex('multihazard', 110), width: 480, maxHeight: 'calc(100vh - 160px)', overflowY: 'auto', display: showMultiHazardPanel ? 'block' : 'none' }}>
-        <MultiHazardPanel onClose={() => setShowMultiHazardPanel(false)} bbox={activeBbox} studyAreaName={studyAreas.find(a => a.id === activeStudyAreaId)?.name} onSurfaceData={handleSurfaceData} onClear={() => { clearStudyArea(); clearInterpSurface(viewerRef.current!); }} />
+        <PanelSuspense><LazyMultiHazardPanel onClose={() => setShowMultiHazardPanel(false)} bbox={activeBbox} studyAreaName={studyAreas.find(a => a.id === activeStudyAreaId)?.name} onSurfaceData={handleSurfaceData} onClear={() => { clearStudyArea(); clearInterpSurface(viewerRef.current!); }} /></PanelSuspense>
       </div>
 
       {/* Memory Explorer */}
@@ -14531,7 +14572,7 @@ case 'openPanel':
           display: 'flex', flexDirection: 'column',
           overflow: 'hidden',
         }}>
-          <MemoryExplorer onClose={() => setShowMemoryExplorer(false)} />
+          <PanelSuspense><LazyMemoryExplorer onClose={() => setShowMemoryExplorer(false)} /></PanelSuspense>
         </div>
       )}
 
@@ -14607,7 +14648,7 @@ case 'openPanel':
           backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
         }}
       >
-        <AnalyticsWorkbench open={showAnalyticsWorkbench} onClose={() => setShowAnalyticsWorkbench(false)} initialToolId={pendingAnalyticalToolId} onInitialToolConsumed={() => setPendingAnalyticalToolId(null)} bbox={activeBbox} polygon={activeStudyAreaPolygon ?? undefined} points={activeStudyPoints} studyAreaType={activeStudyAreaType} onToolResult={handleToolResult} onClearResult={handleClearToolResult} onToolModeChange={setAnalyticalNeedsTwoPoints} zIndex={getPanelZIndex('analytics')} schemeColors={schemeToColorStops(toolSurfaceScheme)} />
+        <PanelSuspense><LazyAnalyticsWorkbench open={showAnalyticsWorkbench} onClose={() => setShowAnalyticsWorkbench(false)} initialToolId={pendingAnalyticalToolId} onInitialToolConsumed={() => setPendingAnalyticalToolId(null)} bbox={activeBbox} polygon={activeStudyAreaPolygon ?? undefined} points={activeStudyPoints} studyAreaType={activeStudyAreaType} onToolResult={handleToolResult} onClearResult={handleClearToolResult} onToolModeChange={setAnalyticalNeedsTwoPoints} zIndex={getPanelZIndex('analytics')} schemeColors={schemeToColorStops(toolSurfaceScheme)} /></PanelSuspense>
       </ErrorBoundary>
 
       {/* Land Cover Mapper Panel */}
@@ -14664,16 +14705,16 @@ case 'openPanel':
       )}
 
       {/* Command Palette (CMD+K) */}
-      <CommandPalette
+      <PanelSuspense><LazyCommandPalette
         open={showCommandPalette}
         onClose={() => setShowCommandPalette(false)}
         onToggleLayer={toggleLayer}
         onFlyTo={focusLocation}
         onOpenMarketIntelPanel={() => { setShowMarketIntelPanel(true); setShowCommandPalette(false); focusPanel('market-intel'); }}
         onDispatchCommand={(cmd) => { applyPanelCommand(cmd, true); setShowCommandPalette(false); }}
-      />
+      /></PanelSuspense>
 
-      <PerformanceMonitor viewer={viewerRef.current} visible={showPerfMonitor && !heliFlying} onToggle={() => setShowPerfMonitor(p => !p)} sidebarCollapsed={sidebarCollapsed} />
+      <PanelSuspense><LazyPerformanceMonitor viewer={viewerRef.current} visible={showPerfMonitor && !heliFlying} onToggle={() => setShowPerfMonitor(p => !p)} sidebarCollapsed={sidebarCollapsed} /></PanelSuspense>
 
 
       {/* Login Modal */}
@@ -14681,7 +14722,7 @@ case 'openPanel':
 
       {/* Scenario Gallery */}
       {showScenarioGallery && (
-        <ScenarioGallery
+        <PanelSuspense><LazyScenarioGallery
           scenarios={scenarioGalleryScenarios}
           loading={scenarioGalleryLoading}
           error={scenarioGalleryError}
@@ -14692,12 +14733,12 @@ case 'openPanel':
           onClose={() => setShowScenarioGallery(false)}
           zIndex={getPanelZIndex('scenario-gallery')}
           onRefresh={loadScenarioGallery}
-        />
+        /></PanelSuspense>
       )}
 
       {/* Scenario Editor (lazy mounted) */}
       {showScenarioEditor && (
-        <ScenarioEditor
+        <PanelSuspense><LazyScenarioEditor
           onClose={() => setShowScenarioEditor(false)}
           zIndex={getPanelZIndex('scenario-editor')}
           studyAreas={studyAreas}
@@ -14708,11 +14749,12 @@ case 'openPanel':
             setKaggleOverlay({ jobId, lat, lon, scenarioType, bbox: bbox ?? null });
           }}
           onKaggleStart={() => setKaggleOverlay(null)} // Clear old overlay when starting a new run
-        />
+        /></PanelSuspense>
       )}
 
-      {/* Kaggle Flood Overlay on 3D Globe */}
-      {kaggleOverlay && kaggleOverlay.scenarioType === 'flood_inundation' && (          <KaggleFloodOverlay
+      {/* Kaggle hazard overlays — all lazily loaded, one Suspense boundary */}
+      <PanelSuspense>
+      {kaggleOverlay && kaggleOverlay.scenarioType === 'flood_inundation' && (          <LazyKaggleFloodOverlay
           key={kaggleOverlay.jobId}
           viewer={viewerRef.current}
           jobId={kaggleOverlay.jobId}
@@ -14726,7 +14768,7 @@ case 'openPanel':
 
       {/* Kaggle Landslide Overlay on 3D Globe */}
       {kaggleOverlay && kaggleOverlay.scenarioType === 'landslide' && (
-        <KaggleLandslideOverlay
+        <LazyKaggleLandslideOverlay
           key={kaggleOverlay.jobId}
           viewer={viewerRef.current}
           jobId={kaggleOverlay.jobId}
@@ -14740,7 +14782,7 @@ case 'openPanel':
 
       {/* Kaggle Earthquake Overlay on 3D Globe */}
       {kaggleOverlay && kaggleOverlay.scenarioType === 'earthquake_swarm' && (
-        <KaggleEarthquakeOverlay
+        <LazyKaggleEarthquakeOverlay
           key={kaggleOverlay.jobId}
           viewer={viewerRef.current}
           jobId={kaggleOverlay.jobId}
@@ -14755,7 +14797,7 @@ case 'openPanel':
 
       {/* Kaggle Hurricane Overlay on 3D Globe */}
       {kaggleOverlay && kaggleOverlay.scenarioType === 'hurricane_landfall' && (
-        <KaggleHurricaneOverlay
+        <LazyKaggleHurricaneOverlay
           key={kaggleOverlay.jobId}
           viewer={viewerRef.current}
           jobId={kaggleOverlay.jobId}
@@ -14770,7 +14812,7 @@ case 'openPanel':
 
       {/* Kaggle Wildfire Overlay on 3D Globe */}
       {kaggleOverlay && kaggleOverlay.scenarioType === 'wildfire_spread' && (
-        <KaggleWildfireOverlay
+        <LazyKaggleWildfireOverlay
           key={kaggleOverlay.jobId}
           viewer={viewerRef.current}
           jobId={kaggleOverlay.jobId}
@@ -14785,7 +14827,7 @@ case 'openPanel':
 
       {/* Kaggle Volcano Overlay on 3D Globe */}
       {kaggleOverlay && kaggleOverlay.scenarioType === 'volcanic_eruption' && (
-        <KaggleVolcanoOverlay
+        <LazyKaggleVolcanoOverlay
           key={kaggleOverlay.jobId}
           viewer={viewerRef.current}
           jobId={kaggleOverlay.jobId}
@@ -14799,7 +14841,7 @@ case 'openPanel':
 
       {/* Kaggle Tsunami Overlay on 3D Globe */}
       {kaggleOverlay && kaggleOverlay.scenarioType === 'tsunami_wave' && (
-        <KaggleTsunamiOverlay
+        <LazyKaggleTsunamiOverlay
           key={kaggleOverlay.jobId}
           viewer={viewerRef.current}
           jobId={kaggleOverlay.jobId}
@@ -14810,10 +14852,11 @@ case 'openPanel':
           onDismiss={() => setKaggleOverlay(null)}
         />
       )}
+      </PanelSuspense>
 
       {/* Cinematic Director */}
       {showCinematicDirector && (
-        <CinematicDirector
+        <PanelSuspense><LazyCinematicDirector
           viewer={viewerRef.current}
           onClose={() => { setShowCinematicDirector(false); setCinematicFocusEntity(null); }}
           layerVersion={cinematicLayerVersion}
@@ -14821,12 +14864,12 @@ case 'openPanel':
           zIndex={getPanelZIndex('cinematic-director')}
           activeSensorStyle={sensorStyle}
           onSelectSensorStyle={setSensorStyle}
-        />
+        /></PanelSuspense>
       )}
 
       {/* Spatial Sketching */}
       {showSpatialSketching && (
-        <SpatialSketching
+        <PanelSuspense><LazySpatialSketching
           viewer={viewerRef.current}
           onClose={() => setShowSpatialSketching(false)}
           zIndex={getPanelZIndex('spatial-sketch')}
@@ -14839,11 +14882,11 @@ case 'openPanel':
               type: 'text',
             }]);
           }}
-        />
+        /></PanelSuspense>
       )}
 
       {/* Admin Dashboard */}
-      {showAdmin && <AdminDashboard onClose={() => setShowAdmin(false)} />}
+      {showAdmin && <PanelSuspense><LazyAdminDashboard onClose={() => setShowAdmin(false)} /></PanelSuspense>}
 
       {/* Sensor-style accessibility widget — floating, draggable, lockable */}
       {!loading && <SensorStyleWidget activeStyle={sensorStyle} onSelect={id => setSensorStyle(prev => sensorStylesRef.current?.toggle(id) ?? id)} />}

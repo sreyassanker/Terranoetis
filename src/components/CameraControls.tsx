@@ -227,11 +227,53 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive, rightOffs
 
   const toggleSceneMode = useCallback(() => {
     if (!viewer || viewer.isDestroyed()) return;
-    if (viewer.scene.mode === Cesium.SceneMode.SCENE2D) {
+    const cam = viewer.camera;
+
+    // Save the point under the screen centre and the camera height before
+    // the morph. Cesium builds the 2D view from the whole 3D view box, so a
+    // tilted camera makes the morph zoom out to the whole world. We restore
+    // the saved point and height after the morph ends.
+    const centrePx = new Cesium.Cartesian2(
+      Math.round(viewer.canvas.clientWidth / 2),
+      Math.round(viewer.canvas.clientHeight / 2),
+    );
+    const picked = cam.pickEllipsoid(centrePx, viewer.scene.globe.ellipsoid);
+    const carto = picked
+      ? Cesium.Cartographic.fromCartesian(picked)
+      : cam.positionCartographic;
+    const lon = Cesium.Math.toDegrees(carto.longitude);
+    const lat = Cesium.Math.toDegrees(carto.latitude);
+    const height = Math.max(1000, cam.positionCartographic.height);
+    const heading = cam.heading;
+    const pitch = cam.pitch;
+
+    const was2D = viewer.scene.mode === Cesium.SceneMode.SCENE2D;
+    if (was2D) {
       setSceneMode('3D');
+      viewer.canvas.style.opacity = '0';
+      const remove = viewer.scene.morphComplete.addEventListener(() => {
+        remove();
+        cam.setView({
+          destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
+          orientation: { heading, pitch, roll: 0 },
+        });
+        viewer.canvas.style.opacity = '1';
+        viewer.scene.requestRender();
+      });
+      window.setTimeout(() => { viewer.canvas.style.opacity = '1'; }, 2000);
       viewer.scene.morphTo3D(0.75);
     } else {
       setSceneMode('2D');
+      // Look straight down first so the morph's view box stays small.
+      cam.setView({ orientation: { pitch: -Math.PI / 2 } });
+      viewer.canvas.style.opacity = '0';
+      const remove = viewer.scene.morphComplete.addEventListener(() => {
+        remove();
+        cam.setView({ destination: Cesium.Cartesian3.fromDegrees(lon, lat, height) });
+        viewer.canvas.style.opacity = '1';
+        viewer.scene.requestRender();
+      });
+      window.setTimeout(() => { viewer.canvas.style.opacity = '1'; }, 2000);
       viewer.scene.morphTo2D(0.75);
     }
     viewer.scene.requestRender();

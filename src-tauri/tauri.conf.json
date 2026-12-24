@@ -37,7 +37,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "nsis", "deb"],
+    "targets": ["app", "dmg", "nsis", "deb"],
     "resources": [
       "../dist-server/*"
     ],

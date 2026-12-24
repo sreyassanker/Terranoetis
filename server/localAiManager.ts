@@ -189,11 +189,75 @@ export function resolveIdleUnloadMs(specs: Pick<DeviceSpecs, 'ramTotalGb'>): num
   return 30 * 60 * 1000;
 }
 
+/**
+ * Free RAM the memory guard keeps for the system when a model loads. llama-server
+ * needs the model plus its KV cache and Metal buffers; if free RAM is below this
+ * the page file starts to swap and the whole machine slows down.
+ */
+export function resolveMemoryReserveBytes(specs: Pick<DeviceSpecs, 'ramTotalGb'>): number {
+  if (specs.ramTotalGb <= 8.5) return 900 * 1024 * 1024;
+  if (specs.ramTotalGb <= 16.5) return 1200 * 1024 * 1024;
+  return 1500 * 1024 * 1024;
+}
+
+/**
+ * Free RAM floor while a model runs. Below this the guard stops llama-server
+ * instead of letting macOS swap, which keeps the app and the machine smooth.
+ */
+export function resolveMemoryFloorBytes(specs: Pick<DeviceSpecs, 'ramTotalGb'>): number {
+  if (specs.ramTotalGb <= 8.5) return 700 * 1024 * 1024;
+  if (specs.ramTotalGb <= 16.5) return 900 * 1024 * 1024;
+  return 1100 * 1024 * 1024;
+}
+
+let vmStatCache: { at: number; bytes: number } | null = null;
+
+/**
+ * Memory the OS can actually hand out. os.freemem() counts only truly free
+ * pages, and macOS keeps most RAM as file cache, so it reads ~0.1 GB on a
+ * healthy machine and would trip the guard on every check. On macOS we add the
+ * inactive and speculative pages, which the kernel reclaims on demand.
+ */
+export function availableMemoryBytes(): number {
+  if (process.platform !== 'darwin') return os.freemem();
+  const now = Date.now();
+  if (vmStatCache && now - vmStatCache.at < 5000) return vmStatCache.bytes;
+  try {
+    const out = execSync('vm_stat', { encoding: 'utf8', timeout: 2000 });
+    const pageSize = Number(/page size of (\d+) bytes/.exec(out)?.[1] || 4096);
+    const pages = (label: string): number => {
+      const m = new RegExp(`${label}:\\s+(\\d+)`).exec(out);
+      return m ? Number(m[1]) : 0;
+    };
+    const bytes =
+      (pages('Pages free') + pages('Pages inactive') + pages('Pages speculative')) * pageSize;
+    if (bytes > 0) {
+      vmStatCache = { at: now, bytes };
+      return bytes;
+    }
+  } catch { /* fall through to freemem */ }
+  return os.freemem();
+}
+
+const MB = 1024 * 1024;
+const gb = (bytes: number): number => Number((bytes / (1024 ** 3)).toFixed(2));
+
+/** Short blocking wait used once at model start; no dependencies. */
+function sleepSync(ms: number): void {
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  } catch {
+    const until = Date.now() + ms;
+    while (Date.now() < until) { /* spin as a last resort */ }
+  }
+}
+
 class LocalAiManager {
   private activeProcess: ChildProcess | null = null;
   private activeModelPath: string | null = null;
   private activeModelName: string | null = null;
   private lastActivityAt: number = 0;
+  private memoryGuardTriggered: boolean = false;
   private inFlightRequests: number = 0;
   private idleTimer: ReturnType<typeof setInterval> | null = null;
   private idleUnloadMs: number = 0;
@@ -898,6 +962,26 @@ class LocalAiManager {
         );
       }
 
+      // Memory guard: never load a model that would push the host into swap.
+      // Any earlier llama-server was just stopped, so the RSS it held comes back
+      // a moment later — give the OS a short window before judging free RAM.
+      const guard = this.checkMemoryForModel(target.path, specs);
+      if (!guard.ok && guard.canRetry) {
+        // The llama-server that was just stopped releases its RAM a moment
+        // later; wait briefly (blocking, once, at model start only).
+        sleepSync(1500);
+      }
+      const finalGuard = this.checkMemoryForModel(target.path, specs);
+      if (!finalGuard.ok) {
+        logger.warn(
+          { model: target.filename, freeGb: finalGuard.freeGb, neededGb: finalGuard.neededGb },
+          '[LocalAiManager] Memory guard blocked model start',
+        );
+        this.activeModelPath = target.path;
+        this.activeModelName = target.filename;
+        return { ok: false, message: finalGuard.message, running: false };
+      }
+
       // -ngl 99 offloads all layers to Metal GPU on Apple Silicon; KV cache scales by host RAM
       const args = buildLlamaServerArgs(target.path, port, specs, mmprojFound);
       if (mmprojFound) {
@@ -955,6 +1039,55 @@ class LocalAiManager {
     return this.idleUnloadMs || resolveIdleUnloadMs(this.getDeviceSpecs());
   }
 
+  /**
+   * True when there is enough free RAM for this model plus the reserve that
+   * keeps macOS out of swap. Exported through getMemoryStatus for the UI.
+   */
+  private checkMemoryForModel(
+    modelPath: string,
+    specs: DeviceSpecs,
+  ): { ok: boolean; freeGb: number; neededGb: number; canRetry: boolean; message: string } {
+    let modelBytes = 0;
+    try { modelBytes = fs.statSync(modelPath).size; } catch { /* treat as unknown */ }
+    // llama-server holds the weights plus KV cache and Metal buffers.
+    const needed = modelBytes + resolveMemoryReserveBytes(specs);
+    const free = availableMemoryBytes();
+    const ok = free >= needed;
+    const freeGb = gb(free);
+    const neededGb = gb(needed);
+    return {
+      ok,
+      freeGb,
+      neededGb,
+      canRetry: !ok && freeGb >= neededGb * 0.75,
+      message: ok
+        ? 'Enough free memory'
+        : `Not enough free memory to load this model: ${freeGb} GB free, about ${neededGb} GB needed. Close some apps and try again.`,
+    };
+  }
+
+  /** Memory guard state for the UI and the health check. */
+  public getMemoryStatus(): {
+    ramTotalGb: number;
+    ramFreeGb: number;
+    ramAvailableGb: number;
+    reserveGb: number;
+    floorGb: number;
+    running: boolean;
+    guardTriggered: boolean;
+  } {
+    const specs = this.getDeviceSpecs();
+    return {
+      ramTotalGb: specs.ramTotalGb,
+      ramFreeGb: specs.ramFreeGb,
+      ramAvailableGb: gb(availableMemoryBytes()),
+      reserveGb: gb(resolveMemoryReserveBytes(specs)),
+      floorGb: gb(resolveMemoryFloorBytes(specs)),
+      running: this.isProcessRunning(),
+      guardTriggered: this.memoryGuardTriggered,
+    };
+  }
+
   public getLastActivityAt(): number | null {
     return this.lastActivityAt > 0 ? this.lastActivityAt : null;
   }
@@ -970,6 +1103,19 @@ class LocalAiManager {
         return;
       }
       if (this.inFlightRequests > 0) return;
+      // Memory guard: stop the model before macOS starts swapping.
+      const specs = this.getDeviceSpecs();
+      const freeBytes = availableMemoryBytes();
+      const floor = resolveMemoryFloorBytes(specs);
+      if (freeBytes < floor) {
+        this.memoryGuardTriggered = true;
+        logger.warn(
+          { model: this.activeModelName, freeMb: Math.round(freeBytes / MB), floorMb: Math.round(floor / MB) },
+          '[LocalAiManager] Free memory below floor; stopping llama-server to protect the system',
+        );
+        this.stopLlamaServer();
+        return;
+      }
       if (this.lastActivityAt > 0 && Date.now() - this.lastActivityAt >= timeoutMs) {
         logger.info(
           { model: this.activeModelName, idleMs: Date.now() - this.lastActivityAt, timeoutMs },

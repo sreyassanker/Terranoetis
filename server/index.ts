@@ -1556,6 +1556,39 @@ function extractIndiaCctvCameras(html: string): IndiaCctvCamera[] {
 
 
 
+/**
+ * One small call the UI polls for the AI status badge: which answer path is
+ * live right now (Gemini key + health, or the local model), and whether the
+ * machine still has room for the local model.
+ */
+app.get('/api/ai/connectivity', async (_req: express.Request, res: express.Response) => {
+  const hasGeminiKey = Boolean(
+    keyManager.get('GEMINI_API_KEY') || keyManager.get('GOOGLE_GEMINI_API_KEY')
+  );
+  const geminiStatus = omninet.getStatus().find(s => s.name === 'gemini');
+  const memory = localAiManager.getMemoryStatus();
+  const localRunning = localAiManager.isProcessRunning();
+
+  // Gemini answers when the key is set and the provider is not known-down.
+  const geminiUsable = hasGeminiKey && geminiStatus?.status !== 'down';
+  const answerPath = geminiUsable ? 'gemini' : localRunning ? 'local' : hasGeminiKey ? 'gemini' : 'none';
+
+  res.json({
+    serverOnline: true,
+    answerPath,
+    gemini: {
+      keyConfigured: hasGeminiKey,
+      status: geminiStatus?.status || 'unknown',
+      usable: geminiUsable,
+    },
+    local: {
+      running: localRunning,
+      model: localAiManager.getActiveModelName(),
+      memory,
+    },
+  });
+});
+
 app.get('/api/health', async (_req: express.Request, res: express.Response) => {
   const checks: Record<string, { status: string; detail?: string }> = {};
 

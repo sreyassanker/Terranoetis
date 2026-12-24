@@ -7078,3 +7078,44 @@ p { text-align: justify; }
 
 
 
+
+/* ═══════════════════════════════════════════════════════════════════
+   CHAT QUICK ACTIONS (fixed buttons for the small local model)
+   ═══════════════════════════════════════════════════════════════════ */
+.chat-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 12px 8px;
+}
+.chat-quick-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.08);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.chat-quick-action:hover:not(:disabled) {
+  border-color: #818cf8;
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, 0.14);
+}
+.chat-quick-action:disabled { opacity: 0.5; cursor: default; }
+.ai-panel-light .chat-quick-action {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+.ai-panel-light .chat-quick-action:hover:not(:disabled) {
+  border-color: #0284c7;
+  color: #0284c7;
+  background: #f0f9ff;
+}

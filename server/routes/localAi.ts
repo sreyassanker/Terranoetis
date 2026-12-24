@@ -37,6 +37,7 @@ export function registerLocalAiRoutes(app: express.Express, deps: LocalAiRouteDe
       isRunning: localAiManager.isProcessRunning(),
       idleUnloadMs: localAiManager.getIdleUnloadMs(),
       lastActivityAt: localAiManager.getLastActivityAt(),
+      memory: localAiManager.getMemoryStatus(),
     });
   });
 

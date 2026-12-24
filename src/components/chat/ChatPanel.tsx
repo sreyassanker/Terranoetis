@@ -19,6 +19,8 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useChatPanelState, useStreamingRenderer } from '@/hooks/useChatSelectors';
 import type { VirtualizedMessageListHandle } from './VirtualizedMessageList';
 import { SlashCommandMenu } from './SlashCommandMenu';
+import { QuickActions } from './QuickActions';
+import { useOfflineChat } from '@/hooks/useOfflineChat';
 import { SLASH_COMMANDS, type SlashCommand } from './slashCommands';
 
 // Resize bounds (kept in sync with store/chatStore.ts loadPanelState).
@@ -101,6 +103,7 @@ export function ChatPanel({
   } = useChatPanelState();
 
   const streamingRenderer = useStreamingRenderer();
+  const { isOnline: browserOnline, queuedCount } = useOfflineChat();
   const activeFork = useChatStore(s => s.activeFork);
   const setActiveFork = useChatStore(s => s.setActiveFork);
   const setStudyAreaBbox = useChatStore(s => s.setStudyAreaBbox);
@@ -670,6 +673,10 @@ export function ChatPanel({
               </div>
             )}
 
+            {/* Fixed quick actions — one clear intent per button so the small
+                local model needs a single tool round. */}
+            <QuickActions onPick={prompt => sendAI(prompt)} disabled={aiTyping} />
+
             {/* Modern Claude / Antigravity Style Integrated Composer */}
             <div className="chat-composer-card" style={{ position: 'relative' }}>
               {isSlashActive && filteredSlashCommands.length > 0 && (
@@ -899,9 +906,9 @@ export function ChatPanel({
               </div>
             )}
 
-            {!isOnline() && (
+            {!browserOnline && (
               <div className="chat-offline-banner">
-                Offline — messages will sync when reconnected
+                Offline — {queuedCount > 0 ? `${queuedCount} question${queuedCount === 1 ? '' : 's'} queued. ` : ''}they send when the connection returns
               </div>
             )}
           </>
