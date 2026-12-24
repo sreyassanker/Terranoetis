@@ -12858,8 +12858,6 @@ case 'openPanel':
               { label: 'Worldwide Public Cameras', icon: <Cctv size={15} />, active: isLayerEnabled('live_cctv'), onClick: () => toggleLayer('live_cctv') },
               { label: 'ISS Tracker', icon: <Satellite size={15} />, onClick: () => toggleISS() },
               { label: 'Auto Rotate', icon: <RefreshCw size={15} />, active: isAutoRotating, onClick: () => toggleAutoRotate() },
-              { label: 'Snapshot', icon: <Camera size={15} />, onClick: () => takeSnapshot() },
-              { label: 'Report (PDF)', icon: <FileDown size={15} />, onClick: () => handleExportSituationReport() },
             ]}
           />
 
