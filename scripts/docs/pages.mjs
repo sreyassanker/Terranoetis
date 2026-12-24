@@ -159,8 +159,8 @@ export const CORE_PAGES = [
 ` },
       { kind: 'h2', id: 'checksums', title: 'Cryptographic SHA-256 checksums' },
       { kind: 'table', caption: 'Computed directly from the production release assets', cols: ['Asset filename', 'Platform / Arch', 'Size', 'SHA-256 checksum'], rows: [
-        ['<code>Terranoetis_3.1.0_aarch64.app.zip</code>', 'macOS (arm64 Apple Silicon)', '34.33 MB', '<code>8fb10a3f7a1d133f13c27c5fb5d90ed0952932967c260b0ab19edd65f0f40b81</code>'],
-        ['<code>Terranoetis_3.1.0_aarch64.dmg</code>', 'macOS (arm64 Apple Silicon)', '38.75 MB', '<code>0ac3ce66595a7391f76e4760e214f53093557667299ae23e2fa566e6b4aa458f</code>'],
+        ['<code>Terranoetis_3.1.0_aarch64.app.zip</code>', 'macOS (arm64 Apple Silicon)', '34.72 MB', '<code>8adfc84416118e43044a4bd5f5a8585962b47691ba8037ca331b7eb4fd27a7fd</code>'],
+        ['<code>Terranoetis_3.1.0_aarch64.dmg</code>', 'macOS (arm64 Apple Silicon)', '39.06 MB', '<code>bb45280307947234008340bf37938587ec3c41ae9c7d38f75a7c97d80a8f7b7c</code>'],
       ]},
       { kind: 'h2', id: 'architecture', title: 'Desktop architecture and verified contracts' },
       { kind: 'table', caption: 'Verified technical specifications of the desktop application bundle', cols: ['Subsystem', 'Desktop implementation contract', 'Verified source citation'], rows: [
