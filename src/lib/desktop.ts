@@ -208,7 +208,7 @@ export function installDesktopXhrPatch(): void {
   ) {
     const rawUrl = typeof url === 'string' ? url : url.toString();
     const resolvedUrl = resolveApiUrl(rawUrl);
-    return originalOpen.call(this, method, resolvedUrl, ...rest);
+    return originalOpen.call(this, method, resolvedUrl, rest[0] ?? true, rest[1], rest[2]);
   };
 
   desktopXhrPatchInstalled = true;
