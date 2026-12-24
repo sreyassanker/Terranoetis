@@ -602,7 +602,7 @@ export function renderArchaeologyAnomaliesOnGlobe(
           disableDepthTestDistance: 250,
         },
         label: {
-          text: anomaly.name.replace(/^Autonomous Discovery:\s*/i, ''),
+          text: anomaly.name.replace(/^(Autonomous Discovery|Candidate Anomaly):\s*/i, ''),
           font: 'bold 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
           fillColor: Cesium.Color.fromCssColorString('#fde68a'),
           outlineColor: Cesium.Color.BLACK,
@@ -713,17 +713,26 @@ export function renderArchaeologyAnomaliesOnGlobe(
 function computePolygonPcaAxes(polygon: Array<[number, number]>): {
   majorAxis: [number, number, number, number] | null;
   minorAxis: [number, number, number, number] | null;
+  elongationRatio: number;
   eccentricity: number;
 } {
   if (!polygon || polygon.length < 3) {
-    return { majorAxis: null, minorAxis: null, eccentricity: 1.0 };
+    return { majorAxis: null, minorAxis: null, elongationRatio: 1.0, eccentricity: 0.0 };
   }
+
+  // Strip closing GeoJSON duplicate vertex so the first vertex is not double-weighted
+  const vertices =
+    polygon.length > 3 &&
+    polygon[0][0] === polygon[polygon.length - 1][0] &&
+    polygon[0][1] === polygon[polygon.length - 1][1]
+      ? polygon.slice(0, -1)
+      : polygon;
 
   // 1. Centroid of the polygon vertices
   let sumLon = 0;
   let sumLat = 0;
-  const n = polygon.length;
-  for (const [pLon, pLat] of polygon) {
+  const n = vertices.length;
+  for (const [pLon, pLat] of vertices) {
     sumLon += pLon;
     sumLat += pLat;
   }
@@ -737,7 +746,7 @@ function computePolygonPcaAxes(polygon: Array<[number, number]>): {
   let cxx = 0;
   let cyy = 0;
   let cxy = 0;
-  for (const [pLon, pLat] of polygon) {
+  for (const [pLon, pLat] of vertices) {
     const dx = (pLon - cLon) * lonMeters;
     const dy = (pLat - cLat) * latMeters;
     cxx += dx * dx;
@@ -754,12 +763,13 @@ function computePolygonPcaAxes(polygon: Array<[number, number]>): {
   const lambda1 = (cxx + cyy + disc) / 2; // Major variance
   const lambda2 = Math.max(1, (cxx + cyy - disc) / 2); // Minor variance
 
-  const eccentricity = Math.sqrt(lambda1 / lambda2);
+  const elongationRatio = Math.sqrt(lambda1 / lambda2);
+  const eccentricity = Math.sqrt(Math.max(0, 1 - lambda2 / lambda1));
 
-  // If feature is nearly circular / isotropic (mound or oasis pool, eccentricity < 1.15),
+  // If feature is nearly circular / isotropic (elongationRatio < 1.15),
   // do not draw arbitrary linear axes
-  if (eccentricity < 1.15 || lambda1 < 25) {
-    return { majorAxis: null, minorAxis: null, eccentricity };
+  if (elongationRatio < 1.15 || lambda1 < 25) {
+    return { majorAxis: null, minorAxis: null, elongationRatio, eccentricity };
   }
 
   // 4. Principal eigenvector orientation angle (radians)
@@ -791,7 +801,7 @@ function computePolygonPcaAxes(polygon: Array<[number, number]>): {
     cLat + minorDy,
   ];
 
-  return { majorAxis, minorAxis, eccentricity };
+  return { majorAxis, minorAxis, elongationRatio, eccentricity };
 }
 
 /**
@@ -807,14 +817,14 @@ function renderInternalStructuralVectors(
   if (!anomaly.polygonCoordinates || anomaly.polygonCoordinates.length < 3) return;
 
   // Truly derive the principal morphological flow/elongation axes via 2D PCA from the anomaly polygon
-  const { majorAxis, minorAxis, eccentricity } = computePolygonPcaAxes(anomaly.polygonCoordinates);
+  const { majorAxis, minorAxis, elongationRatio, eccentricity } = computePolygonPcaAxes(anomaly.polygonCoordinates);
 
   if (!majorAxis) return; // If isotropic (mound or circular depression), do not render artificial lines
 
   // 1. Primary Elongation Axis (Blue/Cyan Dashed Polyline - PCA 1st Eigenvector)
   viewer.entities.add({
     id: `${ARCHAEOLOGY_ENTITY_PREFIX}pca_major_axis_${anomaly.id}_${index}`,
-    name: `${anomaly.name} Morphological Flow Axis (PCA 1st Eigenvector, Eccentricity: ${eccentricity.toFixed(2)})`,
+    name: `${anomaly.name} Morphological Flow Axis (PCA 1st Eigenvector, Elongation: ${elongationRatio.toFixed(2)}, Eccentricity: ${eccentricity.toFixed(3)})`,
     polyline: {
       positions: Cesium.Cartesian3.fromDegreesArray(majorAxis),
       width: 3.5,
@@ -826,8 +836,8 @@ function renderInternalStructuralVectors(
     },
   });
 
-  // 2. Orthogonal Transverse Axis (Amber Polyline - PCA 2nd Eigenvector, if orthogonality evidence >= 0.70)
-  if (minorAxis && (anomaly.evidence?.orthogonalityScore ?? 0) >= 0.70) {
+  // 2. Orthogonal Transverse Axis (Amber Polyline - PCA 2nd Eigenvector, gated on geometric elongation)
+  if (minorAxis && elongationRatio >= 1.25) {
     viewer.entities.add({
       id: `${ARCHAEOLOGY_ENTITY_PREFIX}pca_minor_axis_${anomaly.id}_${index}`,
       name: `${anomaly.name} Orthogonal Transverse Axis (PCA 2nd Eigenvector)`,

@@ -26,19 +26,50 @@ export type AnomalyCategory =
   | 'settlement_mound'      // Tell mound, earthen platform, pyramid base
   | 'caravan_waypoint';     // Ancient desert track nexus, caravanserai
 
+export interface LocalLandCoverSummary {
+  builtUpPercent: number;
+  waterPercent: number;
+  treePercent: number;
+  croplandPercent: number;
+  wetlandPercent: number;
+  barePercent: number;
+  dominantClassCode: number;
+  dominantClassLabel: string;
+}
+
 export interface MultiModalEvidence {
-  spectralContrastDelta: number;     // ΔNDRE or local Z-score against background (-1.0 to +1.0)
-  microReliefDepthMeters: number;    // Simple Local Relief Model (SLRM) residual in meters (-5.0m to +15.0m)
-  radarBackscatterRatioDb: number;   // Measured Sentinel-1 VH/VV cross-polarization ratio in dB
-  circularityScore: number;          // Isoperimetric quotient: 4π*Area / Perimeter^2 (0.0 to 1.0)
-  orthogonalityScore: number;        // PCA elongation / orientation score (0.0 to 1.0)
-  paleoWaterDistanceMeters: number;  // Geodesic distance to nearest watercourse/paleochannel
-  slopeGradientDegrees: number;      // Horn 3x3 local terrain slope in degrees
-  multiTemporalDeltaNdre?: number;   // Dual-date phenological differential stress (ΔNDRE across dates)
-  measuredSarVhDb?: number;          // Measured calibrated Sentinel-1 RTC VH backscatter in dB
-  measuredSarVvDb?: number;          // Measured calibrated Sentinel-1 RTC VV backscatter in dB
-  ndreLocalZScore?: number;          // Standardized spatial Z-score
-  slrmLocalZScore?: number;          // Standardized micro-relief Z-score
+  spectralContrastDelta: number | null;     // ΔNDRE, NDRE, NDMI, or local contrast delta against background (-1.0 to +1.0)
+  spectralContrastIndex?: 'ΔNDRE' | 'NDRE' | 'NDMI' | 'N/A'; // Exact optical index represented by spectralContrastDelta
+  spectralContrastFormula?: 'B8A-B05' | 'B08-B05' | 'B8A-B11' | 'B08-B11'; // Exact band formula used for optical contrast
+  spectralLocalDelta?: number;              // Per-polygon (inside - surrounding buffer) optical delta when sampled
+  spectralLocalZScore?: number;             // Standardized per-polygon optical anomaly Z-score vs surrounding buffer
+  microReliefDepthMeters: number;           // Local terrain relief residual (TPI/SLRM) in meters
+  reliefMetric?: 'SLRM' | 'TPI';            // Actual DEM residual algorithm computed
+  demNoiseFloorMeters?: number;             // Minimum vertical uncertainty floor applied for this DEM
+  reliefNearLevelBandMeters?: number;       // Exact near-level relief tolerance band (±m) used for classification/UI
+  demSourceGrid?: {
+    rows: number;
+    cols: number;
+    spacingMeters: number;
+  };
+  radarBackscatterRatioDb: number | null;   // Measured Sentinel-1 VH-VV cross-polarization ratio in dB (null if unavailable)
+  sarLocalDeltaDb?: number;                 // Per-polygon (inside - surrounding buffer) cross-pol contrast in dB
+  sarLocalZScore?: number;                  // Standardized per-polygon SAR anomaly Z-score vs surrounding buffer
+  circularityScore: number;                 // Isoperimetric quotient: 4π*Area / Perimeter^2 (0.0 to 1.0)
+  elongationRatio?: number;                 // PCA aspect ratio / elongation sqrt(λ1 / λ2) (>= 1.0)
+  eccentricity?: number;                    // True ellipse eccentricity sqrt(1 - λ2 / λ1) (0.0 to <1.0)
+  orthogonalityScore: number | null;        // Independent modality agreement fraction (0.0 to 1.0, null if unevaluated)
+  agreementModalitiesTriggered?: number;    // Count of independent modalities exceeding local threshold
+  agreementModalitiesEvaluated?: number;    // Count of independent modalities with valid local data
+  isPerFeatureSampled?: boolean;            // True only when optical/SAR metrics were sampled per polygon (not bbox average)
+  localLandCoverSummary?: LocalLandCoverSummary; // Per-polygon ESA WorldCover 10m composition when sampled
+  paleoWaterDistanceMeters: number;         // Geodesic distance to nearest watercourse/paleochannel
+  slopeGradientDegrees: number;             // Horn 3x3 local terrain slope in degrees
+  multiTemporalDeltaNdre?: number;          // Dual-date phenological differential stress (ΔNDRE across dates)
+  measuredSarVhDb?: number;                 // Measured calibrated Sentinel-1 RTC VH backscatter in dB
+  measuredSarVvDb?: number;                 // Measured calibrated Sentinel-1 RTC VV backscatter in dB
+  ndreLocalZScore?: number;                 // Standardized spatial optical Z-score
+  slrmLocalZScore?: number;                 // Standardized micro-relief Z-score
 }
 
 export interface ArchaeologicalAnomaly {
@@ -60,6 +91,8 @@ export interface ArchaeologicalAnomaly {
   evidence: MultiModalEvidence;
   evidenceSummary: string;
   detectionTimestamp: number;
+  isTruncatedByBoundary?: boolean;   // True when cluster touches the study-area bounding box edge
+  verificationStatus?: 'UNVERIFIED_CANDIDATE' | 'MATCHES_REFERENCE_SITE';
   blindIoU?: number;                 // True spatial Intersection over Union against ground-truth
   centroidDisplacementMeters?: number; // True geodesic distance error
 }
@@ -77,14 +110,17 @@ export interface LiveSensorAcquisition {
       b04RedStdDev: number;
       b05RedEdgeMean: number;
       b05RedEdgeStdDev: number;
-      b08NirMean: number;
-      b08NirStdDev: number;
-      b11SwirMean: number;
-      b11SwirStdDev: number;
-      computedNdre: number;
-      computedNdvi: number;
-      computedNdmi: number;
-      computedNdbi: number;
+      b08NirMean?: number;
+      b08NirStdDev?: number;
+      b8aNirMean?: number;
+      b8aNirStdDev?: number;
+      b11SwirMean?: number;
+      b11SwirStdDev?: number;
+      computedNdre: number | null;
+      computedNdvi: number | null;
+      computedNdmi: number | null;
+      computedNdbi: number | null;
+      ndreFormula?: 'B8A-B05' | 'B08-B05';
     };
     multiTemporal?: {
       isMultiTemporal: boolean;
@@ -107,9 +143,11 @@ export interface LiveSensorAcquisition {
     platform: string;
     polarizations: string[];
     mode: string;
-    measuredVhMeanDb?: number;        // Real measured mean VH backscatter in dB
-    measuredVvMeanDb?: number;        // Real measured mean VV backscatter in dB
-    measuredCrossPolRatioDb?: number; // Real measured cross-pol ratio (VH - VV) in dB
+    collection?: 'sentinel-1-rtc' | 'sentinel-1-grd';
+    isCalibratedRtc?: boolean;        // False when falling back to uncalibrated GRD amplitude DN
+    measuredVhMeanDb?: number;        // Real measured mean VH backscatter in dB (RTC only)
+    measuredVvMeanDb?: number;        // Real measured mean VV backscatter in dB (RTC only)
+    measuredCrossPolRatioDb?: number; // Real measured cross-pol ratio (VH - VV) in dB (RTC only)
   } | null;
   dem: {
     dataset: string;
@@ -123,6 +161,10 @@ export interface LiveSensorAcquisition {
     gridRows?: number;
     gridCols?: number;
     slrmGrid?: number[];             // Simple Local Relief Model residuals
+    cellSpacingM?: number;           // Native or sampled grid spacing in meters
+    verticalUncertaintyM?: number;   // Nominal vertical RMSE / noise floor in meters
+    isNativeResolution?: boolean;    // True when read from a native 30m or finer DEM raster
+    coverageBounds?: StudyAreaBoundingBox; // Geographic extent actually covered by elevationGrid
   } | null;
   soil?: {
     clayPercent: number;
@@ -138,6 +180,10 @@ export interface LiveSensorAcquisition {
     grasslandPercent: number;
     waterPercent: number;
     barePercent: number;
+    shrublandPercent?: number;
+    wetlandPercent?: number;
+    dominantClassCode?: number;
+    dominantClassLabel?: string;
     isUrbanFabric: boolean;
   } | null;
 }
@@ -166,8 +212,8 @@ export interface SpatialGridPoint {
   lon: number;
   value: number;       // 0.0 to 1.0 (empirical consensus anomaly score)
   confidence: number;  // 0.0 to 1.0 (certainty based on cloud cover & sensor signal-to-noise ratio)
-  opticalDelta: number;
-  radarDb: number;
+  opticalDelta: number | null;
+  radarDb: number | null;
   slopeDegrees: number;
 }
 
@@ -179,6 +225,7 @@ export interface ScanOptions {
 }
 
 export type ScanStatus =
+  | 'ANOMALY_CANDIDATE'
   | 'ANOMALY_CONFIRMED'
   | 'STANDING_HERITAGE_VERIFIED'
   | 'NO_ANOMALY_DETECTED'

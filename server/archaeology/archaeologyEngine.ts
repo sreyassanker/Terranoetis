@@ -8,9 +8,9 @@ import type {
   SpatialGridPoint,
 } from './types';
 import { PEER_REVIEWED_REFERENCE_SITES } from './referenceSites';
-import { acquireLiveSensoryTelemetry, fetchCadastralHeritage } from './dataAcquisition';
+import { acquireLiveSensoryTelemetryWithRasters, fetchCadastralHeritage } from './dataAcquisition';
 import { inferBiomeFromCoordinates } from './biomeInference';
-import { extractAutonomousAnomalies } from './autonomousDetection';
+import { CANDIDATE_CONFIDENCE_THRESHOLD, extractAutonomousAnomalies } from './autonomousDetection';
 
 export { inferBiomeFromCoordinates };
 
@@ -121,11 +121,12 @@ export class ArchaeologyEngine {
       };
     }
 
-    // 1. Acquire live physical remote sensing data and query cadastral heritage concurrently
-    const [liveSensors, cadastralHeritage] = await Promise.all([
-      acquireLiveSensoryTelemetry(studyArea, options),
+    // 1. Acquire live physical remote sensing data (+ COG sub-window rasters) and query cadastral heritage concurrently
+    const [sensorBundle, cadastralHeritage] = await Promise.all([
+      acquireLiveSensoryTelemetryWithRasters(studyArea, options),
       fetchCadastralHeritage(studyArea),
     ]);
+    const { liveSensors, rasters } = sensorBundle;
 
     // 2. Check data availability: If all sensors failed, halt and report insufficient data
     const hasAnySensoryData = liveSensors.sentinel2 || liveSensors.sentinel1 || liveSensors.dem;
@@ -138,7 +139,7 @@ export class ArchaeologyEngine {
         timestamp: Date.now(),
         status: 'INSUFFICIENT_DATA',
         statusMessage:
-          'Live remote sensing telemetry could not be retrieved from Earth Observation providers (Planetary Computer STAC / SRTM DEM). Prospection halted to prevent false detections.',
+          'Live remote sensing telemetry could not be retrieved from Earth Observation providers (Planetary Computer STAC / DEM). Prospection halted to prevent false detections.',
         anomalies: [],
         liveSensors,
         overallConfidence: 0,
@@ -188,8 +189,8 @@ export class ArchaeologyEngine {
       return (p00 * (1 - fc) + p10 * fc) * (1 - fr) + (p01 * (1 - fc) + p11 * fc) * fr;
     };
 
-    const measuredSarDb = liveSensors.sentinel1?.measuredCrossPolRatioDb ?? (liveSensors.sentinel1?.measuredVhMeanDb ?? -16.0);
-    const measuredOpticalDelta = liveSensors.sentinel2?.multiTemporal?.deltaNdre ?? (liveSensors.sentinel2?.pixelStatistics?.computedNdre ?? 0.02);
+    const measuredSarDb: number | null = liveSensors.sentinel1?.measuredCrossPolRatioDb ?? liveSensors.sentinel1?.measuredVhMeanDb ?? null;
+    const measuredOpticalDelta: number | null = liveSensors.sentinel2?.multiTemporal?.deltaNdre ?? liveSensors.sentinel2?.pixelStatistics?.computedNdre ?? null;
 
     const points: SpatialGridPoint[] = [];
 
@@ -216,14 +217,14 @@ export class ArchaeologyEngine {
           lon: parseFloat(lon.toFixed(6)),
           value: parseFloat(pointValue.toFixed(4)),
           confidence: parseFloat(baseCertainty.toFixed(3)),
-          opticalDelta: parseFloat(measuredOpticalDelta.toFixed(3)),
-          radarDb: parseFloat(measuredSarDb.toFixed(1)),
+          opticalDelta: measuredOpticalDelta !== null ? parseFloat(measuredOpticalDelta.toFixed(3)) : null,
+          radarDb: measuredSarDb !== null ? parseFloat(measuredSarDb.toFixed(1)) : null,
           slopeDegrees: parseFloat(slope.toFixed(1)),
         });
       }
     }
 
-    // 4. Autonomous Multi-Sensor Discovery (Blind Unsupervised Evaluation):
+    // 4. Autonomous Multi-Sensor Discovery (Blind Unsupervised Evaluation with real per-polygon raster sampling):
     const autonomousDiscoveries = extractAutonomousAnomalies(
       studyArea,
       biome,
@@ -232,6 +233,7 @@ export class ArchaeologyEngine {
       gridRows,
       liveSensors,
       cadastralHeritage,
+      rasters,
     );
 
     // 5. Cross-reference discovered anomalies against peer-reviewed ground truth
@@ -246,10 +248,11 @@ export class ArchaeologyEngine {
 
         if (distM <= 500 || inRefBbox) {
           anomaly.id = `anomaly_${ref.id}_${anomaly.category}_${anomalies.length + 1}`;
-          anomaly.name = `${ref.name} (${anomaly.name.replace('Autonomous Discovery: ', '')})`;
+          anomaly.name = `${ref.name} (${anomaly.name.replace(/^(Autonomous Discovery|Candidate Anomaly):\s*/i, '')})`;
           anomaly.blindIoU = calculateBboxIoU(anomaly.boundingBox, ref.referenceBoundingBox);
           anomaly.centroidDisplacementMeters = parseFloat(distM.toFixed(1));
           anomaly.culturalContext = `${ref.name}: ${ref.historicalSignificance}`;
+          anomaly.verificationStatus = 'MATCHES_REFERENCE_SITE';
           anomaly.evidenceSummary += ` [Ground-Truth Reference: ${ref.citation.authors} (${ref.citation.year}), ${ref.citation.journal}; centroid offset ${Math.round(distM)}m, IoU ${(anomaly.blindIoU * 100).toFixed(1)}%]`;
           break;
         }
@@ -257,24 +260,18 @@ export class ArchaeologyEngine {
       anomalies.push(anomaly);
     }
 
-    // 6. If anomalies are confirmed, apply continuous spatial proximity weighting
+    // 6. Apply continuous display heatmap score ONLY (do NOT overwrite/bleed raw opticalDelta or radarDb across neighboring pixels!)
     if (anomalies.length > 0) {
       for (const pt of points) {
         for (const a of anomalies) {
           const distM = calculateHaversineDistanceMeters(pt.lat, pt.lon, a.centroid.lat, a.centroid.lon);
-          const radiusM = Math.max(350, Math.sqrt(a.areaM2 || 10000) * 1.5);
+          const radiusM = Math.max(200, Math.sqrt(a.areaM2 || 10000) * 1.1);
           if (distM < radiusM) {
             const proximityWeight = Math.max(0, 1.0 - distM / radiusM);
             pt.value = Math.max(pt.value, a.confidenceScore * (0.65 + 0.35 * proximityWeight));
-            pt.opticalDelta = Math.max(pt.opticalDelta, a.evidence.spectralContrastDelta * proximityWeight);
-            pt.radarDb = Math.max(pt.radarDb, a.evidence.radarBackscatterRatioDb);
-            pt.slopeDegrees = a.evidence.slopeGradientDegrees;
           }
         }
         pt.value = Math.max(0.0, Math.min(1.0, parseFloat(pt.value.toFixed(4))));
-        pt.opticalDelta = parseFloat(pt.opticalDelta.toFixed(3));
-        pt.radarDb = parseFloat(pt.radarDb.toFixed(1));
-        pt.slopeDegrees = parseFloat(pt.slopeDegrees.toFixed(1));
       }
     }
 
@@ -283,13 +280,17 @@ export class ArchaeologyEngine {
     let statusMessage = '';
 
     const pixCount = liveSensors.sentinel2?.pixelStatistics?.validPixelsAnalyzed;
-    const pixStr = pixCount ? ` [${pixCount.toLocaleString()} Copernicus optical pixels evaluated via serverless COG range requests]` : '';
+    const pixStr = pixCount ? ` [${pixCount.toLocaleString()} Copernicus optical pixels evaluated]` : '';
 
     if (anomalies.length > 0) {
-      status = 'ANOMALY_CONFIRMED';
+      status = 'ANOMALY_CANDIDATE';
       const a = anomalies[0];
       const sign = a.evidence.microReliefDepthMeters >= 0 ? '+' : '';
-      statusMessage = `Empirical multi-sensor anomaly confirmed: "${a.name}" (${(a.confidenceScore * 100).toFixed(1)}% confidence, ${Math.round(a.areaM2 || 0).toLocaleString()} m²). Micro-relief TPI (${sign}${a.evidence.microReliefDepthMeters.toFixed(2)}m) and spatial DBSCAN clustering indicate coherent anthropogenic morphology cross-referenced with live ${liveSensors.dem?.dataset || 'SRTM DEM'} and ${liveSensors.sentinel1?.platform || 'Sentinel-1'} SAR${pixStr}.`;
+      const hasReferenceMatch = anomalies.some(item => item.verificationStatus === 'MATCHES_REFERENCE_SITE');
+      const leadLabel = hasReferenceMatch
+        ? 'Multi-sensor anomaly candidate matching peer-reviewed reference site detected'
+        : 'Unverified multi-sensor anomaly candidate detected';
+      statusMessage = `${leadLabel}: "${a.name}" (${(a.confidenceScore * 100).toFixed(1)}% score, ${Math.round(a.areaM2 || 0).toLocaleString()} m² — requires ground-truth verification). ${a.evidence.reliefMetric || 'TPI'} residual (${sign}${a.evidence.microReliefDepthMeters.toFixed(2)}m) and spatial clustering evaluated against ${liveSensors.dem?.dataset || 'DEM'} and ${liveSensors.sentinel1?.platform || 'Sentinel-1'} SAR${pixStr}.`;
       if (cadastralHeritage && cadastralHeritage.length > 0) {
         statusMessage += ` [Documented Heritage Site in AOI: "${cadastralHeritage[0].name}"]`;
       }
@@ -306,13 +307,13 @@ export class ArchaeologyEngine {
         ? `${liveSensors.sentinel1.platform} ${liveSensors.sentinel1.polarizations.join('/')}`
         : 'S1 SAR unavailable';
       const demInfo = liveSensors.dem
-        ? `SRTM elevation ${liveSensors.dem.minElevationM}m–${liveSensors.dem.maxElevationM}m, slope ${liveSensors.dem.slopeDegrees}°`
+        ? `${liveSensors.dem.dataset} elevation ${liveSensors.dem.minElevationM}m–${liveSensors.dem.maxElevationM}m, slope ${liveSensors.dem.slopeDegrees}°`
         : 'DEM unavailable';
 
       statusMessage = `Multi-sensor prospection completed across ${areaKm2} km² [${s2Info}; ${s1Info}; ${demInfo}${pixStr}]. Terrain micro-relief (TPI) and radar backscatter across this area do not show coherent orthogonal foundations, ditch enclosures, or tell mound signatures above the consensus threshold. No archaeological anomalies detected.`;
     }
 
-    const highConfidenceCount = anomalies.filter(a => a.confidenceScore >= 0.75).length;
+    const highConfidenceCount = anomalies.filter(a => a.confidenceScore >= CANDIDATE_CONFIDENCE_THRESHOLD).length;
     const overallConfidence =
       anomalies.length > 0
         ? parseFloat((anomalies.reduce((acc, a) => acc + a.confidenceScore, 0) / anomalies.length).toFixed(4))

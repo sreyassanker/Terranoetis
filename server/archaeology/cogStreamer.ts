@@ -75,71 +75,304 @@ export interface WindowedRasterResult {
   width: number;
   height: number;
   pixelSpacingM: number;
+  crsType: 'utm' | 'geographic';
+  utmZone?: number;
+  minX: number;       // Projected easting (UTM) or longitude (geographic) of left edge of col 0
+  maxY: number;       // Projected northing (UTM) or latitude (geographic) of top edge of row 0
+  resX: number;       // Pixel width in CRS units
+  resY: number;       // Pixel height in CRS units
+  nodataValue?: number;
+  coverageBounds?: StudyAreaBoundingBox; // Exact lat/lon bounds for geographic windows
+}
+
+const MAX_SAS_CACHE_ENTRIES = 256;
+const SAS_CACHE = new Map<string, { url: string; expiresAt: number }>();
+const MAX_CONCURRENT_COG_READS = 4;
+let activeCogReads = 0;
+const cogReadQueue: Array<() => void> = [];
+
+async function withCogConcurrencyLimit<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeCogReads >= MAX_CONCURRENT_COG_READS) {
+    await new Promise<void>(resolve => cogReadQueue.push(resolve));
+  }
+  activeCogReads++;
+  try {
+    return await fn();
+  } finally {
+    activeCogReads--;
+    const next = cogReadQueue.shift();
+    if (next) next();
+  }
+}
+
+/**
+ * Extracts an authoritative UTM zone (1–60) from GeoTIFF GeoKeys
+ * (WGS84 / UTM North EPSG:32601–32660, WGS84 / UTM South EPSG:32701–32760).
+ */
+export function extractUtmZoneFromGeoKeys(
+  geoKeys: Partial<Record<string, unknown>> | null | undefined,
+): number | undefined {
+  const epsg = geoKeys?.ProjectedCSTypeGeoKey;
+  if (typeof epsg !== 'number' || !Number.isInteger(epsg)) return undefined;
+  if ((epsg >= 32601 && epsg <= 32660) || (epsg >= 32701 && epsg <= 32760)) {
+    return epsg % 100;
+  }
+  return undefined;
+}
+
+/**
+ * Signs an Azure Blob asset URL using Microsoft Planetary Computer SAS token service,
+ * with a bounded in-memory cache to avoid redundant signing calls for multi-band reads.
+ */
+async function signPlanetaryComputerUrlCached(assetHref: string): Promise<string> {
+  const now = Date.now();
+  const cached = SAS_CACHE.get(assetHref);
+  if (cached && cached.expiresAt > now) return cached.url;
+  if (cached) SAS_CACHE.delete(assetHref);
+
+  try {
+    const signUrl = `https://planetarycomputer.microsoft.com/api/sas/v1/sign?href=${encodeURIComponent(assetHref)}`;
+    const resp = await fetchWithTimeout(signUrl, {}, 6000);
+    if (!resp.ok) return assetHref;
+    const data = await resp.json();
+    const signed = data.href || assetHref;
+    // Evict expired entries first, then oldest entry if still at capacity
+    if (SAS_CACHE.size >= MAX_SAS_CACHE_ENTRIES) {
+      for (const [k, v] of SAS_CACHE) {
+        if (v.expiresAt <= now) SAS_CACHE.delete(k);
+      }
+      if (SAS_CACHE.size >= MAX_SAS_CACHE_ENTRIES) {
+        const oldestKey = SAS_CACHE.keys().next().value;
+        if (oldestKey !== undefined) SAS_CACHE.delete(oldestKey);
+      }
+    }
+    // Cache for 10 minutes
+    SAS_CACHE.set(assetHref, { url: signed, expiresAt: now + 10 * 60 * 1000 });
+    return signed;
+  } catch {
+    return assetHref;
+  }
+}
+
+async function withAbortableTimeout<T>(
+  run: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number,
+  label: string,
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(`${label} timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([run(controller.signal), timeoutPromise]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+export interface ReadCogWindowOptions {
+  resampleMethod?: 'nearest' | 'bilinear';
+  fallbackNoData?: number;
 }
 
 /**
  * Streams only the required study area sub-window from a Cloud-Optimized GeoTIFF
  * using HTTP Range requests. Never downloads the entire scene.
+ * Supports both UTM-projected COGs (Sentinel-1 RTC, Sentinel-2 L2A) and geographic EPSG:4326 COGs (COP-DEM GLO-30, ESA WorldCover 10m).
  */
 export async function readCogWindow(
   assetHref: string,
   bbox: StudyAreaBoundingBox,
   zoneNumber?: number,
+  maxDim: number = 128,
+  options?: ReadCogWindowOptions,
 ): Promise<WindowedRasterResult | null> {
   try {
-    const signedUrl = await signPlanetaryComputerUrl(assetHref);
-    const tiff = await fromUrl(signedUrl);
-    const image = await tiff.getImage();
+    const signedUrl = await signPlanetaryComputerUrlCached(assetHref);
+    const assetLabel = (() => {
+      try {
+        return new URL(assetHref).pathname.split('/').pop() || 'COG';
+      } catch {
+        return 'COG';
+      }
+    })();
+    return await withCogConcurrencyLimit(async () => {
+    const tiff = await withAbortableTimeout(
+      signal => fromUrl(signedUrl, {}, signal),
+      8000,
+      `COG open (${assetLabel})`,
+    );
+    const image = await withAbortableTimeout(
+      () => tiff.getImage(),
+      6000,
+      `COG getImage (${assetLabel})`,
+    );
     const origin = image.getOrigin();
     const resolution = image.getResolution();
     const imgWidth = image.getWidth();
     const imgHeight = image.getHeight();
+    const rawNoData = image.getGDALNoData();
+    const parsedNoData = typeof rawNoData === 'number' && Number.isFinite(rawNoData)
+      ? rawNoData
+      : undefined;
+    const nodataValue = parsedNoData ?? options?.fallbackNoData;
+    let geoKeys: Partial<Record<string, unknown>> | null = null;
+    try {
+      geoKeys = image.getGeoKeys();
+    } catch {
+      geoKeys = null;
+    }
 
-    // Determine projected UTM coordinates of bounding box
-    const utmMin = latLonToUtm(bbox.latMin, bbox.lonMin, zoneNumber);
-    const utmMax = latLonToUtm(bbox.latMax, bbox.lonMax, utmMin.zone);
+    const absResX = Math.abs(resolution[0]);
+    const absResY = Math.abs(resolution[1]);
+    if (!Number.isFinite(absResX) || !Number.isFinite(absResY) || absResX === 0 || absResY === 0) {
+      return null;
+    }
 
-    // Compute pixel window
-    const resX = Math.abs(resolution[0]) || 10;
-    const resY = Math.abs(resolution[1]) || 10;
+    const geoKeyUtmZone = extractUtmZoneFromGeoKeys(geoKeys);
+    const isGeographic =
+      geoKeyUtmZone === undefined &&
+      absResX < 0.01 &&
+      absResY < 0.01 &&
+      Math.abs(origin[0]) <= 180.5 &&
+      Math.abs(origin[1]) <= 90.5;
+    let minCol: number;
+    let maxCol: number;
+    let minRow: number;
+    let maxRow: number;
+    let utmZone: number | undefined;
+    let pixelSpacingM: number;
 
-    const col0 = Math.max(0, Math.min(imgWidth - 1, Math.floor((utmMin.easting - origin[0]) / resX)));
-    const col1 = Math.max(1, Math.min(imgWidth, Math.ceil((utmMax.easting - origin[0]) / resX)));
-    const row0 = Math.max(0, Math.min(imgHeight - 1, Math.floor((origin[1] - utmMax.northing) / resY)));
-    const row1 = Math.max(1, Math.min(imgHeight, Math.ceil((origin[1] - utmMin.northing) / resY)));
+    if (isGeographic) {
+      const imgMaxLon = origin[0] + imgWidth * absResX;
+      const imgMinLat = origin[1] - imgHeight * absResY;
+      if (bbox.lonMax < origin[0] || bbox.lonMin > imgMaxLon || bbox.latMax < imgMinLat || bbox.latMin > origin[1]) {
+        return null;
+      }
+      minCol = Math.max(0, Math.min(imgWidth - 1, Math.floor((bbox.lonMin - origin[0]) / absResX)));
+      maxCol = Math.max(minCol + 1, Math.min(imgWidth, Math.ceil((bbox.lonMax - origin[0]) / absResX)));
+      minRow = Math.max(0, Math.min(imgHeight - 1, Math.floor((origin[1] - bbox.latMax) / absResY)));
+      maxRow = Math.max(minRow + 1, Math.min(imgHeight, Math.ceil((origin[1] - bbox.latMin) / absResY)));
+      const midLatRad = (((bbox.latMin + bbox.latMax) / 2) * Math.PI) / 180;
+      pixelSpacingM = absResX * 111320 * Math.max(0.1, Math.cos(midLatRad));
+    } else {
+      const centerLon = (bbox.lonMin + bbox.lonMax) / 2;
+      const detectedZone = zoneNumber || geoKeyUtmZone || Math.floor((centerLon + 180) / 6) + 1;
+      const utmSW = latLonToUtm(bbox.latMin, bbox.lonMin, detectedZone);
+      const utmNE = latLonToUtm(bbox.latMax, bbox.lonMax, utmSW.zone);
+      const utmNW = latLonToUtm(bbox.latMax, bbox.lonMin, utmSW.zone);
+      const utmSE = latLonToUtm(bbox.latMin, bbox.lonMax, utmSW.zone);
+      const minE = Math.min(utmSW.easting, utmNE.easting, utmNW.easting, utmSE.easting);
+      const maxE = Math.max(utmSW.easting, utmNE.easting, utmNW.easting, utmSE.easting);
+      const minN = Math.min(utmSW.northing, utmNE.northing, utmNW.northing, utmSE.northing);
+      const maxN = Math.max(utmSW.northing, utmNE.northing, utmNW.northing, utmSE.northing);
 
-    const minCol = Math.min(col0, col1);
-    const maxCol = Math.max(col0, col1);
-    const minRow = Math.min(row0, row1);
-    const maxRow = Math.max(row0, row1);
+      // Guard against UTM zone mismatch (> image extent)
+      const imgMaxE = origin[0] + imgWidth * absResX;
+      const imgMinN = origin[1] - imgHeight * absResY;
+      if (maxE < origin[0] || minE > imgMaxE || maxN < imgMinN || minN > origin[1]) {
+        return null;
+      }
+
+      minCol = Math.max(0, Math.min(imgWidth - 1, Math.floor((minE - origin[0]) / absResX)));
+      maxCol = Math.max(minCol + 1, Math.min(imgWidth, Math.ceil((maxE - origin[0]) / absResX)));
+      minRow = Math.max(0, Math.min(imgHeight - 1, Math.floor((origin[1] - maxN) / absResY)));
+      maxRow = Math.max(minRow + 1, Math.min(imgHeight, Math.ceil((origin[1] - minN) / absResY)));
+      utmZone = utmSW.zone;
+      pixelSpacingM = absResX;
+    }
 
     const winWidth = maxCol - minCol;
     const winHeight = maxRow - minRow;
+    if (winWidth <= 1 || winHeight <= 1) return null;
 
-    if (winWidth <= 0 || winHeight <= 0) return null;
+    // Downsample large windows to stay bounded in memory and latency
+    const scale = Math.min(1, maxDim / Math.max(winWidth, winHeight));
+    const outWidth = Math.max(2, Math.round(winWidth * scale));
+    const outHeight = Math.max(2, Math.round(winHeight * scale));
 
-    // Stream the sub-window via HTTP Range request
-    const rasters = await image.readRasters({
-      window: [minCol, minRow, maxCol, maxRow],
-    });
+    const rasters = await withAbortableTimeout(
+      signal => image.readRasters({
+        window: [minCol, minRow, maxCol, maxRow],
+        width: outWidth,
+        height: outHeight,
+        resampleMethod: options?.resampleMethod ?? 'nearest',
+        signal,
+      }),
+      12000,
+      `COG readRasters (${assetLabel})`,
+    );
 
     const rawArray = rasters[0];
     if (!rawArray || rawArray.length === 0) return null;
 
-    // Convert to Float32Array
     const floatData = new Float32Array(rawArray.length);
     for (let i = 0; i < rawArray.length; i++) {
       floatData[i] = Number(rawArray[i]);
     }
 
+    const minX = origin[0] + minCol * absResX;
+    const maxY = origin[1] - minRow * absResY;
+    const effResX = (winWidth * absResX) / outWidth;
+    const effResY = (winHeight * absResY) / outHeight;
+    const coverageBounds: StudyAreaBoundingBox | undefined = isGeographic
+      ? {
+          lonMin: minX,
+          lonMax: minX + outWidth * effResX,
+          latMax: maxY,
+          latMin: maxY - outHeight * effResY,
+        }
+      : undefined;
+
     return {
       data: floatData,
-      width: winWidth,
-      height: winHeight,
-      pixelSpacingM: resX,
+      width: outWidth,
+      height: outHeight,
+      pixelSpacingM: pixelSpacingM / scale,
+      crsType: isGeographic ? 'geographic' : 'utm',
+      utmZone,
+      minX,
+      maxY,
+      resX: effResX,
+      resY: effResY,
+      nodataValue,
+      coverageBounds,
     };
+    });
   } catch (err) {
     console.warn('[COG-Streamer] Sub-window read failed:', (err as Error).message);
     return null;
   }
+}
+
+/**
+ * Samples a single geographic coordinate (lat, lon) from a WindowedRasterResult.
+ * Returns null if out of bounds, non-finite, or equal to nodata.
+ */
+export function sampleRasterAtLatLon(
+  raster: WindowedRasterResult,
+  lat: number,
+  lon: number,
+): number | null {
+  let x: number;
+  let y: number;
+  if (raster.crsType === 'geographic') {
+    x = lon;
+    y = lat;
+  } else {
+    const pt = latLonToUtm(lat, lon, raster.utmZone);
+    x = pt.easting;
+    y = pt.northing;
+  }
+  const col = Math.floor((x - raster.minX) / raster.resX);
+  const row = Math.floor((raster.maxY - y) / raster.resY);
+  if (col < 0 || col >= raster.width || row < 0 || row >= raster.height) return null;
+  const val = raster.data[row * raster.width + col];
+  if (!Number.isFinite(val)) return null;
+  if (raster.nodataValue !== undefined && val === raster.nodataValue) return null;
+  return val;
 }

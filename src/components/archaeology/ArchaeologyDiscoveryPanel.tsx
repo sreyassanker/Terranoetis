@@ -98,25 +98,25 @@ const SENSOR_MODALITIES: SensorModalInfo[] = [
     id: 's1',
     name: 'Sentinel-1 RTC C-Band SAR',
     title: 'Copernicus Sentinel-1 SAR C-Band Radar',
-    tag: 'SUBTERRANEAN SAR',
+    tag: 'SURFACE C-BAND SAR',
     tagColor: '#06b6d4',
     accentBg: 'rgba(6,182,212,0.12)',
     borderColor: 'rgba(6,182,212,0.3)',
     icon: Radio,
     description:
-      'Radiometrically Terrain Corrected (RTC) C-band dual-polarization (VV/VH) penetrates 1–2m loose dry sand sheets to detect dielectric anomalies of buried silt paleochannels and compacted caravan trails.',
+      'Radiometrically Terrain Corrected (RTC) C-band (~5.6 cm wavelength) dual-pol (VV/VH) measures surface roughness and dielectric contrast within the top ~5–10 cm of dry sand (deeper meter-scale penetration requires L-band or P-band SAR).',
   },
   {
     id: 'dem',
-    name: 'SRTM 30m Global DEM',
-    title: 'Digital Elevation Models (NASA/USGS SRTM 30m)',
-    tag: 'TOPOGRAPHY / SLRM',
+    name: 'GLO-30 / SRTM 30m DEM',
+    title: 'Digital Elevation Models (Copernicus GLO-30 / SRTM 30m)',
+    tag: 'TOPOGRAPHY / TPI',
     tagColor: '#f97316',
     accentBg: 'rgba(249,115,22,0.12)',
     borderColor: 'rgba(249,115,22,0.3)',
     icon: Mountain,
     description:
-      'Horn gradient slope derivation and Simple Local Relief Models (SLRM) isolate micro-relief anomalies (10–50cm ramparts, barrows, tell mounds) from regional terrain grades.',
+      'Horn gradient slope and Topographic Position Index (TPI) isolate meter-scale relief relative to DEM vertical uncertainty (SRTM 30m: ±16 m nominal spec, 1 m integer steps; GLO-30: float 30m, ~2–4 m RMSE). Sub-meter (10–50 cm) detection requires LiDAR or drone SfM.',
   },
   {
     id: 'landcover',
@@ -207,6 +207,59 @@ function computeBboxArea(bbox: StudyAreaBoundingBox): { areaKm2: number; widthKm
     widthKm,
     heightKm,
   };
+}
+
+function getDemShortLabel(
+  dem: NonNullable<ArchaeologyScanResult['liveSensors']['dem']>,
+  uppercase = false
+): string {
+  const raw = dem.dataset || '';
+  let label = raw;
+  if (/GLO-30|Copernicus DEM/i.test(raw)) {
+    label = 'COP-DEM GLO-30';
+  } else if (/SRTM/i.test(raw)) {
+    label = /3×3|3x3|Coarse/i.test(raw)
+      ? (uppercase ? 'SRTM 30M (3×3)' : 'SRTM 30m (3×3)')
+      : (uppercase ? 'SRTM 30M' : 'SRTM 30m');
+  } else if (raw.length > 24) {
+    label = raw.slice(0, 24).trim();
+  }
+  return uppercase ? label.toUpperCase() : label;
+}
+
+function getSensorRibbonText(
+  liveSensors: ArchaeologyScanResult['liveSensors'] | undefined
+): string {
+  if (!liveSensors) {
+    return 'SENTINEL-1 · SENTINEL-2 L2A · GLO-30/SRTM DEM · ESA WORLDCOVER 10M';
+  }
+  const parts: string[] = [];
+  if (liveSensors.sentinel1) {
+    parts.push(
+      liveSensors.sentinel1.isCalibratedRtc === false
+        ? 'SENTINEL-1 GRD (UNCAL)'
+        : 'SENTINEL-1 RTC'
+    );
+  } else {
+    parts.push('S1 N/A');
+  }
+  parts.push(liveSensors.sentinel2 ? 'SENTINEL-2 L2A' : 'S2 N/A');
+  parts.push(liveSensors.dem ? getDemShortLabel(liveSensors.dem, true) : 'DEM N/A');
+  parts.push(liveSensors.landCover ? 'ESA WORLDCOVER 10M' : 'WORLDCOVER N/A');
+  return parts.join(' · ');
+}
+
+function isReferenceMatch(anomaly: ArchaeologicalAnomaly): boolean {
+  return anomaly.verificationStatus === 'MATCHES_REFERENCE_SITE';
+}
+
+function hasFullModalityConsensus(
+  evidence: ArchaeologicalAnomaly['evidence'] | undefined
+): boolean {
+  const evaluated = evidence?.agreementModalitiesEvaluated;
+  const triggered = evidence?.agreementModalitiesTriggered;
+  if (evaluated === undefined || triggered === undefined) return false;
+  return evaluated > 1 && triggered === evaluated;
 }
 
 export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps> = ({
@@ -795,17 +848,32 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#fde68a' }}>
-            <span
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: '50%',
-                background: '#22c55e',
-                boxShadow: '0 0 10px #22c55e',
-                display: 'inline-block',
-              }}
-            />
-            <span>EO LIVE SENSORS: SENTINEL-1 RTC · SENTINEL-2 L2A · SRTM 30M · ESA WORLDCOVER 10M</span>
+            {(() => {
+              const hasDegradedSensor = Boolean(
+                scanResult && (
+                  !scanResult.liveSensors.sentinel1 ||
+                  !scanResult.liveSensors.sentinel2 ||
+                  !scanResult.liveSensors.dem ||
+                  scanResult.liveSensors.sentinel1.isCalibratedRtc === false
+                )
+              );
+              const dotColor = hasDegradedSensor ? '#f59e0b' : '#22c55e';
+              return (
+                <>
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '50%',
+                      background: dotColor,
+                      boxShadow: `0 0 10px ${dotColor}`,
+                      display: 'inline-block',
+                    }}
+                  />
+                  <span>EO LIVE SENSORS: {getSensorRibbonText(scanResult?.liveSensors)}</span>
+                </>
+              );
+            })()}
           </div>
         </div>
 
@@ -1596,9 +1664,9 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                           {scanResult.liveSensors.sentinel2.pixelStatistics && (
                             <div style={{ fontSize: 8, color: '#4ade80', background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.25)', padding: '4px 6px', borderRadius: 4, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
                               <span>Live Pixels: {scanResult.liveSensors.sentinel2.pixelStatistics.validPixelsAnalyzed.toLocaleString()}</span>
-                              <span>NDRE: {scanResult.liveSensors.sentinel2.pixelStatistics.computedNdre.toFixed(3)}</span>
-                              <span>NDVI: {scanResult.liveSensors.sentinel2.pixelStatistics.computedNdvi.toFixed(3)}</span>
-                              <span>NDMI: {scanResult.liveSensors.sentinel2.pixelStatistics.computedNdmi.toFixed(3)}</span>
+                              <span>NDRE: {scanResult.liveSensors.sentinel2.pixelStatistics.computedNdre != null ? scanResult.liveSensors.sentinel2.pixelStatistics.computedNdre.toFixed(3) : 'N/A'}</span>
+                              <span>NDVI: {scanResult.liveSensors.sentinel2.pixelStatistics.computedNdvi != null ? scanResult.liveSensors.sentinel2.pixelStatistics.computedNdvi.toFixed(3) : 'N/A'}</span>
+                              <span>NDMI: {scanResult.liveSensors.sentinel2.pixelStatistics.computedNdmi != null ? scanResult.liveSensors.sentinel2.pixelStatistics.computedNdmi.toFixed(3) : 'N/A'}</span>
                             </div>
                           )}
                         </div>
@@ -1606,14 +1674,14 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
 
                       {sensor.id === 's1' && scanResult?.liveSensors.sentinel1 && (
                         <div style={{ fontSize: 8.5, color: '#06b6d4', background: 'var(--input-bg)', padding: '3px 6px', borderRadius: 4, marginTop: 2 }}>
-                          {scanResult.liveSensors.sentinel1.platform} RTC · Pols: {scanResult.liveSensors.sentinel1.polarizations.join('/')}
+                          {scanResult.liveSensors.sentinel1.platform} {scanResult.liveSensors.sentinel1.isCalibratedRtc === false ? 'GRD (uncalibrated)' : 'RTC'} · Pols: {scanResult.liveSensors.sentinel1.polarizations.join('/')}
                           {scanResult.liveSensors.sentinel1.measuredCrossPolRatioDb !== undefined ? ` · Cross-Pol: ${scanResult.liveSensors.sentinel1.measuredCrossPolRatioDb} dB (VH ${scanResult.liveSensors.sentinel1.measuredVhMeanDb} dB, VV ${scanResult.liveSensors.sentinel1.measuredVvMeanDb} dB)` : ''}
                         </div>
                       )}
 
                       {sensor.id === 'dem' && scanResult?.liveSensors.dem && (
                         <div style={{ fontSize: 8.5, color: '#f97316', background: 'var(--input-bg)', padding: '3px 6px', borderRadius: 4, marginTop: 2 }}>
-                          SRTM 30m: {scanResult.liveSensors.dem.minElevationM}m–{scanResult.liveSensors.dem.maxElevationM}m · Slope: {scanResult.liveSensors.dem.slopeDegrees}° · σ: {scanResult.liveSensors.dem.elevationStdDevM}m
+                          {getDemShortLabel(scanResult.liveSensors.dem)}: {scanResult.liveSensors.dem.minElevationM}m–{scanResult.liveSensors.dem.maxElevationM}m · Slope: {scanResult.liveSensors.dem.slopeDegrees}° · σ: {scanResult.liveSensors.dem.elevationStdDevM}m
                         </div>
                       )}
 
@@ -1994,12 +2062,16 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                             <span style={{ color: '#06b6d4', fontWeight: 600 }}>Sentinel-1 C-Band SAR:</span>
                             <span style={{ color: 'var(--text)' }}>
-                              {scanResult.liveSensors.sentinel1 ? `${scanResult.liveSensors.sentinel1.platform} (${scanResult.liveSensors.sentinel1.polarizations.join('/')})` : 'Not available'}
+                              {scanResult.liveSensors.sentinel1
+                                ? `${scanResult.liveSensors.sentinel1.platform}${scanResult.liveSensors.sentinel1.isCalibratedRtc === false ? ' GRD (uncalibrated)' : ''} (${scanResult.liveSensors.sentinel1.polarizations.join('/')})`
+                                : 'Not available'}
                             </span>
                           </div>
 
                           <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
-                            <span style={{ color: '#f97316', fontWeight: 600 }}>SRTM 30m Topography:</span>
+                            <span style={{ color: '#f97316', fontWeight: 600 }}>
+                              {scanResult.liveSensors.dem ? `${getDemShortLabel(scanResult.liveSensors.dem)} Topography:` : 'DEM Topography:'}
+                            </span>
                             <span style={{ color: 'var(--text)' }}>
                               {scanResult.liveSensors.dem ? `${scanResult.liveSensors.dem.minElevationM}m–${scanResult.liveSensors.dem.maxElevationM}m (Slope ${scanResult.liveSensors.dem.slopeDegrees}°, σ ${scanResult.liveSensors.dem.elevationStdDevM}m)` : 'Not available'}
                             </span>
@@ -2129,12 +2201,16 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                       <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
                         <span style={{ color: '#06b6d4', fontWeight: 600 }}>Sentinel-1 C-Band SAR:</span>
                         <span style={{ color: 'var(--text)' }}>
-                          {scanResult.liveSensors.sentinel1 ? `${scanResult.liveSensors.sentinel1.platform} (${scanResult.liveSensors.sentinel1.polarizations.join('/')})` : 'Not available'}
+                          {scanResult.liveSensors.sentinel1
+                            ? `${scanResult.liveSensors.sentinel1.platform}${scanResult.liveSensors.sentinel1.isCalibratedRtc === false ? ' GRD (uncalibrated)' : ''} (${scanResult.liveSensors.sentinel1.polarizations.join('/')})`
+                            : 'Not available'}
                         </span>
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--subtle-border)', paddingBottom: 5 }}>
-                        <span style={{ color: '#f97316', fontWeight: 600 }}>SRTM 30m Topography:</span>
+                        <span style={{ color: '#f97316', fontWeight: 600 }}>
+                          {scanResult.liveSensors.dem ? `${getDemShortLabel(scanResult.liveSensors.dem)} Topography:` : 'DEM Topography:'}
+                        </span>
                         <span style={{ color: 'var(--text)' }}>
                           {scanResult.liveSensors.dem ? `${scanResult.liveSensors.dem.minElevationM}m–${scanResult.liveSensors.dem.maxElevationM}m (Slope ${scanResult.liveSensors.dem.slopeDegrees}°, σ ${scanResult.liveSensors.dem.elevationStdDevM}m)` : 'Not available'}
                         </span>
@@ -2222,11 +2298,38 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                   )}
                 </div>
               ) : (
-                /* Confirmed Discoveries Dossier */
+                /* Unverified Candidate Anomalies Dossier */
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text)' }}>
-                      Confirmed Archaeological Features ({scanResult.anomalies.length})
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text)' }}>
+                        Candidate Archaeological Anomalies ({scanResult.anomalies.length})
+                      </div>
+                      {(() => {
+                        const matchedCount = scanResult.anomalies.filter(a => a.verificationStatus === 'MATCHES_REFERENCE_SITE').length;
+                        const allMatched = matchedCount === scanResult.anomalies.length;
+                        const badgeText = allMatched
+                          ? 'MATCHES REF'
+                          : matchedCount > 0
+                          ? `${matchedCount} REF · ${scanResult.anomalies.length - matchedCount} UNVERIFIED`
+                          : 'UNVERIFIED';
+                        return (
+                          <span
+                            style={{
+                              fontSize: 8,
+                              fontWeight: 800,
+                              padding: '1px 5px',
+                              borderRadius: 4,
+                              background: allMatched ? 'rgba(34,197,94,0.16)' : 'rgba(245,158,11,0.16)',
+                              border: `1px solid ${allMatched ? 'rgba(34,197,94,0.45)' : 'rgba(245,158,11,0.45)'}`,
+                              color: allMatched ? '#86efac' : '#fde68a',
+                              letterSpacing: 0.4,
+                            }}
+                          >
+                            {badgeText}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <div style={{ display: 'flex', gap: 6 }}>
                       <button
@@ -2330,8 +2433,15 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                           <Building2 size={11} color="#f59e0b" />
                           ESA WorldCover 10m Classification
                         </span>
-                        <span style={{ color: scanResult.liveSensors.landCover.isUrbanFabric ? '#f87171' : '#4ade80' }}>
-                          {scanResult.liveSensors.landCover.isUrbanFabric ? 'Urban / Surface Fabric' : 'Natural / Rural Arable Soil'}
+                        <span style={{ color: scanResult.liveSensors.landCover.isUrbanFabric ? '#f87171' : scanResult.liveSensors.landCover.dominantClassCode === 60 ? '#fbbf24' : '#4ade80' }}>
+                          {scanResult.liveSensors.landCover.dominantClassLabel
+                            || (scanResult.liveSensors.landCover.isUrbanFabric
+                              ? 'Built-up'
+                              : scanResult.liveSensors.landCover.barePercent >= 50
+                              ? 'Bare / sparse vegetation'
+                              : scanResult.liveSensors.landCover.croplandPercent >= 40
+                              ? 'Cropland'
+                              : 'Mixed natural cover')}
                         </span>
                       </div>
                       <div style={{ display: 'flex', gap: 8, color: 'var(--text-dim)', flexWrap: 'wrap' }}>
@@ -2377,7 +2487,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                               </span>
                             </div>
                             <div style={{ fontSize: 12.5, fontWeight: 800, color: '#fde68a' }}>
-                              {activeAnomaly.name.replace(/^Autonomous Discovery:\s*/i, '')}
+                              {activeAnomaly.name.replace(/^(Autonomous Discovery|Candidate Anomaly):\s*/i, '')}
                             </div>
                             <div style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 2 }}>
                               {activeAnomaly.category.toUpperCase().replace(/_/g, ' ')} · Centroid: {activeAnomaly.centroid.lat.toFixed(4)}°, {activeAnomaly.centroid.lon.toFixed(4)}°
@@ -2389,12 +2499,12 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                               fontWeight: 900,
                               padding: '3px 8px',
                               borderRadius: 12,
-                              background: activeAnomaly.confidenceScore >= 0.75 ? 'rgba(34,197,94,0.2)' : 'rgba(234,179,8,0.2)',
-                              color: activeAnomaly.confidenceScore >= 0.75 ? '#4ade80' : '#facc15',
-                              border: `1px solid ${activeAnomaly.confidenceScore >= 0.75 ? '#22c55e' : '#eab308'}`,
+                              background: isReferenceMatch(activeAnomaly) ? 'rgba(34,197,94,0.2)' : 'rgba(234,179,8,0.2)',
+                              color: isReferenceMatch(activeAnomaly) ? '#4ade80' : '#facc15',
+                              border: `1px solid ${isReferenceMatch(activeAnomaly) ? '#22c55e' : '#eab308'}`,
                             }}
                           >
-                            {(activeAnomaly.confidenceScore * 100).toFixed(1)}% CONF
+                            {(activeAnomaly.confidenceScore * 100).toFixed(1)}% SCORE
                           </span>
                         </div>
 
@@ -2459,53 +2569,90 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                           {/* 1. Optical Contrast */}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ fontSize: 9, color: '#38bdf8', fontWeight: 700 }}>
-                              Optical Contrast (ΔNDRE)
+                              Optical Contrast ({activeAnomaly.evidence?.spectralContrastIndex ?? 'Index'})
                             </span>
                             <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--text)' }}>
-                              {activeAnomaly.evidence?.spectralContrastDelta?.toFixed(2) ?? '0.12'}
+                              {activeAnomaly.evidence?.spectralContrastDelta !== null && activeAnomaly.evidence?.spectralContrastDelta !== undefined
+                                ? `${activeAnomaly.evidence.spectralContrastDelta > 0 ? '+' : ''}${activeAnomaly.evidence.spectralContrastDelta.toFixed(2)}`
+                                : 'N/A'}
                             </span>
                             <span style={{ fontSize: 8, color: 'var(--text-muted)' }}>
-                              Chlorophyll vegetative stress depression
+                              {activeAnomaly.evidence?.spectralLocalDelta !== undefined
+                                ? `Local polygon Δ (Z=${activeAnomaly.evidence.spectralLocalZScore?.toFixed(2) ?? '—'})`
+                                : activeAnomaly.evidence?.spectralContrastIndex === 'NDMI'
+                                ? 'Scene-wide SWIR moisture/soil baseline'
+                                : 'Scene-wide optical baseline (not per-feature)'}
                             </span>
                           </div>
 
                           {/* 2. SAR Radar Ratio */}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ fontSize: 9, color: '#06b6d4', fontWeight: 700 }}>
-                              SAR Backscatter (VH/VV)
+                              SAR Backscatter (VH−VV)
                             </span>
                             <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--text)' }}>
-                              {activeAnomaly.evidence?.radarBackscatterRatioDb?.toFixed(1) ?? '3.9'} dB
+                              {activeAnomaly.evidence?.radarBackscatterRatioDb !== null && activeAnomaly.evidence?.radarBackscatterRatioDb !== undefined
+                                ? `${activeAnomaly.evidence.radarBackscatterRatioDb.toFixed(1)} dB`
+                                : 'N/A'}
                             </span>
                             <span style={{ fontSize: 8, color: 'var(--text-muted)' }}>
-                              Subterranean dielectric silt reflection
+                              {activeAnomaly.evidence?.sarLocalDeltaDb !== undefined
+                                ? `Local Δ ${activeAnomaly.evidence.sarLocalDeltaDb >= 0 ? '+' : ''}${activeAnomaly.evidence.sarLocalDeltaDb.toFixed(2)} dB (Z=${activeAnomaly.evidence.sarLocalZScore?.toFixed(2) ?? '—'})`
+                                : 'Scene-wide C-band surface baseline'}
                             </span>
                           </div>
 
-                          {/* 3. Micro-Topography */}
+                          {/* 3. Local Terrain Relief */}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ fontSize: 9, color: '#f97316', fontWeight: 700 }}>
-                              Micro-Relief Depth (SLRM)
+                              Local Relief ({activeAnomaly.evidence?.reliefMetric ?? 'TPI'})
                             </span>
                             <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--text)' }}>
-                              {(activeAnomaly.evidence?.microReliefDepthMeters ?? 0) > 0 ? '+' : ''}
-                              {activeAnomaly.evidence?.microReliefDepthMeters?.toFixed(2) ?? '1.15'}m
+                              {activeAnomaly.evidence?.microReliefDepthMeters !== undefined
+                                ? `${activeAnomaly.evidence.microReliefDepthMeters >= 0 ? '+' : ''}${activeAnomaly.evidence.microReliefDepthMeters.toFixed(2)}m`
+                                : 'N/A'}
                             </span>
                             <span style={{ fontSize: 8, color: 'var(--text-muted)' }}>
-                              Elevation anomaly above local grade
+                              {(() => {
+                                const reliefM = activeAnomaly.evidence?.microReliefDepthMeters;
+                                if (reliefM === undefined) return 'Local relief unavailable';
+                                const noiseFloor = activeAnomaly.evidence?.demNoiseFloorMeters ?? 1.25;
+                                const nearLevelBand = activeAnomaly.evidence?.reliefNearLevelBandMeters ?? Math.max(0.15, noiseFloor * 0.25);
+                                const floorStr = noiseFloor.toFixed(2);
+                                if (Math.abs(reliefM) <= nearLevelBand) {
+                                  return `Near-level (within noise floor ±${floorStr}m)`;
+                                }
+                                return reliefM > 0
+                                  ? `Above local grade (floor ±${floorStr}m)`
+                                  : `Below local grade (floor ±${floorStr}m)`;
+                              })()}
                             </span>
                           </div>
 
-                          {/* 4. Orthogonal Agreement */}
+                          {/* 4. Modality Agreement */}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ fontSize: 9, color: '#fde68a', fontWeight: 700 }}>
-                              Orthogonal Agreement
+                              Modality Agreement
                             </span>
-                            <span style={{ fontSize: 13, fontWeight: 800, color: '#4ade80' }}>
-                              {((activeAnomaly.evidence?.orthogonalityScore ?? 0.8) * 100).toFixed(0)}%
+                            <span
+                              style={{
+                                fontSize: 13,
+                                fontWeight: 800,
+                                color: activeAnomaly.evidence?.orthogonalityScore == null
+                                  ? 'var(--text-muted)'
+                                  : hasFullModalityConsensus(activeAnomaly.evidence)
+                                  ? '#4ade80'
+                                  : '#facc15',
+                              }}
+                            >
+                              {activeAnomaly.evidence?.orthogonalityScore !== null && activeAnomaly.evidence?.orthogonalityScore !== undefined
+                                ? `${(activeAnomaly.evidence.orthogonalityScore * 100).toFixed(0)}%`
+                                : 'N/A'}
                             </span>
                             <span style={{ fontSize: 8, color: 'var(--text-muted)' }}>
-                              Independent modality consensus
+                              {activeAnomaly.evidence?.agreementModalitiesEvaluated
+                                ? `${activeAnomaly.evidence.agreementModalitiesTriggered ?? 0}/${activeAnomaly.evidence.agreementModalitiesEvaluated} modalities exceeded threshold`
+                                : 'Cross-modality check unavailable'}
                             </span>
                           </div>
                         </div>
@@ -2515,11 +2662,26 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                           <strong>Physical Evidence: </strong>{activeAnomaly.evidenceSummary}
                         </div>
 
-                        {activeAnomaly.culturalContext && (
-                          <div style={{ fontSize: 9, color: 'var(--text-muted)', lineHeight: 1.4, borderTop: '1px solid var(--subtle-border)', paddingTop: 6 }}>
-                            <strong>Cultural Period: </strong>{activeAnomaly.culturalContext}
+                        {activeAnomaly.evidence?.localLandCoverSummary && (() => {
+                          const lc = activeAnomaly.evidence.localLandCoverSummary;
+                          return (
+                            <div style={{ fontSize: 9, color: 'var(--text-muted)', lineHeight: 1.4, borderTop: '1px solid var(--subtle-border)', paddingTop: 6 }}>
+                              <strong>Local Land Cover (10m): </strong>
+                              {lc.dominantClassLabel} · Built-up {lc.builtUpPercent}% · Water {lc.waterPercent}% · Cropland {lc.croplandPercent}% · Trees {lc.treePercent}% · Wetland {lc.wetlandPercent}% · Bare {lc.barePercent}%
+                            </div>
+                          );
+                        })()}
+
+                        <div style={{ fontSize: 9, color: 'var(--text-muted)', lineHeight: 1.4, borderTop: '1px solid var(--subtle-border)', paddingTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                          <div>
+                            <strong>Cultural Period: </strong>{activeAnomaly.estimatedAgeRange ?? 'Undetermined'}
                           </div>
-                        )}
+                          {activeAnomaly.culturalContext && (
+                            <div>
+                              <strong>Context: </strong>{activeAnomaly.culturalContext}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     );
                   })()}
@@ -2562,10 +2724,10 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
                             }}
                           >
                             <span style={{ fontSize: 10, fontWeight: 700, color: isSelected ? '#fde68a' : 'var(--text)' }}>
-                              {a.name}
+                              {a.name.replace(/^(Autonomous Discovery|Candidate Anomaly):\s*/i, '')}
                             </span>
-                            <span style={{ fontSize: 9, color: a.confidenceScore >= 0.95 ? '#4ade80' : '#facc15' }}>
-                              {(a.confidenceScore * 100).toFixed(1)}% Conf
+                            <span style={{ fontSize: 9, color: isReferenceMatch(a) ? '#4ade80' : '#facc15' }}>
+                              {(a.confidenceScore * 100).toFixed(1)}% Score
                             </span>
                           </div>
                         );
@@ -2586,7 +2748,14 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
         <div
           style={{
             position: 'fixed',
-            left: Math.min(window.innerWidth - 330, Math.max(16, hoveredAnomaly.screenPos.x + 18)),
+            left: (() => {
+              const tooltipW = 300;
+              const rightSafeEdge = window.innerWidth - 530 - 14 - 12;
+              const preferRight = hoveredAnomaly.screenPos.x + 18;
+              return preferRight + tooltipW <= rightSafeEdge
+                ? Math.max(16, preferRight)
+                : Math.max(16, Math.min(rightSafeEdge - tooltipW, hoveredAnomaly.screenPos.x - tooltipW - 18));
+            })(),
             top: Math.min(window.innerHeight - 250, Math.max(16, hoveredAnomaly.screenPos.y + 18)),
             zIndex: 999999,
             pointerEvents: 'none',
@@ -2632,20 +2801,20 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
               style={{
                 fontSize: 9.5,
                 fontWeight: 900,
-                color: hoveredAnomaly.anomaly.confidenceScore >= 0.75 ? '#4ade80' : '#facc15',
+                color: isReferenceMatch(hoveredAnomaly.anomaly) ? '#4ade80' : '#facc15',
                 background: 'var(--input-bg)',
                 border: '1px solid var(--subtle-border)',
                 padding: '2px 6px',
                 borderRadius: 4,
               }}
             >
-              {(hoveredAnomaly.anomaly.confidenceScore * 100).toFixed(1)}% CONF
+              {(hoveredAnomaly.anomaly.confidenceScore * 100).toFixed(1)}% SCORE
             </span>
           </div>
 
           {/* Anomaly Title */}
           <div style={{ fontSize: 13, fontWeight: 800, color: '#ffffff', lineHeight: 1.3, marginBottom: 4 }}>
-            {hoveredAnomaly.anomaly.name}
+            {hoveredAnomaly.anomaly.name.replace(/^(Autonomous Discovery|Candidate Anomaly):\s*/i, '')}
           </div>
 
           {/* Centroid & Area Row */}
@@ -2673,22 +2842,27 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
             }}
           >
             <div>
-              <div style={{ color: 'var(--text-dim)', fontWeight: 600 }}>NDRE OPTICAL</div>
+              <div style={{ color: 'var(--text-dim)', fontWeight: 600 }}>{hoveredAnomaly.anomaly.evidence?.spectralContrastIndex ?? 'OPTICAL'}</div>
               <div style={{ color: '#38bdf8', fontWeight: 800 }}>
-                {hoveredAnomaly.anomaly.evidence?.spectralContrastDelta >= 0 ? '+' : ''}
-                {hoveredAnomaly.anomaly.evidence?.spectralContrastDelta?.toFixed(2) ?? '0.12'}
+                {hoveredAnomaly.anomaly.evidence?.spectralContrastDelta !== null && hoveredAnomaly.anomaly.evidence?.spectralContrastDelta !== undefined
+                  ? `${hoveredAnomaly.anomaly.evidence.spectralContrastDelta > 0 ? '+' : ''}${hoveredAnomaly.anomaly.evidence.spectralContrastDelta.toFixed(2)}`
+                  : 'N/A'}
               </div>
             </div>
             <div>
               <div style={{ color: 'var(--text-dim)', fontWeight: 600 }}>SAR RADAR</div>
               <div style={{ color: '#a78bfa', fontWeight: 800 }}>
-                {hoveredAnomaly.anomaly.evidence?.radarBackscatterRatioDb?.toFixed(1) ?? '3.9'} dB
+                {hoveredAnomaly.anomaly.evidence?.radarBackscatterRatioDb !== null && hoveredAnomaly.anomaly.evidence?.radarBackscatterRatioDb !== undefined
+                  ? `${hoveredAnomaly.anomaly.evidence.radarBackscatterRatioDb.toFixed(1)} dB`
+                  : 'N/A'}
               </div>
             </div>
             <div>
-              <div style={{ color: 'var(--text-dim)', fontWeight: 600 }}>MICRO-RELIEF</div>
+              <div style={{ color: 'var(--text-dim)', fontWeight: 600 }}>RELIEF ({hoveredAnomaly.anomaly.evidence?.reliefMetric ?? 'TPI'})</div>
               <div style={{ color: '#f59e0b', fontWeight: 800 }}>
-                +{hoveredAnomaly.anomaly.evidence?.microReliefDepthMeters?.toFixed(2) ?? '1.15'}m
+                {hoveredAnomaly.anomaly.evidence?.microReliefDepthMeters !== undefined
+                  ? `${hoveredAnomaly.anomaly.evidence.microReliefDepthMeters >= 0 ? '+' : ''}${hoveredAnomaly.anomaly.evidence.microReliefDepthMeters.toFixed(2)}m`
+                  : 'N/A'}
               </div>
             </div>
           </div>
@@ -2734,7 +2908,14 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
         <div
           style={{
             position: 'fixed',
-            left: Math.min(window.innerWidth - 330, Math.max(16, hoveredHeritage.screenPos.x + 18)),
+            left: (() => {
+              const tooltipW = 290;
+              const rightSafeEdge = window.innerWidth - 530 - 14 - 12;
+              const preferRight = hoveredHeritage.screenPos.x + 18;
+              return preferRight + tooltipW <= rightSafeEdge
+                ? Math.max(16, preferRight)
+                : Math.max(16, Math.min(rightSafeEdge - tooltipW, hoveredHeritage.screenPos.x - tooltipW - 18));
+            })(),
             top: Math.min(window.innerHeight - 200, Math.max(16, hoveredHeritage.screenPos.y + 18)),
             zIndex: 999999,
             pointerEvents: 'none',
