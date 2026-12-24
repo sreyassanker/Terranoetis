@@ -227,11 +227,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  const closePalette = useCallback(() => {
+    setQuery('');
+    setSelectedIndex(0);
+    onClose();
+  }, [onClose]);
+
   // Focus input on open
   useEffect(() => {
     if (open) {
-      setQuery('');
-      setSelectedIndex(0);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [open]);
@@ -295,7 +299,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   // Keyboard navigation
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
-      onClose();
+      closePalette();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIndex((prev) => Math.min(prev + 1, results.length - 1));
@@ -305,9 +309,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     } else if (e.key === 'Enter' && results[selectedIndex]) {
       e.preventDefault();
       results[selectedIndex].action?.();
-      onClose();
+      closePalette();
     }
-  }, [results, selectedIndex, onClose]);
+  }, [results, selectedIndex, closePalette]);
 
   // Scroll selected into view
   useEffect(() => {
@@ -430,7 +434,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 )}
                 <div
                   data-index={i}
-                  onClick={() => { result.action?.(); onClose(); }}
+                  onClick={() => { result.action?.(); closePalette(); }}
                   style={{
                     display: 'flex',
                     alignItems: 'center',

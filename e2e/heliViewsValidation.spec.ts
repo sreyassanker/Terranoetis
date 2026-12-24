@@ -39,7 +39,6 @@ test('validate 2 external views and internal cockpit view', async ({ page }) => 
     const v = w.__VIEWER__;
     const st = w.__HELI?.simRef?.current?.state;
     const rig = w.__HELI?.rigRef?.current;
-    const m = w.__HELI?.modelRef?.current;
     if (!v || !st) return null;
 
     const pos = w.Cesium.Cartesian3.fromDegrees(st.lon, st.lat, st.altM);

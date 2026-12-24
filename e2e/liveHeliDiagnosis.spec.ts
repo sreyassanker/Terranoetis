@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test } from '@playwright/test';
 
 test.setTimeout(180000);
 
@@ -58,10 +58,8 @@ test('diagnose helicopter simulation views and issues', async ({ page }) => {
     const v = w.__VIEWER__;
     const st = w.__HELI?.simRef?.current?.state;
     const rig = w.__HELI?.rigRef?.current;
-    const model = w.__HELI?.modelRef?.current;
     const mode = w.__HELI?.modeRef?.current || 'unknown';
     
-    const modelBBoxCenter = null;
     let heliScreenPos = null;
     if (v && st) {
       const pos = Cesium.Cartesian3.fromDegrees(st.lon, st.lat, st.altM);

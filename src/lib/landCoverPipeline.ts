@@ -153,7 +153,7 @@ export function captureViewerFrame(viewer: Cesium.Viewer): { imageUrl: string; w
     }
   }
 
-  const hiddenGroundPrimitives: any[] = [];
+  const hiddenGroundPrimitives: Array<{ show: boolean }> = [];
   const groundPrimitives = viewer.scene.groundPrimitives;
   for (let i = 0; i < groundPrimitives.length; i++) {
     const prim = groundPrimitives.get(i);
@@ -163,7 +163,7 @@ export function captureViewerFrame(viewer: Cesium.Viewer): { imageUrl: string; w
     }
   }
 
-  const hiddenPrimitives: any[] = [];
+  const hiddenPrimitives: Array<{ show: boolean }> = [];
   const primitives = viewer.scene.primitives;
   for (let i = 0; i < primitives.length; i++) {
     const prim = primitives.get(i);

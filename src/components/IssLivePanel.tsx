@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Rocket } from 'lucide-react';
-import { openInBrowser, isDesktopApp, DESKTOP_API_SERVER, getYoutubeEmbedUrl } from '@/lib/desktop';
+import { openInBrowser, getYoutubeEmbedUrl } from '@/lib/desktop';
 
 interface IssLivePanelProps {
   lat: number;
@@ -11,7 +11,7 @@ interface IssLivePanelProps {
   onBoard?: () => void;
 }
 
-export function IssLivePanel({ lat, lon, src, onClose, isTraveling = false, onBoard }: IssLivePanelProps) {
+export function IssLivePanel({ lat, lon, onClose, isTraveling = false, onBoard }: IssLivePanelProps) {
   const [failed, setFailed] = useState(false);
 
   const watchUrl = 'https://www.youtube.com/watch?v=awQzjn72bI0';

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useAuth, isDesktopApp } from '../context/AuthContext';
-import { Lock, Mail, AlertCircle, X, Eye, EyeOff, Loader, Zap, CheckCircle2, Globe } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { isDesktopApp } from '@/lib/desktop';
+import { Lock, Mail, AlertCircle, X, EyeOff, Loader, Zap, CheckCircle2, Globe } from 'lucide-react';
 
 export default function LoginModal() {
   const { isLoggedIn, login, register, loginAsDesktopOperator } = useAuth();

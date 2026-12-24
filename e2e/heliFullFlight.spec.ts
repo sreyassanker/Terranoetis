@@ -75,7 +75,7 @@ test('helicopter sim — full flight test card', async ({ page }) => {
   const a0 = s0.state!.altM;
   await page.keyboard.down('w');
   // Hold W — and burn sim-frames through the live inputs (headless rAF is slow)
-  const climb = await burnUntil(page, 'st => st.altM > ' + JSON.stringify(a0) + ' + 5', 90);
+  await burnUntil(page, 'st => st.altM > ' + JSON.stringify(a0) + ' + 5', 90);
   await page.keyboard.up('w');
   const c1 = await snap(page);
   expect(c1.state!.altM).toBeGreaterThan(a0 + 5);
@@ -157,7 +157,6 @@ test('helicopter sim — full flight test card', async ({ page }) => {
 
   // ── 9. THROTTLE (D/A) ──
   await page.keyboard.press('r'); await page.waitForTimeout(2000);
-  const it = (await snap(page)).state!.iasKts;
   await page.keyboard.down('d');
   for (let i = 0; i < 40; i++) await page.waitForTimeout(250);
   await page.keyboard.up('d');
@@ -240,7 +239,6 @@ test('helicopter sim — full flight test card', async ({ page }) => {
   await page.keyboard.press('r'); await page.waitForTimeout(2000);
   await page.keyboard.down('w'); await page.waitForTimeout(3500); await page.keyboard.up('w');
   await page.waitForTimeout(1500);
-  const ae0 = (await snap(page)).state!.altM;
   expect((await snap(page)).state!.engine).toBe(true);
   await page.keyboard.press('Shift'); await page.waitForTimeout(1500);
   expect((await snap(page)).state!.engine).toBe(false);

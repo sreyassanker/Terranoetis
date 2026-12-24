@@ -848,7 +848,6 @@ export async function generateRoadsterGlbs() {
   // ─────────────────────────────────────────────────────────────────────────────
   // NEW HIGH-FIDELITY MATERIALS FOR TESLA ROADSTER CABIN & MIRRORS
   // ─────────────────────────────────────────────────────────────────────────────
-  const obsidianAlcantaraMatIdx = chassis.materials.length;
   chassis.materials.push({
     name: 'Cockpit_Obsidian_Alcantara',
     pbrMetallicRoughness: {
@@ -858,7 +857,6 @@ export async function generateRoadsterGlbs() {
     },
   });
 
-  const ultraWhiteLeatherMatIdx = chassis.materials.length;
   chassis.materials.push({
     name: 'Tesla_Ultra_White_Leather',
     pbrMetallicRoughness: {
@@ -868,7 +866,6 @@ export async function generateRoadsterGlbs() {
     },
   });
 
-  const waterfallScreenMatIdx = chassis.materials.length;
   chassis.materials.push({
     name: 'Cockpit_Waterfall_OLED_Screen',
     pbrMetallicRoughness: {
@@ -879,7 +876,6 @@ export async function generateRoadsterGlbs() {
     emissiveFactor: [0.45, 0.85, 1.35], // Glowing blue/cyan OLED illumination
   });
 
-  const screenRoadsterGlowMatIdx = chassis.materials.length;
   chassis.materials.push({
     name: 'Screen_Roadster_Vector_Red',
     pbrMetallicRoughness: {
@@ -890,7 +886,6 @@ export async function generateRoadsterGlbs() {
     emissiveFactor: [2.8, 0.15, 0.25], // Glowing red top-down hypercar silhouette
   });
 
-  const mirrorChromeGlassMatIdx = chassis.materials.length;
   chassis.materials.push({
     name: 'Mirror_Reflective_Chrome_Glass',
     pbrMetallicRoughness: {
@@ -900,7 +895,6 @@ export async function generateRoadsterGlbs() {
     },
   });
 
-  const turnSignalAmberMatIdx = chassis.materials.length;
   chassis.materials.push({
     name: 'Mirror_Turn_Signal_Amber',
     pbrMetallicRoughness: {
@@ -911,7 +905,6 @@ export async function generateRoadsterGlbs() {
     emissiveFactor: [2.2, 1.2, 0.1],
   });
 
-  const pedalAluMatIdx = chassis.materials.length;
   chassis.materials.push({
     name: 'Cockpit_Alu_Pedal',
     pbrMetallicRoughness: {
@@ -922,7 +915,6 @@ export async function generateRoadsterGlbs() {
   });
 
   const carbonStalkMatIdx = chassis.materials.findIndex((m: { name: string }) => m.name === 'black_matt' || m.name === 'black_body_paint');
-  const carPaintMatIdx = chassis.materials.findIndex((m: { name: string }) => m.name === 'car_paint');
 
   // ─────────────────────────────────────────────────────────────────────────────
   // 0. EXTRACT TARGA ROOF PANEL FROM MESH 6 (body_1 black_matt)

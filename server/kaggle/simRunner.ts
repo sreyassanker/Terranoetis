@@ -9,7 +9,7 @@
  * 5. Load results into frontend
  */
 
-import { execFile, spawn, type ExecFileException, type ChildProcess } from 'child_process';
+import { spawn, type ChildProcess } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -360,94 +360,6 @@ if (process.env.NODE_ENV !== 'test') startJobCleanup();
 // ═════════════════════════════════════════════════════════════════
 // KAGGLE CLI WRAPPER
 // ═════════════════════════════════════════════════════════════════
-
-let kaggleBinCache: string | null = null;
-let kaggleBinResolved = false;
-
-/**
- * Resolve the `kaggle` CLI binary to an absolute path.
- *
- * The server is often launched via npm, which sanitises PATH (dropping
- * `~/.local/bin`), so `kaggle` may not be resolvable through the shell. We
- * therefore search known install locations explicitly and cache the result.
- */
-function resolveKaggleBin(): string {
-  if (kaggleBinResolved) return kaggleBinCache!;
-  kaggleBinResolved = true;
-
-  const candidates = [
-    process.env.KAGGLE_BIN,
-    path.join(process.env.HOME || '~', '.local', 'bin', 'kaggle'),
-    path.join(process.env.HOME || '~', 'bin', 'kaggle'),
-    '/usr/local/bin/kaggle',
-    '/opt/homebrew/bin/kaggle',
-  ].filter(Boolean) as string[];
-
-  for (const candidate of candidates) {
-    if (candidate && fs.existsSync(candidate)) {
-      kaggleBinCache = candidate;
-      return candidate;
-    }
-  }
-
-  // Last resort: rely on PATH lookup.
-  kaggleBinCache = 'kaggle';
-  return kaggleBinCache;
-}
-
-/**
- * Run a Kaggle CLI command via execFile (no shell), so PATH quirks from the
- * hosting process can't break `kaggle kernels push` et al.
- *
- * Wrapped manually (not via promisify) because execFile delivers the child's
- * stdout/stderr as separate callback args — promisify discards them on failure,
- * and Kaggle CLI v2.x prints actionable errors to STDOUT, leaving err.message
- * as a useless bare "Command failed: ...". We capture both streams and surface
- * them in the thrown error.
- */
-function runKaggle(args: string[], timeoutMs = 120_000): Promise<string> {
-  const bin = resolveKaggleBin();
-  return new Promise((resolve, reject) => {
-    execFile(
-      bin,
-      args,
-      {
-        timeout: timeoutMs, // 2 min for push commands
-        env: { ...process.env, KAGGLE_CONFIG_DIR: path.join(process.env.HOME || '~', '.kaggle') },
-      },
-      (err: ExecFileException | null, stdout: string, stderr: string) => {
-        if (err) {
-          const detail = [stdout, stderr].filter(Boolean).join('\n').trim();
-          const message = detail ? `${err.message}\n${detail}` : err.message;
-          const wrapped = new Error(message) as Error & { code?: string | number | null; signal?: string | null };
-          wrapped.code = err.code;
-          wrapped.signal = err.signal;
-          reject(wrapped);
-          return;
-        }
-        if (stderr && !stderr.includes('Warning')) {
-          logger.warn({ cmd: `${bin} ${args.join(' ')}`, stderr }, 'Kaggle CLI stderr');
-        }
-        resolve(stdout.trim());
-      },
-    );
-  });
-}
-
-async function kaggleCommand(args: string[]): Promise<string> {
-  const bin = resolveKaggleBin();
-  const cmd = `${bin} ${args.join(' ')}`;
-  try {
-    return await runKaggle(args);
-  } catch (err: unknown) {
-    logger.error({ cmd, error: err instanceof Error ? err.message : String(err) }, 'Kaggle CLI error');
-    throw new Error(`Kaggle command failed: ${err instanceof Error ? err.message : String(err)}`);
-  }
-}
-
-async function pushKernel(kernelDir: string): Promise<void> {
-  await kaggleCommand(['kernels', 'push', '-p', kernelDir]);
-}
 
 /**
  * Compact a 256×256 real-terrain grid so the embedded kernel stays under

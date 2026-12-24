@@ -139,11 +139,8 @@ const THROTTLE_ACCEL = 4.6;           // m/s² at full throttle — power-surplu
 const MAX_DISK_FWD = 12;              // deg longitudinal cyclic authority (disk tilt)
 const MAX_DISK_LAT = 12;              // deg lateral cyclic authority
 const MAX_DISK_TOTAL = 16;            // deg total disk tilt (cyclic stop ring)
-const FLAP_RATE = 4.0;                // 1/s — disk response lag to cyclic (flapping hinge)
-const SAS_GAIN = 0.35;                // deg disk per m/s speed error (speed-hold SAS on accel bar)
 const SAS_MAX = 16;                   // deg — max SAS disk demand
 /* tail rotor / torque (CCW main rotor → torque yaws nose right, TRT pushes right) */
-const TR_K = 2.2;                     // rad/s yaw rate per unit TRT-vs-torque imbalance (÷(1+YZ) after damping)
 const YAW_DAMP = 1.0;                 // yaw rate damping: equilibrium ψ̇ = (TR+WV)/(1+YZ)
 const YAW_LAG_RATE = 4;               // 1/s — yaw inertia time constant
 const TR_TRANS = 0.30;                // translational thrust: TR efficiency gain at speed (FAA 2-22)

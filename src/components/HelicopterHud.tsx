@@ -304,7 +304,7 @@ export function DualLeverFlightPod({
             className="hxf-dpad-btn diag fl"
             data-testid="hxf-dpad-fl"
             title="Move FRONT-LEFT (Turn & curve left)"
-            onPointerDown={(e) => { pressDir('front-left'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch {} }}
+            onPointerDown={(e) => { pressDir('front-left'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* Pointer may already be released. */ } }}
             onPointerUp={() => releaseDir('front-left')}
             onPointerCancel={() => releaseDir('front-left')}
           >
@@ -315,7 +315,7 @@ export function DualLeverFlightPod({
             className="hxf-dpad-btn front"
             data-testid="hxf-dpad-front"
             title="Move FRONT (Forward flight)"
-            onPointerDown={(e) => { pressDir('front'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch {} }}
+            onPointerDown={(e) => { pressDir('front'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* Pointer may already be released. */ } }}
             onPointerUp={() => releaseDir('front')}
             onPointerCancel={() => releaseDir('front')}
           >
@@ -326,7 +326,7 @@ export function DualLeverFlightPod({
             className="hxf-dpad-btn diag fr"
             data-testid="hxf-dpad-fr"
             title="Move FRONT-RIGHT (Turn & curve right)"
-            onPointerDown={(e) => { pressDir('front-right'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch {} }}
+            onPointerDown={(e) => { pressDir('front-right'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* Pointer may already be released. */ } }}
             onPointerUp={() => releaseDir('front-right')}
             onPointerCancel={() => releaseDir('front-right')}
           >
@@ -339,7 +339,7 @@ export function DualLeverFlightPod({
             className="hxf-dpad-btn left"
             data-testid="hxf-dpad-left"
             title="Move LEFT (Turn & bank left)"
-            onPointerDown={(e) => { pressDir('left'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch {} }}
+            onPointerDown={(e) => { pressDir('left'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* Pointer may already be released. */ } }}
             onPointerUp={() => releaseDir('left')}
             onPointerCancel={() => releaseDir('left')}
           >
@@ -359,7 +359,7 @@ export function DualLeverFlightPod({
             className="hxf-dpad-btn right"
             data-testid="hxf-dpad-right"
             title="Move RIGHT (Turn & bank right)"
-            onPointerDown={(e) => { pressDir('right'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch {} }}
+            onPointerDown={(e) => { pressDir('right'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* Pointer may already be released. */ } }}
             onPointerUp={() => releaseDir('right')}
             onPointerCancel={() => releaseDir('right')}
           >
@@ -372,7 +372,7 @@ export function DualLeverFlightPod({
             className="hxf-dpad-btn diag bl"
             data-testid="hxf-dpad-bl"
             title="Move BACK-LEFT (Reverse & strafe left)"
-            onPointerDown={(e) => { pressDir('back-left'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch {} }}
+            onPointerDown={(e) => { pressDir('back-left'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* Pointer may already be released. */ } }}
             onPointerUp={() => releaseDir('back-left')}
             onPointerCancel={() => releaseDir('back-left')}
           >
@@ -383,7 +383,7 @@ export function DualLeverFlightPod({
             className="hxf-dpad-btn back"
             data-testid="hxf-dpad-back"
             title="Move BACK (Flare / Pitch aft)"
-            onPointerDown={(e) => { pressDir('back'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch {} }}
+            onPointerDown={(e) => { pressDir('back'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* Pointer may already be released. */ } }}
             onPointerUp={() => releaseDir('back')}
             onPointerCancel={() => releaseDir('back')}
           >
@@ -394,7 +394,7 @@ export function DualLeverFlightPod({
             className="hxf-dpad-btn diag br"
             data-testid="hxf-dpad-br"
             title="Move BACK-RIGHT (Reverse & strafe right)"
-            onPointerDown={(e) => { pressDir('back-right'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch {} }}
+            onPointerDown={(e) => { pressDir('back-right'); try { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); } catch { /* Pointer may already be released. */ } }}
             onPointerUp={() => releaseDir('back-right')}
             onPointerCancel={() => releaseDir('back-right')}
           >

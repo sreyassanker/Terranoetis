@@ -5,7 +5,6 @@
  *  Both: avionics master darks the glass instruments; standby survives.
  */
 import { test, expect } from '@playwright/test';
-import { createHash } from 'node:crypto';
 
 test.setTimeout(300000);
 

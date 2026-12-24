@@ -42,7 +42,7 @@ describe('buildForecastGlobeCommands (forecast on globe)', () => {
 
   it('wraps longitude across the antimeridian instead of producing >180', () => {
     const nearDateline = buildForecastGlobeCommands({ lat: 0, lon: 179.5 }, preds);
-    for (const [lat, lon] of nearDateline[0].coordinates as Array<[number, number]>) {
+    for (const [, lon] of nearDateline[0].coordinates as Array<[number, number]>) {
       expect(lon).toBeGreaterThanOrEqual(-180);
       expect(lon).toBeLessThanOrEqual(180);
     }

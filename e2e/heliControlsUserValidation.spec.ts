@@ -2,7 +2,6 @@ import { test, expect } from '@playwright/test';
 import path from 'path';
 
 const ARTIFACT_DIR = path.resolve('e2e/screenshots');
-const BRAIN_DIR = '/Users/sreyassanker/.gemini/antigravity/brain/e9c9adff-b818-4025-aca3-936c7f6f067c';
 
 test('validate clear cockpit view and interactive dual bars + directional arrows', async ({ page }) => {
   test.setTimeout(180000);

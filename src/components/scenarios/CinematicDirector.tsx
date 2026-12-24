@@ -3,9 +3,9 @@ import {
   Clapperboard, Circle, Flame, TriangleAlert, Waves, CloudLightning, Wind,
   Globe, MapPin, Play, Pause, Square, RotateCw, Video, Volume2, VolumeX,
   Plus, Trash2, Camera, Download, Upload, Eye, Compass, Mountain,
-  Layers, Sliders, Maximize2, Minimize2, ChevronUp, ChevronDown, Sparkles,
+  Sliders, Maximize2, Minimize2, ChevronUp, ChevronDown, Sparkles,
   Radio, Check, RefreshCw, X, ArrowLeft, Crosshair, Orbit, PlaneTakeoff,
-  Wand2, Target, SunMedium
+  SunMedium
 } from 'lucide-react';
 import * as Cesium from 'cesium';
 import Panel from '@/components/ui/Panel';
@@ -272,9 +272,12 @@ export default function CinematicDirector({
   }, [viewer]);
 
   useEffect(() => {
-    refreshLivePaths();
+    const frame = requestAnimationFrame(refreshLivePaths);
     const interval = setInterval(refreshLivePaths, 15000);
-    return () => clearInterval(interval);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(interval);
+    };
   }, [refreshLivePaths, layerVersion]);
 
   // Save custom tours to localStorage
@@ -327,13 +330,22 @@ export default function CinematicDirector({
     return frame;
   }, [viewer]);
 
+  const stopRecording = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+    if (recordIntervalRef.current) clearInterval(recordIntervalRef.current);
+    recordIntervalRef.current = null;
+    setIsRecording(false);
+  }, []);
+
   const stopPlayback = useCallback(() => {
     setIsPlaying(false);
     if (animRef.current) cancelAnimationFrame(animRef.current);
     animRef.current = 0;
     stopSpeech();
     if (isRecording) stopRecording();
-  }, [stopSpeech, isRecording]);
+  }, [stopSpeech, isRecording, stopRecording]);
 
   const playPath = useCallback((fromT = 0) => {
     if (!viewer || !activePath || activePath.waypoints.length === 0) return;
@@ -384,7 +396,7 @@ export default function CinematicDirector({
     };
 
     animRef.current = requestAnimationFrame(animate);
-  }, [viewer, activePath, playbackSpeed, isLooping, applyCamera, stopPlayback, speakNarration, isRecording]);
+  }, [viewer, activePath, playbackSpeed, isLooping, applyCamera, stopPlayback, speakNarration, isRecording, stopRecording]);
 
   // Scrubbing
   const handleScrub = useCallback((val: number) => {
@@ -440,19 +452,10 @@ export default function CinematicDirector({
 
       // Start flight from current or beginning
       playPath(progress >= 1 ? 0 : progress);
-    } catch (err) {
+    } catch {
       console.error('Failed to start MediaRecorder:', err);
     }
   }, [viewer, activePath, playPath, progress]);
-
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
-    }
-    if (recordIntervalRef.current) clearInterval(recordIntervalRef.current);
-    recordIntervalRef.current = null;
-    setIsRecording(false);
-  }, []);
 
   /* ── Capture Viewpoint from Active Camera ── */
   const captureCurrentCamera = useCallback((): Waypoint | null => {
@@ -681,7 +684,7 @@ export default function CinematicDirector({
           setStudioFeedback(`Imported ${parsed.length} tour(s)!`);
           setTimeout(() => setStudioFeedback(null), 2500);
         }
-      } catch (err) {
+      } catch {
         setStudioFeedback('Error: Invalid JSON format.');
         setTimeout(() => setStudioFeedback(null), 3000);
       }

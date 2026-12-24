@@ -9,7 +9,6 @@ import {
   Server,
   Search,
   RefreshCw,
-  CheckCircle2,
   AlertTriangle,
   Layers,
   Copy,

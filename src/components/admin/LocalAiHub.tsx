@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Cpu, Download, X, Search, Check, Trash2, Sparkles, Eye,
-  Zap, HardDrive, RefreshCw, Layers, AlertCircle, CheckCircle2, ChevronDown, ChevronUp
+  Zap, HardDrive, RefreshCw, AlertCircle, CheckCircle2, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { toast } from 'sonner';
 

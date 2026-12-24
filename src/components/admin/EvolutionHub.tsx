@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Sparkles,
   Brain,
-  Zap,
   TrendingUp,
   CheckCircle2,
   XCircle,
@@ -12,13 +11,8 @@ import {
   Layers,
   Cpu,
   GitBranch,
-  ShieldAlert,
-  ArrowUpRight,
   Clock,
-  ChevronRight,
-  BarChart2,
   Activity,
-  Award,
 } from 'lucide-react';
 
 export interface ArchitectureProposal {

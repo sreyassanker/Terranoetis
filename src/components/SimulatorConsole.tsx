@@ -56,6 +56,11 @@ export interface HeliSpawn {
 
 export type SimulatorMode = 'helicopter' | 'streetview' | 'car' | 'drone' | 'walk';
 
+type SimulatorWindow = Window & {
+  __groundWalk?: GroundWalkController | null;
+  __startGroundSimulation?: (targetMode: GroundExplorerMode) => void;
+};
+
 interface SimulationModeCardItem {
   id: SimulatorMode;
   title: string;
@@ -296,7 +301,7 @@ export function SimulatorConsole({
       if (groundWalkRef.current) {
         groundWalkRef.current.stop(0);
         groundWalkRef.current = null;
-        (window as any).__groundWalk = null;
+        (window as SimulatorWindow).__groundWalk = null;
       }
       hideOsmBuildings();
       if (viewer && !viewer.isDestroyed()) {
@@ -328,7 +333,7 @@ export function SimulatorConsole({
     if (!groundWalkRef.current) {
       groundWalkRef.current = new GroundWalkController();
     }
-    (window as any).__groundWalk = groundWalkRef.current;
+    (window as SimulatorWindow).__groundWalk = groundWalkRef.current;
 
     setPerspective(targetMode === 'drive' ? 'chase' : 'cockpit');
 
@@ -369,9 +374,9 @@ export function SimulatorConsole({
   }, [viewer, lat, lon, heading]);
 
   useEffect(() => {
-    (window as any).__startGroundSimulation = startGroundSimulation;
+    (window as SimulatorWindow).__startGroundSimulation = startGroundSimulation;
     return () => {
-      delete (window as any).__startGroundSimulation;
+      delete (window as SimulatorWindow).__startGroundSimulation;
     };
   }, [startGroundSimulation]);
 

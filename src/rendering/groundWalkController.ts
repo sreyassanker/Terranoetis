@@ -54,6 +54,10 @@ export interface GroundWalkState {
 
 export type GroundWalkCallback = (state: GroundWalkState) => void;
 
+type RoverModelWithNodes = Cesium.Model & {
+  getNode?: (name: string) => { show: boolean } | undefined;
+};
+
 export class GroundWalkController {
   private viewer: Cesium.Viewer | null = null;
   private active = false;
@@ -1937,14 +1941,14 @@ export class GroundWalkController {
     ];
     for (const name of roofNodeNames) {
       try {
-        const node = (this.roverModel as any).getNode?.(name);
+        const node = (this.roverModel as RoverModelWithNodes | null)?.getNode?.(name);
         if (node) {
           node.show = !this.targaOpen && !isCockpit;
         }
       } catch { /* degrade gracefully */ }
     }
     try {
-      const roofPanel = (this.roverModel as any).getNode?.('targa_roof_panel');
+      const roofPanel = (this.roverModel as RoverModelWithNodes | null)?.getNode?.('targa_roof_panel');
       if (roofPanel) {
         roofPanel.show = !this.targaOpen && !isCockpit;
       }
@@ -2022,5 +2026,5 @@ export class GroundWalkController {
 }
 
 if (typeof window !== 'undefined') {
-  (window as any).GroundWalkController = GroundWalkController;
+  (window as Window & { GroundWalkController?: typeof GroundWalkController }).GroundWalkController = GroundWalkController;
 }

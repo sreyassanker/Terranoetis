@@ -1,13 +1,13 @@
 import '@/lib/desktop';
 import { isDesktopApp } from '@/lib/desktop';
 import ReactDOM from 'react-dom/client';
-import { useState, useEffect } from 'react';
 import { BrowserRouter, HashRouter, Routes, Route } from 'react-router';
-import { Toaster, toast } from 'sonner';
+import { toast } from 'sonner';
 import './index.css';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ThemedToaster } from './components/ThemedToaster';
 
 const RouterComponent = isDesktopApp ? HashRouter : BrowserRouter;
 
@@ -85,22 +85,6 @@ window.addEventListener('error', (event) => {
 window.addEventListener('unhandledrejection', (event) => {
   reportAsyncError(event.reason, 'promise rejection');
 });
-
-// `#root` sits above every route, so without this boundary a throw during
-// App's own render unmounts the whole tree — Cesium canvas included.
-function ThemedToaster() {
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
-  );
-  useEffect(() => {
-    const obs = new MutationObserver(() => {
-      setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-    });
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => obs.disconnect();
-  }, []);
-  return <Toaster position="bottom-right" theme={theme} richColors closeButton />;
-}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <ErrorBoundary label="Application">

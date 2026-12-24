@@ -3,8 +3,6 @@ import type {
   BiomeType,
   ArchaeologicalAnomaly,
   ArchaeologyScanResult,
-  MultiModalEvidence,
-  AnomalyCategory,
   ScanStatus,
   ScanOptions,
   SpatialGridPoint,

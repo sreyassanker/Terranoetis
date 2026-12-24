@@ -32,7 +32,6 @@ import {
   Sparkles,
   Info,
   Lock,
-  Unlock,
   AlertTriangle,
 } from 'lucide-react';
 import { authHeaders } from '@/context/AuthContext';
@@ -146,17 +145,17 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const getKeyFields = (api: ApiConfig): string[] => {
+  const getKeyFields = useCallback((api: ApiConfig): string[] => {
     if (api.envKeys && api.envKeys.length > 0) return api.envKeys;
     if (api.envKey && api.envKey !== 'N/A') return [api.envKey];
     return [];
-  };
+  }, []);
 
-  const isFieldConfigured = (field: string): boolean => {
+  const isFieldConfigured = useCallback((field: string): boolean => {
     return Boolean(keyStatuses[field]?.configured || inputValues[field]?.trim());
-  };
+  }, [keyStatuses, inputValues]);
 
-  const isApiConfigured = (api: ApiConfig): boolean => {
+  const isApiConfigured = useCallback((api: ApiConfig): boolean => {
     const fields = getKeyFields(api);
     if (fields.length === 0) return true; // public API
 
@@ -196,7 +195,7 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
       return isFieldConfigured('COINGECKO_API_KEY') || isFieldConfigured('COINGECKO_DEMO_API_KEY');
     }
     return fields.some(f => isFieldConfigured(f));
-  };
+  }, [getKeyFields, isFieldConfigured]);
 
   // Counts & Statistics
   const totalFields = useMemo(() => {
@@ -205,7 +204,7 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
       for (const f of getKeyFields(api)) fields.add(f);
     }
     return fields.size;
-  }, [apis]);
+  }, [apis, getKeyFields]);
 
   const configuredCount = useMemo(() => {
     const counted = new Set<string>();
@@ -217,7 +216,7 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
       }
     }
     return counted.size;
-  }, [apis, keyStatuses, inputValues]);
+  }, [apis, getKeyFields, isFieldConfigured]);
 
   const userVaultCount = useMemo(() => {
     return Object.values(keyStatuses).filter(s => s.source === 'user' && s.configured).length;
@@ -728,7 +727,7 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
 
       return true;
     });
-  }, [apis, selectedCategory, search, filterMode, keyStatuses, inputValues, validations]);
+  }, [apis, selectedCategory, search, filterMode, validations, getKeyFields, isApiConfigured]);
 
   if (!isOpen) return null;
 
@@ -1098,7 +1097,6 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                         const currentVal = inputValues[field] !== undefined ? inputValues[field] : '';
                         const isRevealedUnchanged = revealedKeys[field] !== undefined && currentVal === revealedKeys[field];
                         const isDirty = currentVal.trim() !== '' && !currentVal.includes('••••') && !isRevealedUnchanged;
-                        const validation = validations[field];
                         const isSavingThis = savingKey === field;
 
                         return (

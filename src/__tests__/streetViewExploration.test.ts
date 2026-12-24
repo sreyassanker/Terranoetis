@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as Cesium from 'cesium';
 import { getPegmanSvgUri, updatePegman, removePegman } from '@/rendering/streetViewPegman';
 import { GroundWalkController } from '@/rendering/groundWalkController';
@@ -122,8 +122,6 @@ describe('Street View & Ground-Level Exploration', () => {
 
     it('manages SpaceX cold-gas thruster flight, Ludicrous boost, and 360 turntable controls', () => {
       const controller = new GroundWalkController();
-      let lastState: any = null;
-      const callback = (state: any) => { lastState = state; };
 
       const mockCanvas = {
         addEventListener: vi.fn(),
@@ -157,7 +155,7 @@ describe('Street View & Ground-Level Exploration', () => {
         },
       } as unknown as Cesium.Viewer;
 
-      controller.start(mockViewer, 37.7749, -122.4194, 90, callback, 'drive');
+      controller.start(mockViewer, 37.7749, -122.4194, 90, () => {}, 'drive');
       expect(controller.isActive).toBe(true);
 
       // Camera Perspective Switching

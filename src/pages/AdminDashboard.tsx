@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useAuth, getToken, isDesktopApp } from '../context/AuthContext';
-import { Lock, Shield, X, BarChart3, ClipboardList, Plug, Heart, Sparkles, Brain, CheckCircle, XCircle, Home, MapPin, Clock, Search, Cpu, RefreshCw, LogOut } from 'lucide-react';
+import { useAuth, getToken } from '../context/AuthContext';
+import { isDesktopApp } from '@/lib/desktop';
+import { Lock, Shield, X, BarChart3, ClipboardList, Plug, Heart, Sparkles, Home, MapPin, Clock, Search, Cpu, RefreshCw, LogOut } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUserPrefStore } from '../store/userPrefStore';
 import { formatISTTime, getAllTimezones } from '../lib/formatTime';

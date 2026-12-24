@@ -839,7 +839,9 @@ async function renderCartographicMapPlate(opts: CartographicMapOptions): Promise
           placesToRender = data.places;
         }
       }
-    } catch {}
+    } catch (error) {
+      console.debug('[toolReportPdf] Place lookup failed; trying the next source:', error);
+    }
   }
 
   // Client-side direct OpenStreetMap fallback if server endpoint is unreachable
@@ -862,13 +864,29 @@ async function renderCartographicMapPlate(opts: CartographicMapOptions): Promise
           const u = `https://nominatim.openstreetmap.org/reverse?lat=${pt.lat}&lon=${pt.lon}&format=json&zoom=15&addressdetails=1&accept-language=en`;
           const r = await fetch(u, { signal: AbortSignal.timeout(4000) });
           if (!r.ok) return;
-          const d = await r.json() as any;
+          const d = await r.json() as {
+            address?: {
+              suburb?: string;
+              quarter?: string;
+              neighbourhood?: string;
+              village?: string;
+              town?: string;
+              city_district?: string;
+              city?: string;
+              railway?: string;
+              aeroway?: string;
+            };
+            name?: string;
+            lat?: string;
+            lon?: string;
+            type?: string;
+          };
           const addr = d.address || {};
           const raw = addr.suburb || addr.quarter || addr.neighbourhood || addr.village || addr.town || addr.city_district || addr.city || d.name;
           if (!raw) return;
           const nm = String(raw).trim().toUpperCase();
-          const pLat = parseFloat(d.lat);
-          const pLon = parseFloat(d.lon);
+          const pLat = Number.parseFloat(d.lat ?? '');
+          const pLon = Number.parseFloat(d.lon ?? '');
           if (pLat >= viewLatMin && pLat <= viewLatMax && pLon >= viewLonMin && pLon <= viewLonMax && !directPlaces.has(nm)) {
             let t: 'major' | 'minor' | 'station' | 'airport' = 'major';
             if (addr.village || addr.neighbourhood || addr.quarter) t = 'minor';
@@ -876,10 +894,14 @@ async function renderCartographicMapPlate(opts: CartographicMapOptions): Promise
             if (d.type === 'aerodrome' || addr.aeroway) t = 'airport';
             directPlaces.set(nm, { name: nm, lat: pLat, lon: pLon, type: t });
           }
-        } catch {}
+        } catch (error) {
+          console.debug('[toolReportPdf] Reverse geocoding sample failed:', error);
+        }
       }));
       placesToRender = Array.from(directPlaces.values());
-    } catch {}
+    } catch (error) {
+      console.debug('[toolReportPdf] Direct place lookup failed:', error);
+    }
   }
 
   ctx.save();

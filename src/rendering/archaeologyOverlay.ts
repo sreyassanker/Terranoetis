@@ -3,7 +3,6 @@ import type {
   ArchaeologicalAnomaly,
   StudyAreaBoundingBox,
   ArchaeologyScanResult,
-  SpatialGridPoint,
   CadastralHeritageSite,
 } from '../../server/archaeology/types';
 import { throttledRender } from '@/lib/throttledRender';
@@ -11,6 +10,11 @@ import { interpolateIDW, interpolateStructuredGrid, type InterpPoint } from './i
 import { showInterpSurface, clearInterpSurface, probeGridValue } from './surfaceRenderer';
 
 export const ARCHAEOLOGY_ENTITY_PREFIX = 'arch_entity_';
+
+type ArchaeologyTaggedEntity = Cesium.Entity & {
+  __archaeologyAnomaly?: ArchaeologicalAnomaly;
+  __archaeologyHeritage?: CadastralHeritageSite;
+};
 
 /**
  * 4-Tier Defense / Intelligence Colormap for Archaeological Surface Interpolation.
@@ -356,10 +360,11 @@ export function renderArchaeologyAnomaliesOnGlobe(
       // 1. Direct Cesium Hardware Scene Pick (pins, polylines, 3D tiles)
       const picked = viewer.scene.pick(movement.endPosition);
       if (Cesium.defined(picked) && picked.id) {
-        if ((picked.id as any).__archaeologyAnomaly) {
-          matchedAnomaly = (picked.id as any).__archaeologyAnomaly;
-        } else if ((picked.id as any).__archaeologyHeritage) {
-          matchedHeritage = (picked.id as any).__archaeologyHeritage;
+        const pickedEntity = picked.id as ArchaeologyTaggedEntity;
+        if (pickedEntity.__archaeologyAnomaly) {
+          matchedAnomaly = pickedEntity.__archaeologyAnomaly;
+        } else if (pickedEntity.__archaeologyHeritage) {
+          matchedHeritage = pickedEntity.__archaeologyHeritage;
         }
       }
 
@@ -482,9 +487,12 @@ export function renderArchaeologyAnomaliesOnGlobe(
     if (onSelectAnomaly) {
       handler.setInputAction((click: { position: Cesium.Cartesian2 }) => {
         const picked = viewer.scene.pick(click.position);
-        if (Cesium.defined(picked) && picked.id && (picked.id as any).__archaeologyAnomaly) {
-          onSelectAnomaly((picked.id as any).__archaeologyAnomaly);
-          return;
+        if (Cesium.defined(picked) && picked.id) {
+          const pickedEntity = picked.id as ArchaeologyTaggedEntity;
+          if (pickedEntity.__archaeologyAnomaly) {
+            onSelectAnomaly(pickedEntity.__archaeologyAnomaly);
+            return;
+          }
         }
 
         const ray = viewer.camera.getPickRay(click.position);
@@ -541,7 +549,7 @@ export function renderArchaeologyAnomaliesOnGlobe(
           classificationType: Cesium.ClassificationType.TERRAIN,
         },
       });
-      (polygonEntity as any).__archaeologyAnomaly = anomaly;
+      (polygonEntity as ArchaeologyTaggedEntity).__archaeologyAnomaly = anomaly;
 
       // 2b. Anomaly Glowing Perimeter Polyline (Ground-clamped for crisp visibility)
       const closedDegreesArray = [...degreesArray];
@@ -566,7 +574,7 @@ export function renderArchaeologyAnomaliesOnGlobe(
           clampToGround: true,
         },
       });
-      (glowEntity as any).__archaeologyAnomaly = anomaly;
+      (glowEntity as ArchaeologyTaggedEntity).__archaeologyAnomaly = anomaly;
 
       // 2c. Internal Archaeological Structural Vectors (Street Grids, Canals, Causeways)
       renderInternalStructuralVectors(viewer, anomaly, categoryColors.stroke, index);
@@ -610,7 +618,7 @@ export function renderArchaeologyAnomaliesOnGlobe(
         },
       });
 
-      (pinEntity as any).__archaeologyAnomaly = anomaly;
+      (pinEntity as ArchaeologyTaggedEntity).__archaeologyAnomaly = anomaly;
     }
   });
 
@@ -639,7 +647,7 @@ export function renderArchaeologyAnomaliesOnGlobe(
             classificationType: Cesium.ClassificationType.TERRAIN,
           },
         });
-        (fillEntity as any).__archaeologyHeritage = heritage;
+        (fillEntity as ArchaeologyTaggedEntity).__archaeologyHeritage = heritage;
 
         const closed = [...degreesArray];
         if (closed[0] !== closed[closed.length - 2] || closed[1] !== closed[closed.length - 1]) {
@@ -659,7 +667,7 @@ export function renderArchaeologyAnomaliesOnGlobe(
             clampToGround: true,
           },
         });
-        (glowEntity as any).__archaeologyHeritage = heritage;
+        (glowEntity as ArchaeologyTaggedEntity).__archaeologyHeritage = heritage;
       }
 
       // Heritage Billboard Pin & Golden Badge
@@ -691,7 +699,7 @@ export function renderArchaeologyAnomaliesOnGlobe(
           disableDepthTestDistance: 250,
         },
       });
-      (pinEntity as any).__archaeologyHeritage = heritage;
+      (pinEntity as ArchaeologyTaggedEntity).__archaeologyHeritage = heritage;
     });
   }
 

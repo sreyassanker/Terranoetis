@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 
 describe('All 19 Autonomous Engines Lifecycle Verification', () => {
   it('registers and executes pause and resume across all 19 engines without throwing or leaking', async () => {

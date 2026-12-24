@@ -204,11 +204,11 @@ export function installDesktopXhrPatch(): void {
     this: XMLHttpRequest,
     method: string,
     url: string | URL,
-    ...rest: any[]
+    ...rest: [async?: boolean, username?: string | null, password?: string | null]
   ) {
     const rawUrl = typeof url === 'string' ? url : url.toString();
     const resolvedUrl = resolveApiUrl(rawUrl);
-    return (originalOpen as any).call(this, method, resolvedUrl, ...rest);
+    return originalOpen.call(this, method, resolvedUrl, ...rest);
   };
 
   desktopXhrPatchInstalled = true;

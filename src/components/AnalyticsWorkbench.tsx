@@ -60,9 +60,6 @@ function flattenTools(): Array<{ tool: AnalysisTool; domain: Domain; partColor: 
 
 const ALL_TOOLS = flattenTools();
 
-/** Collect all unique domain names for the filter dropdown. */
-const ALL_DOMAIN_NAMES = Array.from(new Set(PARTS.flatMap(p => p.domains.map(d => d.name)))).sort();
-
 export const AnalyticsWorkbench: React.FC<AnalyticsWorkbenchProps> = ({ open, onClose, initialToolId, onInitialToolConsumed, bbox, polygon, points, studyAreaType, onToolResult, onClearResult, onToolModeChange, zIndex = 999, schemeColors }) => {
   const [search, setSearch] = useState('');
   const [expandedParts, setExpandedParts] = useState<Set<string>>(new Set(['part1']));

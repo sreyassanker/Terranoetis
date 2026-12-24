@@ -19,6 +19,8 @@ export interface StudyAreaItem {
   source?: 'draw' | 'chat' | 'import' | 'archaeology';
 }
 
+type StudyAreaTaggedEntity = Cesium.Entity & { studyAreaId?: string };
+
 let areaIdCounter = 0;
 export function generateAreaId(): string {
   return `study_area_${++areaIdCounter}`;
@@ -150,11 +152,6 @@ export function getAllOuterRings(geometry: GeoJSON.Geometry | null): Array<Array
   return [];
 }
 
-function getOuterRing(geometry: GeoJSON.Geometry | null): Array<[number, number]> | null {
-  const rings = getAllOuterRings(geometry);
-  return rings.length > 0 ? rings[0] : null;
-}
-
 /* ── Turf.js data entity filtering (hide entities outside study area) ── */
 const hiddenEntityIds = new Set<string>();
 
@@ -270,7 +267,7 @@ export function filterDataEntitiesByStudyArea(
 
   for (const entity of allEntities) {
     if (!entity.position) continue;
-    if (entity.id && (entity.id.startsWith('study_area_') || (entity as any).studyAreaId)) continue;
+    if (entity.id && (entity.id.startsWith('study_area_') || (entity as StudyAreaTaggedEntity).studyAreaId)) continue;
     const posVal = entity.position.getValue(Cesium.JulianDate.now());
     if (!posVal) continue;
     const carto = Cesium.Cartographic.fromCartesian(posVal);
@@ -328,9 +325,7 @@ export function removeStudyAreaFromGlobe(
   if (item.entity) {
     try {
       viewer.entities.remove(item.entity);
-      if ((item.entity as any).id) {
-        viewer.entities.removeById((item.entity as any).id);
-      }
+      viewer.entities.removeById(item.entity.id);
     } catch (e) {
       console.warn('[removeStudyAreaFromGlobe] entity remove error:', e);
     }
@@ -351,7 +346,7 @@ export function removeStudyAreaFromGlobe(
     const toRemove: Cesium.Entity[] = [];
     for (let i = 0; i < viewer.entities.values.length; i++) {
       const ent = viewer.entities.values[i];
-      if (ent && ((ent as any).studyAreaId === item.id || ent.id === item.id || ent.id === `study_area_point_${item.id}`)) {
+      if (ent && ((ent as StudyAreaTaggedEntity).studyAreaId === item.id || ent.id === item.id || ent.id === `study_area_point_${item.id}`)) {
         toRemove.push(ent);
       }
     }
@@ -532,7 +527,7 @@ export function updateStudyAreaStyle(
     const ell = item.entity.ellipse;
     if (ell) {
       ell.material = transparent;
-      (ell as any).outline = false;
+      ell.outline = false;
     }
   }
 
@@ -567,7 +562,7 @@ export function setStudyAreaVisibility(
       if (e) e.show = visible;
       for (let i = 0; i < viewer.entities.values.length; i++) {
         const ent = viewer.entities.values[i];
-        if (ent && ((ent as any).studyAreaId === item.id || ent.id === item.id || ent.id === `study_area_point_${item.id}`)) {
+        if (ent && ((ent as StudyAreaTaggedEntity).studyAreaId === item.id || ent.id === item.id || ent.id === `study_area_point_${item.id}`)) {
           ent.show = visible;
         }
       }

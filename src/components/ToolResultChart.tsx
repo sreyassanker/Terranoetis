@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   AreaChart, Area, BarChart, Bar, ScatterChart, Scatter,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import { CHART_COLORS, mergeSeries, type ToolSeries } from './chartShared';
 import { formatSciCompact } from '../lib/formatSci';
@@ -16,7 +16,7 @@ interface Props {
   colorStops?: Array<{ stop: number; r: number; g: number; b: number }>;
 }
 
-export const DEFAULT_COLOR_STOPS = [
+const DEFAULT_COLOR_STOPS = [
   { stop: 0.0, r: 20, g: 40, b: 180 },
   { stop: 0.25, r: 30, g: 120, b: 220 },
   { stop: 0.5, r: 50, g: 200, b: 100 },
@@ -197,7 +197,7 @@ export function ToolResultChart({ vizType, series, unit, color, colorStops }: Pr
                 radius={[3, 3, 0, 0]}
                 isAnimationActive={false}
                 name={series[i].label}
-                shape={(barProps: any) => {
+                shape={(barProps: { x?: number; y?: number; width?: number; height?: number; payload?: { x?: number | string } }) => {
                   const { x, y, width, height, payload } = barProps;
                   if (!width || !height || height <= 0 || width <= 0) return null;
                   const val = Number(payload?.x ?? 0);

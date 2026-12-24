@@ -393,7 +393,7 @@ const LAYER_DEFS: LayerItem[] = LAYER_CATEGORIES.map(lc => {
     sub: lc.sub,
     badge: lc.badge,
   };
-});
+})();
 
 // Static/reference layers: tile/3dtiles/effect/panel imagery + fixed geodata.
 // The camera does NOT fly to these when toggled on.
@@ -1998,6 +1998,12 @@ export default function App() {
 
   const auth = useAuth();
   const ws = useWebSocket(auth.token ?? undefined);
+  const {
+    connected: wsConnected,
+    onMessage: wsOnMessage,
+    subscribe: wsSubscribe,
+    unsubscribe: wsUnsubscribe,
+  } = ws;
   const { isLoggedIn, isAdmin } = auth;
 
   // ── Collaboration ──
@@ -2731,6 +2737,25 @@ export default function App() {
     clearInterpSurface(viewer);
     throttledRender(viewer);
   }, []);
+
+  const clearStudyArea = useCallback(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    if (drawerRef.current) {
+      drawerRef.current.reset();
+      drawerRef.current = null;
+    }
+    if (pointDrawHandlerRef.current) {
+      pointDrawHandlerRef.current.destroy();
+      pointDrawHandlerRef.current = null;
+    }
+    if (studyAreaEntityRef.current) {
+      viewer.entities.remove(studyAreaEntityRef.current);
+      studyAreaEntityRef.current = null;
+      throttledRender(viewer);
+    }
+    handleClearToolResult();
+  }, [handleClearToolResult]);
 
   // Re-render the tool-result heatmap with a different color scheme (Viridis,
   // Turbo, Spectral, ...) — the legend bar and the 3D surface stay in sync.
@@ -3480,7 +3505,7 @@ export default function App() {
       .then(() => {
         if (v.isDestroyed()) return;
         syncWeatherCardPositions();
-        unifiedTimerRef.current.register('refresh-live', () => { void refreshLiveData(v); }, 60000);
+        unifiedTimerRef.current.register('refresh-live', () => { void refreshLiveDataRef.current(v); }, 60000);
         // Slow-refresh groups (ocean, geology, space — data changes hourly+)
         unifiedTimerRef.current.register('refresh-slow', () => { void refreshGenericLayers(v, ['geology', 'space', 'ocean', 'argo', 'tides', 'usgs_water']); }, 300000);
         // Re-clip data layers against any active fork domes after live refresh
@@ -3536,7 +3561,7 @@ export default function App() {
     const handleAuthUpdated = () => {
       const v = viewerRef.current;
       if (v && !v.isDestroyed()) {
-        void refreshLiveData(v);
+        void refreshLiveDataRef.current(v);
       }
     };
     window.addEventListener('auth:updated', handleAuthUpdated);
@@ -4343,6 +4368,9 @@ export default function App() {
     throttledRender(viewer);
   }
 
+  const refreshLiveDataRef = useRef(refreshLiveData);
+  refreshLiveDataRef.current = refreshLiveData;
+
   async function refreshGenericLayers(viewer: Cesium.Viewer, groups: string[]) {
     if (viewer.isDestroyed()) return;
     const groupSet = new Set(groups);
@@ -4774,7 +4802,7 @@ export default function App() {
     throttledRender(viewerRef.current);
   }, []);
 
-  const cctvCounts = useMemo(() => {
+  const cctvCounts = (() => {
     const counts = { all: 0, video: 0, image: 0, youtube: 0, windy: 0, unknown: 0 };
     for (const meta of cctvMetaRef.current.values()) {
       counts.all++;
@@ -4782,7 +4810,7 @@ export default function App() {
       counts[cat]++;
     }
     return counts;
-  }, [cctvLoadedCount, cctvPreviewTick, isLayerEnabled('live_cctv')]);
+  });
 
   function clearEntityProperties(ent: Cesium.Entity): void {
     if (!ent) return;
@@ -7729,7 +7757,7 @@ export default function App() {
       setShowAI(true);
       focusPanel('ai');
     }
-  }, [chatState, focusPanel]);
+  }, [chatState, focusPanel, setShowAI]);
 
   const renderCausalChain = useCallback((links: CausalChainLink[]) => {
     oracleChainRef.current?.renderChain(links);
@@ -8014,7 +8042,7 @@ export default function App() {
       // the already-loaded public webcams. Requires live_cctv to be loaded.
       const cams = cctvMetaRef.current;
       if (!cams.size && !entityStoreRef.current['live_cctv']?.length && !entityStoreRef.current['india_cctv']?.length) {
-        void loadLiveCctv(v).then(() => {
+        void loadLiveCctvRef.current(v).then(() => {
           if (isLayerEnabled('cctv_viewshed')) renderCctvViewshed(v);
         });
       } else {
@@ -8669,6 +8697,8 @@ export default function App() {
     }
   }
 
+  const loadLiveCctvRef = useRef(loadLiveCctv);
+  loadLiveCctvRef.current = loadLiveCctv;
   const loadIndiaCctv = loadLiveCctv;
 
   const currentYtCamIndexRef = useRef(0);
@@ -8714,7 +8744,7 @@ export default function App() {
 
     const ents = entityStoreRef.current['live_cctv'] || entityStoreRef.current['india_cctv'] || [];
     if (!ents.length) {
-      void loadLiveCctv(v).then(() => {
+      void loadLiveCctvRef.current(v).then(() => {
         setTimeout(doCycle, 500);
       });
     } else {
@@ -8725,8 +8755,8 @@ export default function App() {
   useEffect(() => {
     if ((import.meta.env.DEV || (window as any).__TERRANOETIS_TEST_MODE__) && window.__terranoetisDebug) {
       window.__terranoetisDebug.toggleLayer = toggleLayer;
-      window.__terranoetisDebug.loadIndiaCctv = () => viewerRef.current && loadLiveCctv(viewerRef.current);
-      (window.__terranoetisDebug as any).loadLiveCctv = () => viewerRef.current && loadLiveCctv(viewerRef.current);
+      window.__terranoetisDebug.loadIndiaCctv = () => viewerRef.current && loadLiveCctvRef.current(viewerRef.current);
+      (window.__terranoetisDebug as any).loadLiveCctv = () => viewerRef.current && loadLiveCctvRef.current(viewerRef.current);
     }
   }, [toggleLayer]);
 
@@ -9789,8 +9819,8 @@ showNotification(`Enabled ${layersRef.current.filter(l=>l.on).length} layers`, '
   // Phase 2.2: Voice — speech recognition
   // Phase 3: Connect to proactive events via WebSocket
   useEffect(() => {
-    if (!ws.connected) return;
-    const unsubMonitor = ws.onMessage('message', (msg) => {
+    if (!wsConnected) return;
+    const unsubMonitor = wsOnMessage('message', (msg) => {
       if (msg.event === 'monitor_trigger') {
         const data = (msg.data || msg) as any;
         const r = (data.rule || data) as any;
@@ -9951,18 +9981,18 @@ showNotification(`Enabled ${layersRef.current.filter(l=>l.on).length} layers`, '
       }
     });
 
-    ws.subscribe('fork:all');
+    wsSubscribe('fork:all');
 
-    ws.subscribe('proactive');
-    ws.subscribe('reflex');
+    wsSubscribe('proactive');
+    wsSubscribe('reflex');
 
     return () => {
       unsubMonitor();
-      ws.unsubscribe('proactive');
-      ws.unsubscribe('reflex');
-      ws.unsubscribe('fork:all');
+      wsUnsubscribe('proactive');
+      wsUnsubscribe('reflex');
+      wsUnsubscribe('fork:all');
     };
-  }, [ws.connected, ws.onMessage, ws.subscribe, ws.unsubscribe, setAiMessages]);
+  }, [wsConnected, wsOnMessage, wsSubscribe, wsUnsubscribe, setAiMessages]);
 
   // Phase 3: Send monitor command via chat
   const sendMonitorCommand = useCallback(async (text: string) => {
@@ -10415,7 +10445,7 @@ showNotification(`Enabled ${layersRef.current.filter(l=>l.on).length} layers`, '
     setActiveStudyAreaId(area.id);
     useChatStore.getState().setStudyAreaBbox(bbox);
     throttledRender(v);
-  }, []);
+  }, [clearStudyArea]);
 
   const executeAgentCommands = useCallback((commands: Array<Record<string, unknown>>) => {
     const v = viewerRef.current;
@@ -10855,7 +10885,7 @@ case 'openPanel':
       } catch { /* skip malformed commands */ }
     }
     setAgentActionCount(history.length);
-  }, [focusLocation, isLayerEnabled, cleanupThinkingSteps, applyPanelCommand, setLayerEnabled, setLayerOpacity, focusPanel, applyChatStudyArea]);
+  }, [focusLocation, isLayerEnabled, cleanupThinkingSteps, applyPanelCommand, setLayerEnabled, setLayerOpacity, focusPanel, applyChatStudyArea, activeStudyAreaId]);
 
   const sendToPipeline = useCallback(async (goal: string, wsId: string | null) => {
     const resp = await fetch('/api/agent/pipeline', {
@@ -11695,26 +11725,7 @@ case 'openPanel':
     throttledRender(v);
     // Sync the bbox to the chat store so the AI can use it for analytical models
     useChatStore.getState().setStudyAreaBbox({ latMin: south, latMax: north, lonMin: west, lonMax: east });
-  }, [studyWest, studySouth, studyEast, studyNorth]);
-
-  function clearStudyArea() {
-    const v = viewerRef.current;
-    if (!v) return;
-    if (drawerRef.current) {
-      drawerRef.current.reset();
-      drawerRef.current = null;
-    }
-    if (pointDrawHandlerRef.current) {
-      pointDrawHandlerRef.current.destroy();
-      pointDrawHandlerRef.current = null;
-    }
-    if (studyAreaEntityRef.current) {
-      v.entities.remove(studyAreaEntityRef.current);
-      studyAreaEntityRef.current = null;
-      throttledRender(v);
-    }
-    handleClearToolResult();
-  }
+  }, [studyWest, studySouth, studyEast, studyNorth, clearStudyArea]);
 
   // Keep the globe in sync with the store: when the chat store drops the
   // study-area bbox (new tab / tab switch), remove the drawn rectangle too.
@@ -11722,7 +11733,7 @@ case 'openPanel':
     return useChatStore.subscribe((state, prev) => {
       if (state.studyAreaBbox === null && prev.studyAreaBbox !== null) clearStudyArea();
     });
-  }, []);
+  }, [clearStudyArea]);
 
   const flyToStudyArea = useCallback(() => {
     const v = viewerRef.current;
@@ -12094,7 +12105,7 @@ case 'openPanel':
       setDrawingStats(null);
       setStudyDrawing(false);
     }
-  }, [analyticalNeedsTwoPoints]);
+  }, [analyticalNeedsTwoPoints, handleClearToolResult]);
   // Expose the drawing function globally so the StudyAreaPrompt can trigger it.
   (window as unknown as Record<string, unknown>).__startStudyAreaDraw = () => startStudyDraw('RECTANGLE');
   // Draw the auto-detected OSM boundary on the globe so the user can see (and

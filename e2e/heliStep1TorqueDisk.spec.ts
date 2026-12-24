@@ -143,7 +143,6 @@ test('Vne limits airspeed, not ground: tailwind can push GS past 150', async ({ 
   const st = await page.evaluate(async () => {
     const w = window as unknown as Record<string, any>;
     const sim = w.__HELI.simRef.current;
-    const hc = w.__HELI.ctlRef.current.hoverDetent;      // density-altitude hover detent
     // crewed profile: stabilize, accelerate to cruise, THEN encounter the tailwind
     // yaw SAS keeps the line straight while the (real) torque/translational
     // tendencies try to wander it — pilot commands, SAS holds.

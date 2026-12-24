@@ -22,7 +22,6 @@ const USER_KEY = 'auth_user';
 const ROLE_KEY = 'auth_role';
 const LOGGED_OUT_KEY = 'auth_logged_out';
 import { isDesktopApp, installDesktopFetchPatch } from '@/lib/desktop';
-export { isDesktopApp };
 
 installDesktopFetchPatch();
 
@@ -72,8 +71,6 @@ function persistAuth(token: string, userId: string, role: string): void {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<AuthState>(loadAuth);
-  const [authReady, setAuthReady] = useState(true);
-
   useEffect(() => {
     const handler = () => setAuth(loadAuth());
     window.addEventListener('auth:updated', handler);
@@ -87,11 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // DEV mode or Desktop App: always try dev-login for a fresh token, fall back to stored token
   useEffect(() => {
     if (!import.meta.env.DEV && !isDesktopApp) {
-      setAuthReady(true);
       return;
     }
     if (localStorage.getItem(LOGGED_OUT_KEY) === 'true') {
-      setAuthReady(true);
       return;
     }
     let cancelled = false;
@@ -116,7 +111,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             isAdmin: true,
           });
           window.dispatchEvent(new CustomEvent('auth:updated'));
-          if (!cancelled) setAuthReady(true);
           return;
         } catch {
           retries++;
@@ -129,7 +123,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (stored.isLoggedIn) {
           setAuth(stored);
         }
-        setAuthReady(true);
       }
     })();
     return () => {

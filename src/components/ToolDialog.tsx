@@ -1039,10 +1039,10 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
                       setPdfStatus('saved');
                       setPdfMessage(savedPath ? `Saved to ~/Downloads & opened: ${filename}` : `Downloaded: ${filename}`);
                       setTimeout(() => setPdfStatus('idle'), 6000);
-                    } catch (err: any) {
+                    } catch (err: unknown) {
                       console.error('[ToolDialog] Failed to generate PDF report:', err);
                       setPdfStatus('error');
-                      setPdfMessage(err?.message || 'Failed to generate PDF');
+                      setPdfMessage(err instanceof Error ? err.message : 'Failed to generate PDF');
                       setTimeout(() => setPdfStatus('idle'), 6000);
                     }
                   }}

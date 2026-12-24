@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Rocket,
   Zap,
   Compass,
   Camera,
@@ -65,7 +64,7 @@ function TeslaWindshieldRainLayer({
 }) {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const dropsRef = React.useRef<RainDrop[]>([]);
-  const lastTimeRef = React.useRef<number>(performance.now());
+  const lastTimeRef = React.useRef(0);
   const prevWiperAngleRef = React.useRef<number>(-0.10);
 
   React.useEffect(() => {
@@ -74,6 +73,7 @@ function TeslaWindshieldRainLayer({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    lastTimeRef.current = performance.now();
     let animId: number;
 
     const resize = () => {
@@ -269,7 +269,6 @@ export function TeslaRoadsterCockpitView({
   speedKmh,
   headingDeg,
   pitchDeg: _pitchDeg,
-  copvPressurePsi,
   flightAltitudeM: _flightAltitudeM,
   isFlying,
   isLudicrous,
@@ -283,7 +282,6 @@ export function TeslaRoadsterCockpitView({
   isRaining = false,
   wiperCycleProgress = 0,
   onTogglePerspective,
-  onToggleFly,
   onToggleLudicrous,
   onToggleSound,
   onToggleTarga,
@@ -297,13 +295,6 @@ export function TeslaRoadsterCockpitView({
   const cardinalDirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const cardinalIdx = Math.round(((headingDeg % 360) + 360) % 360 / 45) % 8;
   const compassLabel = cardinalDirs[cardinalIdx];
-
-  // Power output in kW: acceleration draws power (+kW in cyan/green), braking regenerates (-kW in amber)
-  const motorPowerKw = brakePct > 5
-    ? -Math.round(brakePct * 1.5)
-    : throttlePct > 0
-    ? Math.round(throttlePct * (isLudicrous ? 9.5 : 5.8) + (speedKmh / 400) * 120)
-    : 0;
 
   // Active gear
   const gear = speedKmh === 0 && throttlePct === 0 ? 'P' : throttlePct < 0 ? 'R' : 'D';

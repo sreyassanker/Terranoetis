@@ -58,7 +58,7 @@ test('engine failure → sustained autorotation → flare → touchdown cushion'
   await reposition(page, 300);
   // Real technique: settle LOW pitch (preserve NR), short aft-cyclic entry,
   // then ONE firm cushion flare at the deck — energy is spent, never recharged.
-  const [, st, flare, , , , touch] = await fly(page, [
+  const [, st, , , , , touch] = await fly(page, [
     { secs: 5, i: { collective: 0.8, pitch: 1 } },
     { secs: 12, i: { collective: 0.38, engine: false } },     // entry & settle at full NR
     { secs: 3, i: { collective: 0.4, pitch: -0.8, engine: false } },   // flare: NR rises

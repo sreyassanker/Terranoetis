@@ -6,7 +6,6 @@ import type {
 } from './types';
 import {
   computeHornSlope,
-  computeTPI,
   computeSLRM,
 } from './rasterMath';
 import { queryHeritageGazetteer } from './gazetteer';
@@ -846,20 +845,6 @@ export const GLOBAL_CADASTRAL_HERITAGE_REGISTRY: CadastralHeritageSite[] = [
 /**
  * Spatial intersection test between a point and a bounding box with tolerance in degrees (~500m).
  */
-function isPointInBboxWithTolerance(
-  lat: number,
-  lon: number,
-  bbox: StudyAreaBoundingBox,
-  toleranceDeg: number = 0.005,
-): boolean {
-  return (
-    lat >= bbox.latMin - toleranceDeg &&
-    lat <= bbox.latMax + toleranceDeg &&
-    lon >= bbox.lonMin - toleranceDeg &&
-    lon <= bbox.lonMax + toleranceDeg
-  );
-}
-
 /**
  * Queries the authoritative Global Heritage Gazetteer and OpenStreetMap
  * to identify documented, above-ground standing historical monuments within the scan area.

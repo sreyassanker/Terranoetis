@@ -50,7 +50,7 @@ import { getOceanProfile, computeN2 } from '../data/oceanData';
 import { fetchImergPrecipitation } from '../data/imerg';
 import { fetchGldasData, soilMoistureToVolumetric } from '../data/gldas';
 import { fetchTidePrediction, type TidePredictionResult } from '../data/noaaTides';
-import { fetchSeaLevelTrend, gmslRateDefault, type SeaLevelTrendResult } from '../data/noaaSeaLevelTrend';
+import { fetchSeaLevelTrend, type SeaLevelTrendResult } from '../data/noaaSeaLevelTrend';
 import { fetchGebco2020Elevations } from '../kaggle/bathymetry';
 import { fitVariogram } from '../data/kriging';
 

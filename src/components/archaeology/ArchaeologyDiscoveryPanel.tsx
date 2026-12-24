@@ -14,7 +14,6 @@ import {
   AlertTriangle,
   Loader2,
   Maximize2,
-  BookOpen,
   ShieldCheck,
   Activity,
   Globe2,
@@ -23,15 +22,12 @@ import {
   Check,
   Copy,
   ChevronRight,
-  ExternalLink,
   Navigation,
   CheckCheck,
   CloudSun,
   Eye,
-  EyeOff,
   Trash2,
   SquareX,
-  SlidersHorizontal,
   Info,
   Calendar,
   Building2,
@@ -225,7 +221,9 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
   zIndex = 115,
 }) => {
   const [activeTab, setActiveTab] = useState<TabType>('search');
-  const effectiveViewer = viewer || (typeof window !== 'undefined' ? (window as any).__VIEWER__ : null);
+  const effectiveViewer = viewer || (typeof window !== 'undefined'
+    ? (window as Window & { __VIEWER__?: Cesium.Viewer }).__VIEWER__ ?? null
+    : null);
   const [selectedBiome, setSelectedBiome] = useState<BiomeType>('agricultural_plain');
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ArchaeologyScanResult | null>(null);
@@ -243,7 +241,6 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
 
   const isAreaTooLarge = studyAreaMetrics ? studyAreaMetrics.areaKm2 > 25.0 : false;
   const isAreaWarning = studyAreaMetrics ? studyAreaMetrics.areaKm2 > 10.0 && studyAreaMetrics.areaKm2 <= 25.0 : false;
-  const isOptimalRange = studyAreaMetrics ? studyAreaMetrics.areaKm2 <= 10.0 : false;
 
   // Auto-fit to an optimal 4 km² (2x2 km target) centered on the user's selection
   const handleAutoFitTarget = () => {
@@ -293,7 +290,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
   const [showPins, setShowPins] = useState<boolean>(true);
   const [showLiveInspector, setShowLiveInspector] = useState<boolean>(false);
   const [surfaceOpacity, setSurfaceOpacity] = useState<number>(0.65);
-  const [showConfidenceFog, setShowConfidenceFog] = useState<boolean>(true);
+  const showConfidenceFog = true;
   const [hoverProbe, setHoverProbe] = useState<{ lat: number; lon: number; value: number; confidencePct: number } | null>(null);
 
   // Interactive 3D Globe Feature Hover HUD state
@@ -1396,7 +1393,7 @@ export const ArchaeologyDiscoveryPanel: React.FC<ArchaeologyDiscoveryPanelProps>
 
                   <select
                     value={seasonWindow}
-                    onChange={e => setSeasonWindow(e.target.value as any)}
+                    onChange={e => setSeasonWindow(e.target.value as typeof seasonWindow)}
                     style={{
                       padding: '6px 8px',
                       borderRadius: 6,

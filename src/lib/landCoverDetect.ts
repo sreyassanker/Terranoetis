@@ -483,8 +483,6 @@ export function spectralClassify(data: Uint8ClampedArray, w: number, h: number):
   if (!isAlpineScene) {
     const visited = new Uint8Array(len);
     const queue = new Int32Array(len);
-    const minCompSize = Math.max(50, Math.floor(len * 0.001));
-
     for (let i = 0; i < len; i++) {
       if (isWaterFluid[i] === 0 || visited[i] === 1) continue;
 
