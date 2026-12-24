@@ -527,7 +527,7 @@ export function updateStudyAreaStyle(
     const ell = item.entity.ellipse;
     if (ell) {
       ell.material = transparent;
-      ell.outline = false;
+      ell.outline = new Cesium.ConstantProperty(false);
     }
   }
 

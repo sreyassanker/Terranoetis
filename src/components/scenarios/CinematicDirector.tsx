@@ -452,7 +452,7 @@ export default function CinematicDirector({
 
       // Start flight from current or beginning
       playPath(progress >= 1 ? 0 : progress);
-    } catch {
+    } catch (err) {
       console.error('Failed to start MediaRecorder:', err);
     }
   }, [viewer, activePath, playPath, progress]);

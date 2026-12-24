@@ -393,7 +393,7 @@ const LAYER_DEFS: LayerItem[] = LAYER_CATEGORIES.map(lc => {
     sub: lc.sub,
     badge: lc.badge,
   };
-})();
+});
 
 // Static/reference layers: tile/3dtiles/effect/panel imagery + fixed geodata.
 // The camera does NOT fly to these when toggled on.
@@ -4810,7 +4810,7 @@ export default function App() {
       counts[cat]++;
     }
     return counts;
-  });
+  })();
 
   function clearEntityProperties(ent: Cesium.Entity): void {
     if (!ent) return;
