@@ -15,7 +15,7 @@ export interface AvailableModel {
 }
 
 /**
- * Clean, Claude / Antigravity styled model picker for Earth Intelligence Copilot.
+ * Model picker for Earth Intelligence Copilot.
  * - Shows strictly verified working models from /api/agent/models
  * - Offers direct one-click access to the encrypted API Vault
  * - Automatically refreshes when API keys are configured in the Vault

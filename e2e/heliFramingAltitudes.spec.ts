@@ -1,11 +1,8 @@
 import { test } from '@playwright/test';
-import path from 'path';
-
-const ARTIFACT_DIR = '/Users/sreyassanker/.gemini/antigravity/brain/e9c9adff-b818-4025-aca3-936c7f6f067c';
 
 test.setTimeout(120000);
 
-test('check helicopter framing at ground 0m and high altitude 5000m', async ({ page }) => {
+test('check helicopter framing at ground 0m and high altitude 5000m', async ({ page }, testInfo) => {
   await page.goto('http://localhost:3000', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForSelector('canvas', { timeout: 60000 });
   await page.waitForTimeout(6000);
@@ -27,7 +24,7 @@ test('check helicopter framing at ground 0m and high altitude 5000m', async ({ p
   await page.waitForTimeout(4000);
 
   // Capture on ground (0m)
-  const shotGround = path.join(ARTIFACT_DIR, 'heli_frame_0m_ground.png');
+  const shotGround = testInfo.outputPath('heli_frame_0m_ground.png');
   await page.screenshot({ path: shotGround, fullPage: true });
 
   const groundProbe = await page.evaluate(() => {
@@ -62,7 +59,7 @@ test('check helicopter framing at ground 0m and high altitude 5000m', async ({ p
   await page.waitForSelector('.hxdock', { timeout: 20000 });
   await page.waitForTimeout(4000);
 
-  const shotNormal = path.join(ARTIFACT_DIR, 'heli_frame_normal_alt.png');
+  const shotNormal = testInfo.outputPath('heli_frame_normal_alt.png');
   await page.screenshot({ path: shotNormal, fullPage: true });
 
   const normalProbe = await page.evaluate(() => {
@@ -97,7 +94,7 @@ test('check helicopter framing at ground 0m and high altitude 5000m', async ({ p
   });
   await page.waitForTimeout(3000);
 
-  const shot5000 = path.join(ARTIFACT_DIR, 'heli_frame_5000m_alt.png');
+  const shot5000 = testInfo.outputPath('heli_frame_5000m_alt.png');
   await page.screenshot({ path: shot5000, fullPage: true });
 
   const highProbe = await page.evaluate(() => {

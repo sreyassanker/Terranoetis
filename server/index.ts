@@ -9543,7 +9543,7 @@ app.use('/api/self-evolution', createSelfEvolutionRouter({
 }));
 
 // ─────────────────────────────────────────────
-// AGENT ENDPOINTS — Antigravity Earth Intelligence Copilot
+// AGENT ENDPOINTS
 // ─────────────────────────────────────────────
 
 /* ═════════════════════════════════════════════════════════════════
@@ -9916,9 +9916,7 @@ app.get('/api/agent/geocode', async (req: express.Request, res: express.Response
 });
 
 // ── Direct Gemini fallback ─────────────────────────────────────
-// Used when the Antigravity "interactions" API is unavailable (quota, 404, etc).
-// Streams nothing — returns the full text once Gemini completes. Keeps the
-// agent fully functional even without Antigravity access.
+// Returns the full response once Gemini completes.
 async function directGeminiAnswer(
   apiKey: string,
   systemPrompt: string,
@@ -11672,7 +11670,7 @@ app.post('/api/agent/ask', authGuard, askRateLimit, validate(askSchema), async (
           return;
         }
       } catch (e) {
-        // Orchestrator failed — fall through to single-agent Antigravity
+        // Orchestrator failed — fall through to the single-agent provider.
         logger.error({ err: e }, 'Orchestrator failed, falling back');
       }
     }

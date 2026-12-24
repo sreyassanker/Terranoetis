@@ -677,7 +677,7 @@ export function ChatPanel({
                 local model needs a single tool round. */}
             <QuickActions onPick={prompt => sendAI(prompt)} disabled={aiTyping} />
 
-            {/* Modern Claude / Antigravity Style Integrated Composer */}
+            {/* Integrated chat composer */}
             <div className="chat-composer-card" style={{ position: 'relative' }}>
               {isSlashActive && filteredSlashCommands.length > 0 && (
                 <SlashCommandMenu
