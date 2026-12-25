@@ -13,6 +13,7 @@ import { ToolResultChart } from './ToolResultChart';
 import type { ToolSeries } from './chartShared';
 import { exportToolResultAsPDF } from '@/lib/toolReportPdf';
 import { formatSci } from '@/lib/formatSci';
+import { openContentFromClick } from '@/store/contentViewerStore';
 
 export interface ToolGrid {
   latMin: number; latMax: number; lonMin: number; lonMax: number;
@@ -1177,7 +1178,8 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
               <div style={{ marginBottom: 4 }}><span style={{ color: 'var(--text-dim)' }}>Reference: </span>{tool.reference}</div>
               {tool.paperUrl && (
                 <div style={{ marginBottom: 4 }}>
-                  <a href={tool.paperUrl} target="_blank" rel="noopener noreferrer"
+                  <a href={tool.paperUrl} data-in-app-link="true" target="_blank" rel="noopener noreferrer"
+                    onClick={(e) => openContentFromClick(e, tool.paperUrl!, `${tool.name || 'Model'} — reference paper`)}
                     style={{ color: '#60a5fa', textDecoration: 'none', borderBottom: '1px solid rgba(96,165,250,0.3)' }}>
                     <BookOpen size={9} style={{ marginRight: 3, verticalAlign: 'middle' }} />
                     View Paper ↗

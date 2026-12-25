@@ -3,6 +3,8 @@ import {
   classifyChange,
   validateChangeInput,
   bboxAreaKm2,
+  buildCropUrl,
+  pickBestScene,
   ChangeCompareError,
 } from '../../changeDetection/compare';
 import { encodeRgbPng } from '../../changeDetection/png';
@@ -119,5 +121,104 @@ describe('PNG encoder and band decoder', () => {
     expect(png.readUInt32BE(16)).toBe(2);
     expect(png.readUInt32BE(20)).toBe(2);
     expect(png.subarray(png.length - 8, png.length - 4).toString('ascii')).toBe('IEND');
+  });
+});
+
+describe('Planetary Computer crop URL builder', () => {
+  it('targets the /item/bbox endpoint in EPSG:4326 instead of /item/preview.png', () => {
+    const bbox = {
+      latMin: 19.254075880521178,
+      latMax: 19.38487769294868,
+      lonMin: 74.38849444024976,
+      lonMax: 74.6287249289213,
+    };
+    const url = new URL(
+      buildCropUrl(
+        'S2C_MSIL2A_20251214T053241_R105_T43QDB_20251214T090710',
+        bbox,
+        256,
+        147,
+        'assets=B04&assets=B03&assets=B02&rescale=0,3200&rescale=0,3200&rescale=0,3200',
+      ),
+    );
+    expect(url.pathname).toBe(
+      `/api/data/v1/item/bbox/${bbox.lonMin},${bbox.latMin},${bbox.lonMax},${bbox.latMax}.png`,
+    );
+    expect(url.pathname).not.toContain('preview.png');
+    expect(url.searchParams.get('collection')).toBe('sentinel-2-l2a');
+    expect(url.searchParams.get('item')).toBe('S2C_MSIL2A_20251214T053241_R105_T43QDB_20251214T090710');
+    expect(url.searchParams.get('coord_crs')).toBe('epsg:4326');
+    expect(url.searchParams.get('dst_crs')).toBe('epsg:4326');
+    expect(url.searchParams.get('width')).toBe('256');
+    expect(url.searchParams.get('height')).toBe('147');
+    expect(url.searchParams.getAll('assets')).toEqual(['B04', 'B03', 'B02']);
+  });
+});
+
+describe('Sentinel-2 scene selection', () => {
+  const studyBbox = { latMin: 19.25, latMax: 19.38, lonMin: 74.39, lonMax: 74.63 };
+  const fullAssets = {
+    B02: { href: 'https://example.com/b02.tif' },
+    B03: { href: 'https://example.com/b03.tif' },
+    B04: { href: 'https://example.com/b04.tif' },
+    B08: { href: 'https://example.com/b08.tif' },
+  };
+
+  it('prefers a complete low-nodata tile over a partial swath tile with trivially lower cloud cover', () => {
+    const partial = {
+      id: 'partial-tile',
+      bbox: [74.04, 19.01, 75.09, 19.90],
+      properties: { 'eo:cloud_cover': 0.000377, 's2:nodata_pixel_percentage': 22.61 },
+      assets: fullAssets,
+    };
+    const complete = {
+      id: 'complete-tile',
+      bbox: [74.04, 18.90, 75.09, 19.90],
+      properties: { 'eo:cloud_cover': 0.00072, 's2:nodata_pixel_percentage': 0 },
+      assets: fullAssets,
+    };
+    expect(pickBestScene([partial, complete], studyBbox)?.id).toBe('complete-tile');
+  });
+
+  it('strongly prefers a scene covering the full study area bbox over a partial intersection', () => {
+    const partialOverlap = {
+      id: 'partial-overlap',
+      bbox: [74.04, 19.30, 75.09, 19.90],
+      properties: { 'eo:cloud_cover': 0, 's2:nodata_pixel_percentage': 0 },
+      assets: fullAssets,
+    };
+    const fullOverlap = {
+      id: 'full-overlap',
+      bbox: [74.04, 18.90, 75.09, 19.90],
+      properties: { 'eo:cloud_cover': 5, 's2:nodata_pixel_percentage': 0 },
+      assets: fullAssets,
+    };
+    expect(pickBestScene([partialOverlap, fullOverlap], studyBbox)?.id).toBe('full-overlap');
+  });
+
+  it('still picks a clear scene over a heavily cloudy zero-nodata tile', () => {
+    const clearPartial = {
+      id: 'clear-partial',
+      bbox: [74.04, 19.01, 75.09, 19.90],
+      properties: { 'eo:cloud_cover': 0.0, 's2:nodata_pixel_percentage': 22 },
+      assets: fullAssets,
+    };
+    const cloudyFull = {
+      id: 'cloudy-full',
+      bbox: [74.04, 18.90, 75.09, 19.90],
+      properties: { 'eo:cloud_cover': 30.0, 's2:nodata_pixel_percentage': 0 },
+      assets: fullAssets,
+    };
+    expect(pickBestScene([clearPartial, cloudyFull], studyBbox)?.id).toBe('clear-partial');
+  });
+
+  it('ignores scenes missing required optical bands', () => {
+    const incomplete = {
+      id: 'missing-b08',
+      bbox: [74.04, 18.90, 75.09, 19.90],
+      properties: { 'eo:cloud_cover': 0, 's2:nodata_pixel_percentage': 0 },
+      assets: { B02: fullAssets.B02, B03: fullAssets.B03, B04: fullAssets.B04 },
+    };
+    expect(pickBestScene([incomplete], studyBbox)).toBeNull();
   });
 });

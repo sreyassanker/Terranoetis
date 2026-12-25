@@ -135,6 +135,8 @@ import { exportConversationAsPDF } from '@/lib/pdfReport';
 import { formatSci } from '@/lib/formatSci';
 import { PlanCardView, SubAgentActivityView, ArtifactView, ToolApprovalView, TraceExpander, VoiceModeIndicator } from '@/components/chat/AdvancedChatViews';
 import { isDesktopApp, DESKTOP_API_SERVER, openInBrowser, getYoutubeEmbedUrl, resolveApiUrl } from '@/lib/desktop';
+import ContentViewer from '@/components/ContentViewer';
+import { openContentFromClick } from '@/store/contentViewerStore';
 import { exportSituationReport as exportSituationReportPDF } from '@/lib/situationReport';
 
 /* ═════════════════════════════════════════════════════════════════
@@ -12595,15 +12597,13 @@ case 'openPanel':
               </div>
               <a
                 className="cctv-link"
+                data-in-app-link="true"
                 href={p.youtubeVideoId ? `https://www.youtube.com/watch?v=${p.youtubeVideoId}` : String(p.pageUrl ?? p.streamUrl ?? '')}
                 target="_blank"
                 rel="noreferrer"
                 onClick={(e) => {
                   const url = p.youtubeVideoId ? `https://www.youtube.com/watch?v=${p.youtubeVideoId}` : String(p.pageUrl ?? p.streamUrl ?? '');
-                  if (url) {
-                    e.preventDefault();
-                    openInBrowser(url);
-                  }
+                  if (url) openContentFromClick(e, url, String(p.title ?? 'Live video'));
                 }}
               >
                 {p.feedType === 'youtube' || p.youtubeVideoId ? 'Watch on YouTube ↗' : p.source === 'windy.com' ? 'View on Windy ↗' : 'Open live'}
@@ -12624,12 +12624,12 @@ case 'openPanel':
                 <div style={{fontSize:10,color:'var(--text-dim)',lineHeight:1.4}}>{String(p.title ?? '')}</div>
                 <a
                   className="cctv-link"
+                  data-in-app-link="true"
                   href={`https://www.youtube.com/watch?v=${String(p.youtubeVideoId)}`}
                   target="_blank"
                   rel="noreferrer"
                   onClick={(e) => {
-                    e.preventDefault();
-                    openInBrowser(`https://www.youtube.com/watch?v=${String(p.youtubeVideoId)}`);
+                    openContentFromClick(e, `https://www.youtube.com/watch?v=${String(p.youtubeVideoId)}`, String(p.title ?? 'YouTube video'));
                   }}
                 >
                   Open on YouTube
@@ -14694,6 +14694,9 @@ case 'openPanel':
       {showCompact3DModels && (
         <PanelSuspense><LazyCompact3DModelsPanel show={showCompact3DModels} onClose={() => setShowCompact3DModels(false)} zIndex={getPanelZIndex('compact-3d-models')} viewer={viewerRef.current} /></PanelSuspense>
       )}
+
+      {/* In-app content viewer (links and videos) */}
+      <ContentViewer />
 
       {/* First-run mission card */}
       {showFirstRun && !heliFlying && (

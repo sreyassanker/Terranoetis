@@ -7,7 +7,8 @@ interface PngImage { width: number; height: number; data: Buffer }
 const { PNG } = require('pngjs') as { PNG: { sync: { read(buf: Buffer): PngImage } } };
 
 const PC_STAC_URL = 'https://planetarycomputer.microsoft.com/api/stac/v1/search';
-const PC_PREVIEW_URL = 'https://planetarycomputer.microsoft.com/api/data/v1/item/preview.png';
+const PC_ITEM_BBOX_URL = 'https://planetarycomputer.microsoft.com/api/data/v1/item/bbox';
+const REQUIRED_BANDS = ['B02', 'B03', 'B04', 'B08'] as const;
 const STAC_TIMEOUT_MS = 12_000;
 const PREVIEW_TIMEOUT_MS = 25_000;
 const PREVIEW_RETRIES = 3;
@@ -88,6 +89,7 @@ export interface ChangeCompareResult {
 
 interface StacFeature {
   id?: string;
+  bbox?: number[];
   properties?: Record<string, unknown>;
   assets?: Record<string, { href?: string } | undefined>;
 }
@@ -186,6 +188,27 @@ async function withPreviewSlot<T>(fn: () => Promise<T>): Promise<T> {
 const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 /**
+ * Builds a Planetary Computer TiTiler crop URL for a single item.
+ * Note: `/item/preview.png` ignores the `bbox` query parameter and returns the
+ * full Sentinel-2 tile, so we must use `/item/bbox/{minx},{miny},{maxx},{maxy}.png`.
+ */
+export function buildCropUrl(
+  itemId: string,
+  bbox: StudyAreaBoundingBox,
+  width: number,
+  height: number,
+  params: string,
+): string {
+  const bboxParam = `${bbox.lonMin},${bbox.latMin},${bbox.lonMax},${bbox.latMax}`;
+  return (
+    `${PC_ITEM_BBOX_URL}/${bboxParam}.png` +
+    `?collection=sentinel-2-l2a&item=${encodeURIComponent(itemId)}` +
+    `&coord_crs=epsg:4326&dst_crs=epsg:4326` +
+    `&width=${width}&height=${height}&${params}`
+  );
+}
+
+/**
  * Fetches one rendered crop from the Planetary Computer image service.
  * Retries when the shared service asks us to wait (HTTP 503).
  */
@@ -197,10 +220,7 @@ async function fetchPreview(
   params: string,
   label: string,
 ): Promise<Buffer> {
-  const url =
-    `${PC_PREVIEW_URL}?collection=sentinel-2-l2a&item=${encodeURIComponent(itemId)}` +
-    `&bbox=${bbox.lonMin},${bbox.latMin},${bbox.lonMax},${bbox.latMax}` +
-    `&width=${width}&height=${height}&${params}`;
+  const url = buildCropUrl(itemId, bbox, width, height, params);
 
   return withPreviewSlot(async () => {
     let lastError = 'unknown error';
@@ -227,6 +247,49 @@ async function fetchPreview(
 }
 
 /**
+ * Picks the best Sentinel-2 scene from a STAC result page: requires the four
+ * optical bands, strongly prefers scenes whose footprint covers the entire
+ * study area, and favors lower cloud cover with a modest penalty for partial
+ * tiles (high `s2:nodata_pixel_percentage`).
+ */
+export function pickBestScene(features: StacFeature[], bbox: StudyAreaBoundingBox): StacFeature | null {
+  const candidates = features.filter(f => REQUIRED_BANDS.every(b => Boolean(f.assets?.[b]?.href)));
+  if (candidates.length === 0) return null;
+
+  const coversBbox = (f: StacFeature): boolean =>
+    Array.isArray(f.bbox) &&
+    f.bbox.length >= 4 &&
+    f.bbox[0] <= bbox.lonMin &&
+    f.bbox[1] <= bbox.latMin &&
+    f.bbox[2] >= bbox.lonMax &&
+    f.bbox[3] >= bbox.latMax;
+
+  const score = (f: StacFeature): number => {
+    const props = f.properties ?? {};
+    const cloud = typeof props['eo:cloud_cover'] === 'number' && Number.isFinite(props['eo:cloud_cover'])
+      ? props['eo:cloud_cover']
+      : 100;
+    const nodata = typeof props['s2:nodata_pixel_percentage'] === 'number' && Number.isFinite(props['s2:nodata_pixel_percentage'])
+      ? props['s2:nodata_pixel_percentage']
+      : 0;
+    const coverPenalty = coversBbox(f) ? 0 : 1000;
+    const nodataPenalty = nodata > 5 ? Math.min(nodata, 100) * 0.25 : 0;
+    return coverPenalty + cloud + nodataPenalty;
+  };
+
+  let best = candidates[0];
+  let bestScore = score(best);
+  for (let i = 1; i < candidates.length; i++) {
+    const s = score(candidates[i]);
+    if (s < bestScore) {
+      best = candidates[i];
+      bestScore = s;
+    }
+  }
+  return best;
+}
+
+/**
  * Finds the clearest Sentinel-2 L2A scene inside a date range that has the
  * optical bands (B02, B03, B04, B08) needed for true color and index change.
  */
@@ -236,8 +299,6 @@ export async function findSentinel2Scene(
   end: string,
   maxCloudPercent: number,
 ): Promise<StacFeature | null> {
-  const requiredBands = ['B02', 'B03', 'B04', 'B08'];
-  const hasBands = (f: StacFeature) => requiredBands.every(b => Boolean(f.assets?.[b]?.href));
   const bboxArr = [bbox.lonMin, bbox.latMin, bbox.lonMax, bbox.latMax];
   const datetime = `${start}T00:00:00Z/${end}T23:59:59Z`;
 
@@ -268,7 +329,7 @@ export async function findSentinel2Scene(
       );
       if (!resp.ok) continue;
       const json = (await resp.json()) as { features?: StacFeature[] };
-      const feature = (json.features ?? []).find(hasBands);
+      const feature = pickBestScene(json.features ?? [], bbox);
       if (feature) return feature;
     } catch (err) {
       console.warn('[ChangeDetection] STAC search failed:', (err as Error).message);

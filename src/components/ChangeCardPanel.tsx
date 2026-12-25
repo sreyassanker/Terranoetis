@@ -18,7 +18,7 @@ interface Props {
   /** Active study area bbox — the card adopts it automatically when set. */
   studyAreaBbox?: Bbox | null;
   /** Cesium viewer used to overlay the change map on the globe. */
-  viewer?: any;
+  viewer?: Cesium.Viewer | null;
 }
 
 interface SceneMeta {
@@ -95,7 +95,10 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const [showOnGlobe, setShowOnGlobe] = useState(false);
   const [overlayOpacity, setOverlayOpacity] = useState(0.7);
-  const overlayLayerRef = useRef<any>(null);
+  const [overlayError, setOverlayError] = useState<string | null>(null);
+  const overlayLayerRef = useRef<Cesium.ImageryLayer | null>(null);
+  const overlayOpacityRef = useRef(overlayOpacity);
+  overlayOpacityRef.current = overlayOpacity;
 
   // Adopt the active study area (drawn on the globe or set by chat) when it changes.
   const [prevStudyArea, setPrevStudyArea] = useState<Bbox | null>(null);
@@ -112,35 +115,58 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
   // Overlay the change map on the globe when requested.
   useEffect(() => {
     if (!viewer || viewer.isDestroyed()) return;
-    // Remove any previous overlay.
-    if (overlayLayerRef.current) {
-      try { viewer.imageryLayers.remove(overlayLayerRef.current, true); } catch { /* ignore */ }
+    const removeOverlay = () => {
+      if (!overlayLayerRef.current) return;
+      try {
+        viewer.imageryLayers.remove(overlayLayerRef.current, true);
+      } catch { /* ignore */ }
       overlayLayerRef.current = null;
-    }
+      viewer.scene?.requestRender?.();
+    };
+    removeOverlay();
     if (!showOnGlobe || !result) return;
+
+    const { gridWidth, gridHeight } = result.metrics;
+    if (!Number.isFinite(gridWidth) || !Number.isFinite(gridHeight) || gridWidth <= 0 || gridHeight <= 0) {
+      setOverlayError('Could not overlay the change map: invalid image dimensions.');
+      setShowOnGlobe(false);
+      return;
+    }
+
     try {
       const provider = new Cesium.SingleTileImageryProvider({
         url: result.images.diff,
-        rectangle: Cesium.Rectangle.fromDegrees(result.bbox.lonMin, result.bbox.latMin, result.bbox.lonMax, result.bbox.latMax),
+        rectangle: Cesium.Rectangle.fromDegrees(
+          result.bbox.lonMin,
+          result.bbox.latMin,
+          result.bbox.lonMax,
+          result.bbox.latMax,
+        ),
+        tileWidth: gridWidth,
+        tileHeight: gridHeight,
       });
       const layer = viewer.imageryLayers.addImageryProvider(provider);
-      layer.alpha = overlayOpacity;
+      layer.alpha = overlayOpacityRef.current;
       overlayLayerRef.current = layer;
+      setOverlayError(null);
+      viewer.scene?.requestRender?.();
     } catch (e) {
       console.warn('Change overlay failed', e);
+      setOverlayError(`Could not overlay the change map on the globe: ${e instanceof Error ? e.message : String(e)}`);
+      setShowOnGlobe(false);
     }
     return () => {
-      if (overlayLayerRef.current) {
-        try { viewer.imageryLayers.remove(overlayLayerRef.current, true); } catch { /* ignore */ }
-        overlayLayerRef.current = null;
-      }
+      if (!viewer.isDestroyed()) removeOverlay();
+      else overlayLayerRef.current = null;
     };
-  }, [viewer, showOnGlobe, result, overlayOpacity]);
+  }, [viewer, showOnGlobe, result]);
 
-  // Keep overlay alpha in sync.
+  // Keep overlay alpha in sync without recreating the imagery layer.
   useEffect(() => {
-    if (overlayLayerRef.current) overlayLayerRef.current.alpha = overlayOpacity;
-  }, [overlayOpacity]);
+    if (!overlayLayerRef.current || !viewer || viewer.isDestroyed()) return;
+    overlayLayerRef.current.alpha = overlayOpacity;
+    viewer.scene?.requestRender?.();
+  }, [viewer, overlayOpacity]);
 
   const handleBboxChange = useCallback((field: keyof Bbox, raw: string) => {
     const value = Number(raw);
@@ -151,6 +177,7 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
     if (loading) return;
     setLoading(true);
     setError(null);
+    setOverlayError(null);
     setResult(null);
     try {
       const resp = await fetch('/api/change/compare', {
@@ -320,7 +347,7 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
               type="button"
               data-testid="change-clear"
               className="study-btn sm"
-              onClick={() => { setResult(null); setError(null); }}
+              onClick={() => { setResult(null); setError(null); setOverlayError(null); }}
               disabled={loading}
             >
               Clear
@@ -389,7 +416,10 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
                   type="button"
                   data-testid="change-globe-toggle"
                   className="study-btn sm"
-                  onClick={() => setShowOnGlobe(p => !p)}
+                  onClick={() => {
+                    setOverlayError(null);
+                    setShowOnGlobe(p => !p);
+                  }}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
                 >
                   <Layers size={10} />
@@ -411,6 +441,18 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
                   </label>
                 )}
               </div>
+              {overlayError && (
+                <div
+                  data-testid="change-overlay-error"
+                  role="alert"
+                  style={{
+                    marginTop: 6, padding: '6px 8px', borderRadius: 5, fontSize: 10, lineHeight: 1.4,
+                    color: '#fecaca', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)',
+                  }}
+                >
+                  {overlayError}
+                </div>
+              )}
 
               {/* Legend */}
               <div data-testid="change-legend" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', marginTop: 8, fontSize: 9, color: 'var(--text-secondary)' }}>

@@ -2,7 +2,55 @@ mod backend_manager;
 mod youtube_server;
 
 use backend_manager::{BackendManager, BackendStatus};
-use tauri::{Manager, State};
+use tauri::{LogicalPosition, LogicalSize, Manager, State, Url, WebviewBuilder, WebviewUrl};
+
+const CONTENT_VIEWER_LABEL: &str = "content-viewer";
+
+fn find_content_webview(window: &tauri::Window) -> Option<tauri::Webview> {
+    window
+        .webviews()
+        .into_iter()
+        .find(|w| w.label() == CONTENT_VIEWER_LABEL)
+}
+
+/// Opens (or navigates) the native child webview used by the in-app content viewer.
+/// Only http/https URLs are accepted.
+#[tauri::command]
+fn open_content_view(
+    window: tauri::Window,
+    url: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> Result<(), String> {
+    let parsed = Url::parse(&url).map_err(|e| e.to_string())?;
+    if parsed.scheme() != "http" && parsed.scheme() != "https" {
+        return Err("Only http and https URLs are allowed".into());
+    }
+    let pos = LogicalPosition::new(x.max(0.0), y.max(0.0));
+    let size = LogicalSize::new(width.max(1.0), height.max(1.0));
+
+    if let Some(webview) = find_content_webview(&window) {
+        webview.set_position(pos).map_err(|e| e.to_string())?;
+        webview.set_size(size).map_err(|e| e.to_string())?;
+        webview.navigate(parsed).map_err(|e| e.to_string())?;
+        webview.show().map_err(|e| e.to_string())?;
+        return Ok(());
+    }
+
+    let builder = WebviewBuilder::new(CONTENT_VIEWER_LABEL, WebviewUrl::External(parsed));
+    window.add_child(builder, pos, size).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+fn close_content_view(window: tauri::Window) -> Result<(), String> {
+    if let Some(webview) = find_content_webview(&window) {
+        webview.close().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
 
 #[tauri::command]
 fn get_backend_status(backend: State<'_, BackendManager>) -> BackendStatus {
@@ -69,7 +117,9 @@ pub fn run() {
             start_backend,
             stop_backend,
             get_embed_port,
-            open_external_url
+            open_external_url,
+            open_content_view,
+            close_content_view
         ])
         .setup(|app| {
             app.handle().plugin(

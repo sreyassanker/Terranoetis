@@ -6,6 +6,7 @@ import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 import { StreamingMarkdownRenderer } from '@/lib/advancedChat';
 import { InlineChartView } from './AdvancedChatViews';
+import { isSafeExternalUrl, openContentFromClick } from '@/store/contentViewerStore';
 
 const LazyMermaidDiagram = React.lazy(() =>
   import('./MermaidDiagram').then((m) => ({ default: m.MermaidDiagram })),
@@ -163,8 +164,17 @@ function getMarkdownComponents(isStreaming?: boolean): Record<string, ComponentT
     a({ href, children, ...props }) {
       const { node: _node, ...rest } = props as Record<string, unknown>;
       void _node;
+      const safe = Boolean(href) && isSafeExternalUrl(String(href));
+      const label = typeof children === 'string' ? children : String(href ?? 'Link');
       return (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="rich-link" {...rest}>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rich-link"
+          {...(safe ? { 'data-in-app-link': 'true', onClick: (e) => openContentFromClick(e, String(href), label) } : {})}
+          {...rest}
+        >
           {children}
         </a>
       );

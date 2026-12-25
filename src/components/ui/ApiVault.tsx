@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { openContentFromClick } from '@/store/contentViewerStore';
 import {
   X,
   Save,
@@ -1061,8 +1062,10 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                         {api.docsUrl && (
                           <a
                             href={api.docsUrl}
+                            data-in-app-link="true"
                             target="_blank"
                             rel="noreferrer"
+                            onClick={(e) => openContentFromClick(e, api.docsUrl!, `${api.name || 'API'} — documentation`)}
                             className="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 px-2 py-1 rounded bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 transition"
                             title="Open Technical Documentation"
                           >
@@ -1074,8 +1077,10 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                         {api.registrationUrl && (
                           <a
                             href={api.registrationUrl}
+                            data-in-app-link="true"
                             target="_blank"
                             rel="noreferrer"
+                            onClick={(e) => openContentFromClick(e, api.registrationUrl!, `${api.name || 'API'} — get API key`)}
                             className="text-[11px] text-blue-400 hover:text-blue-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/25 transition font-medium"
                             title="Register and get API Key"
                           >

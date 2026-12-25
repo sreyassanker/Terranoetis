@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Newspaper, RefreshCw, Loader2, AlertTriangle, ExternalLink, MapPin } from 'lucide-react';
 import Panel from '@/components/ui/Panel';
 import { authHeaders } from '@/context/AuthContext';
+import { openContentFromClick } from '@/store/contentViewerStore';
 
 interface Bbox {
   latMin: number;
@@ -256,9 +257,11 @@ export default React.memo(function DailyBriefingPanel({ show, onClose, zIndex = 
                             <div style={{ fontSize: 11, color: 'var(--text)', lineHeight: 1.35, wordBreak: 'break-word' }}>
                               {item.url ? (
                                 <a
+                                  data-in-app-link="true"
                                   href={item.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
+                                  onClick={(e) => openContentFromClick(e, item.url!, item.title)}
                                   style={{ color: 'inherit', textDecoration: 'underline' }}
                                 >
                                   {item.title}

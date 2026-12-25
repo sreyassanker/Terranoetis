@@ -275,6 +275,8 @@ export function installExternalLinkHandler(): void {
     (event: MouseEvent) => {
       const anchor = (event.target as HTMLElement | null)?.closest('a');
       if (!anchor) return;
+      // Links marked for the in-app content viewer handle their own clicks.
+      if (anchor.getAttribute('data-in-app-link') === 'true') return;
       const href = anchor.href || anchor.getAttribute('href');
       const target = anchor.target || anchor.getAttribute('target');
       if (
