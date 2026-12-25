@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Cctv, Camera, Monitor, Eye, Brain, Search as SearchIcon, Activity, Crosshair, Network, Bot, BarChart3, Share2, Key, Lock, Wrench, Save, Cog, Flame, Clapperboard, Film, Pencil, Navigation2, Satellite, Timer, RefreshCw, History, Plus, Upload, AlertTriangle, ClipboardList, CheckCircle, Loader, XCircle, Hourglass, MessageCircle, ChevronDown, ChevronRight, Package, Mic, Square, Send, Paperclip, Image, FileSpreadsheet, Volume2, Link, Grid, Circle, DollarSign, Target, ThumbsUp, ThumbsDown, Database, Radio, MapPin, Globe, Newspaper, Sun, Moon, Mountain, X, ChevronLeft, Ruler, Clock, Play, Pause, SkipBack, Thermometer, Shield, Plane, FlaskConical, Trash2, FileDown, Layers, Rocket, Wind, Waves, Anchor, Sliders, GitFork, Zap, Compass, Landmark, Video, Car } from 'lucide-react';
+import { Cctv, Camera, Monitor, Eye, Brain, Search as SearchIcon, Activity, Crosshair, Network, Bot, BarChart3, Share2, Key, Lock, Wrench, Save, Cog, Flame, Clapperboard, Film, Pencil, Navigation2, Satellite, Timer, RefreshCw, History, Plus, Upload, AlertTriangle, ClipboardList, CheckCircle, Loader, XCircle, Hourglass, MessageCircle, ChevronDown, ChevronRight, Package, Mic, Square, Send, Paperclip, Image, FileSpreadsheet, Volume2, Link, Grid, Circle, DollarSign, Target, ThumbsUp, ThumbsDown, Database, HardDrive, Radio, MapPin, Globe, Newspaper, Sun, Moon, Mountain, X, ChevronLeft, Ruler, Clock, Play, Pause, SkipBack, Thermometer, Shield, Plane, FlaskConical, Trash2, FileDown, Layers, Rocket, Wind, Waves, Anchor, Sliders, GitFork, Zap, Compass, Landmark, Video, Car, Box } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import LoginModal from '@/components/LoginModal';
@@ -155,6 +155,13 @@ const LazyLandCoverMapperPanel = lazy(() => import('@/components/LandCoverMapper
 const LazyLaunchReplayPanel = lazy(() => import('@/components/LaunchReplayPanel').then(m => ({ default: m.LaunchReplayPanel })));
 const LazyRadioTunerPanel = lazy(() => import('@/components/RadioTunerPanel').then(m => ({ default: m.RadioTunerPanel })));
 const LazySatelliteImageryPanel = lazy(() => import('@/components/ui/SatelliteImageryPanel'));
+const LazyChangeCardPanel = lazy(() => import('@/components/ChangeCardPanel'));
+const LazyDailyBriefingPanel = lazy(() => import('@/components/DailyBriefingPanel'));
+const LazyStormCenterPanel = lazy(() => import('@/components/StormCenterPanel'));
+const LazyImpactForecasterPanel = lazy(() => import('@/components/ImpactForecasterPanel'));
+const LazyStorageMemoryPanel = lazy(() => import('@/components/StorageMemoryPanel'));
+const LazyFireHotspotsPanel = lazy(() => import('@/components/FireHotspotsPanel'));
+const LazyCompact3DModelsPanel = lazy(() => import('@/components/Compact3DModelsPanel'));
 const LazySatelliteTrackerPanel = lazy(() => import('@/components/trackers/SatelliteTrackerPanel').then(m => ({ default: m.SatelliteTrackerPanel })));
 const LazyLifelinePanel = lazy(() => import('@/components/LifelinePanel'));
 // Heavy, on-demand UI that used to sit in the first-paint bundle: overlays,
@@ -1776,7 +1783,7 @@ export default function App() {
   const [studyNorth, setStudyNorth] = useState('38.0');
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [analyticsData, setAnalyticsData] = useState<Record<string, unknown> | null>(null);
-  const [showIntelFeed, setShowIntelFeed] = useState(true);
+  const [showIntelFeed, setShowIntelFeed] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       return localStorage.getItem('terranoetis.theme') === 'light' ? 'light' : 'dark';
@@ -1845,6 +1852,19 @@ export default function App() {
   const [showSatelliteTracker, setShowSatelliteTracker] = useState(false);
   const [showAviationTracker, setShowAviationTracker] = useState(false);
   const [showSatelliteImagery, setShowSatelliteImagery] = useState(false);
+  const [showChangeCard, setShowChangeCard] = useState(false);
+  const [showDailyBriefing, setShowDailyBriefing] = useState(false);
+  const [showStormCenter, setShowStormCenter] = useState(false);
+  const [showImpactForecaster, setShowImpactForecaster] = useState(false);
+  const [showStorageMemory, setShowStorageMemory] = useState(false);
+  const [showFireHotspots, setShowFireHotspots] = useState(false);
+  const [showCompact3DModels, setShowCompact3DModels] = useState(false);
+
+  // Daily Briefing: prepare a short catch-up summary shortly after the app opens.
+  useEffect(() => {
+    const timer = setTimeout(() => setShowDailyBriefing(true), 2500);
+    return () => clearTimeout(timer);
+  }, []);
   const [showAnalyticsWorkbench, setShowAnalyticsWorkbench] = useState(false);
   const [pendingAnalyticalToolId, setPendingAnalyticalToolId] = useState<number | null>(null);
   const [showLaunchReplay, setShowLaunchReplay] = useState(false);
@@ -2336,6 +2356,13 @@ export default function App() {
     if (showMemoryExplorer) widths.push(450);
     if (showMarketIntelPanel) widths.push(390);
     if (showSatelliteImagery) widths.push(380);
+    if (showChangeCard) widths.push(440);
+    if (showDailyBriefing) widths.push(430);
+    if (showStormCenter) widths.push(460);
+    if (showImpactForecaster) widths.push(450);
+    if (showStorageMemory) widths.push(520);
+    if (showFireHotspots) widths.push(480);
+    if (showCompact3DModels) widths.push(460);
     if (showLandCoverMapper) widths.push(430);
     if (showLifelinePanel) widths.push(410);
     if (showArchaeologyPanel) widths.push(544);
@@ -2353,7 +2380,7 @@ export default function App() {
     satTravel, flightTravel, heliFlying,
     showIntelFeed, showStudyArea, showAnalytics, showAnalyticsWorkbench,
     showMultiHazardPanel, showMemoryExplorer, showMarketIntelPanel,
-    showSatelliteImagery, showLandCoverMapper, showLifelinePanel,
+    showSatelliteImagery, showChangeCard, showDailyBriefing, showStormCenter, showImpactForecaster, showStorageMemory, showFireHotspots, showCompact3DModels, showLandCoverMapper, showLifelinePanel,
     showArchaeologyPanel, showScenarioGallery, showScenarioEditor,
     showCinematicDirector, showSpatialSketching,
     chatState.showAI, chatState.chatCollapsed, chatState.chatPanelWidth,
@@ -10231,6 +10258,32 @@ showNotification(`Enabled ${layersRef.current.filter(l=>l.on).length} layers`, '
         return apply(setShowSatelliteTracker, showSatelliteTracker, 'satellite-tracker');
       case 'satellite-imagery': case 'satellite_imagery': case 'imagery':
         return apply(setShowSatelliteImagery, showSatelliteImagery, 'satellite-imagery');
+      case 'change-card': case 'change_card': case 'before-after': case 'change':
+        return apply(setShowChangeCard, showChangeCard, 'change-card');
+      case 'daily-briefing': case 'daily_briefing': case 'briefing':
+        return apply(setShowDailyBriefing, showDailyBriefing, 'daily-briefing');
+      case 'storm-center': case 'storm_center': case 'storm': case 'storms': case 'hurricane': case 'nhc':
+        return apply(setShowStormCenter, showStormCenter, 'storm-center');
+      case 'impact-forecaster': case 'impact_forecaster': case 'impact': case 'forecaster': case 'exposure':
+        return apply(setShowImpactForecaster, showImpactForecaster, 'impact-forecaster');
+      case 'storage-memory':
+      case 'storage_memory':
+      case 'storage':
+      case 'memory-storage':
+        return apply(setShowStorageMemory, showStorageMemory, 'storage-memory');
+      case 'fire-hotspots':
+      case 'fire_hotspots':
+      case 'fire':
+      case 'hotspots':
+      case 'firms':
+        return apply(setShowFireHotspots, showFireHotspots, 'fire-hotspots');
+      case 'compact-3d-models':
+      case 'compact_3d_models':
+      case 'compact-3d':
+      case 'compact3d':
+      case '3d-models':
+      case 'models':
+        return apply(setShowCompact3DModels, showCompact3DModels, 'compact-3d-models');
       case 'aviation-tracker': case 'aviation': case 'flights':
         return apply(setShowAviationTracker, showAviationTracker, 'aviation-tracker');
       case 'land-cover': case 'land_cover': case 'land-cover-mapper':
@@ -10296,7 +10349,7 @@ showNotification(`Enabled ${layersRef.current.filter(l=>l.on).length} layers`, '
       default:
         return undefined;
     }
-  }, [showAnalyticsWorkbench, showAnalytics, showSatelliteTracker, showSatelliteImagery, showAviationTracker, showLandCoverMapper, showArchaeologyPanel, showMarketIntelPanel, showIntelFeed, showMultiHazardPanel, showMemoryExplorer, showStudyArea, showApiVault, showCommandPalette, showScenarioGallery, showScenarioEditor, showCinematicDirector, showSpatialSketching, showPerfMonitor, showMeasureTool, showTimeSlider, showAdmin, showHeatmapLegend, showSmokeLegend, showPopulationImpact, setShowAnalyticsWorkbench, setShowAnalytics, setShowSatelliteTracker, setShowSatelliteImagery, setShowAviationTracker, setShowLandCoverMapper, setShowArchaeologyPanel, setShowMarketIntelPanel, setShowIntelFeed, setShowMultiHazardPanel, setShowMemoryExplorer, setShowStudyArea, setShowApiVault, setShowCommandPalette, setShowScenarioGallery, setShowScenarioEditor, setShowCinematicDirector, setShowSpatialSketching, setShowPerfMonitor, setShowMeasureTool, setShowTimeSlider, setShowAdmin, setShowAI, focusPanel, toggleISS, isAdmin, setForkMode, setNavMode, setShowHeatmapLegend, setShowSmokeLegend, setShowPopulationImpact]);
+  }, [showAnalyticsWorkbench, showAnalytics, showSatelliteTracker, showSatelliteImagery, showChangeCard, showDailyBriefing, showStormCenter, showImpactForecaster, showAviationTracker, showLandCoverMapper, showArchaeologyPanel, showMarketIntelPanel, showIntelFeed, showMultiHazardPanel, showMemoryExplorer, showStorageMemory, showFireHotspots, showCompact3DModels, showStudyArea, showApiVault, showCommandPalette, showScenarioGallery, showScenarioEditor, showCinematicDirector, showSpatialSketching, showPerfMonitor, showMeasureTool, showTimeSlider, showAdmin, showHeatmapLegend, showSmokeLegend, showPopulationImpact, setShowAnalyticsWorkbench, setShowAnalytics, setShowSatelliteTracker, setShowSatelliteImagery, setShowChangeCard, setShowDailyBriefing, setShowStormCenter, setShowImpactForecaster, setShowStorageMemory, setShowFireHotspots, setShowCompact3DModels, setShowAviationTracker, setShowLandCoverMapper, setShowArchaeologyPanel, setShowMarketIntelPanel, setShowIntelFeed, setShowMultiHazardPanel, setShowMemoryExplorer, setShowStudyArea, setShowApiVault, setShowCommandPalette, setShowScenarioGallery, setShowScenarioEditor, setShowCinematicDirector, setShowSpatialSketching, setShowPerfMonitor, setShowMeasureTool, setShowTimeSlider, setShowAdmin, setShowAI, focusPanel, toggleISS, isAdmin, setForkMode, setNavMode, setShowHeatmapLegend, setShowSmokeLegend, setShowPopulationImpact]);
 
   useEffect(() => {
     (window as any).__applyPanelCommand__ = applyPanelCommand;
@@ -13368,11 +13421,18 @@ case 'openPanel':
           id="models" title="Models & Panels" icon={<Grid size={16} />}
           direction="up" triggerClassName="btn-icon monitor-btn"
           menuId={openMenu} setMenuId={setOpenMenu}
-          active={showMarketIntelPanel || showSatelliteTracker || showAviationTracker || showLandCoverMapper}
+          active={showMarketIntelPanel || showSatelliteTracker || showAviationTracker || showLandCoverMapper || showSatelliteImagery || showChangeCard || showDailyBriefing || showStormCenter || showImpactForecaster || showStorageMemory || showFireHotspots || showCompact3DModels}
           items={[
             { label: 'Pulse', icon: <Eye size={15} />, active: showMarketIntelPanel, onClick: () => { setShowMarketIntelPanel(p => !p); focusPanel('market-intel'); } },
     { label: 'Satellite Tracker', icon: <Satellite size={15} />, active: showSatelliteTracker, onClick: () => { setShowSatelliteTracker(p => !p); focusPanel('satellite-tracker'); } },
     { label: 'Satellite Imagery', icon: <Satellite size={15} />, active: showSatelliteImagery, onClick: () => { setShowSatelliteImagery(p => !p); focusPanel('satellite-imagery'); } },
+    { label: 'Before/After Change', icon: <History size={15} />, active: showChangeCard, onClick: () => { setShowChangeCard(p => !p); focusPanel('change-card'); } },
+    { label: 'Daily Briefing', icon: <Newspaper size={15} />, active: showDailyBriefing, onClick: () => { setShowDailyBriefing(p => !p); focusPanel('daily-briefing'); } },
+    { label: 'Storm Center', icon: <Wind size={15} />, active: showStormCenter, onClick: () => { setShowStormCenter(p => !p); focusPanel('storm-center'); } },
+    { label: 'Impact Forecaster', icon: <Target size={15} />, active: showImpactForecaster, onClick: () => { setShowImpactForecaster(p => !p); focusPanel('impact-forecaster'); } },
+    { label: 'Storage & Memory', icon: <HardDrive size={15} />, active: showStorageMemory, onClick: () => { setShowStorageMemory(p => !p); focusPanel('storage-memory'); } },
+    { label: 'Fire Hotspots', icon: <Flame size={15} />, active: showFireHotspots, onClick: () => { setShowFireHotspots(p => !p); focusPanel('fire-hotspots'); } },
+    { label: 'Compact 3D Models', icon: <Box size={15} />, active: showCompact3DModels, onClick: () => { setShowCompact3DModels(p => !p); focusPanel('compact-3d-models'); } },
     { label: 'Land Cover Mapper', icon: <Layers size={15} />, active: showLandCoverMapper, onClick: () => { setShowLandCoverMapper(p => !p); focusPanel('land-cover'); } },
     { label: 'Aviation Tracker', icon: <Plane size={15} />, active: showAviationTracker, onClick: () => { setShowAviationTracker(p => !p); focusPanel('aviation-tracker'); } },
           ]}
@@ -14613,6 +14673,27 @@ case 'openPanel':
 
       {/* Satellite Imagery Panel */}
       <PanelSuspense><LazySatelliteImageryPanel viewer={viewerRef.current} show={showSatelliteImagery} onClose={() => setShowSatelliteImagery(false)} zIndex={getPanelZIndex('satellite-imagery')} studyAreaBbox={activeBbox} /></PanelSuspense>
+
+      {/* Before/After Change Card */}
+      <PanelSuspense><LazyChangeCardPanel show={showChangeCard} onClose={() => setShowChangeCard(false)} zIndex={getPanelZIndex('change-card')} studyAreaBbox={activeBbox} /></PanelSuspense>
+
+      {/* Daily Briefing (auto-opens once on app start) */}
+      <PanelSuspense><LazyDailyBriefingPanel show={showDailyBriefing} onClose={() => setShowDailyBriefing(false)} zIndex={getPanelZIndex('daily-briefing')} studyAreaBbox={activeBbox} /></PanelSuspense>
+
+      {/* Storm Center (forecast cone + satellite loop) */}
+      <PanelSuspense><LazyStormCenterPanel show={showStormCenter} onClose={() => setShowStormCenter(false)} zIndex={getPanelZIndex('storm-center')} /></PanelSuspense>
+
+      {/* Impact Forecaster (people, roads and coast inside an area) */}
+      <PanelSuspense><LazyImpactForecasterPanel show={showImpactForecaster} onClose={() => setShowImpactForecaster(false)} zIndex={getPanelZIndex('impact-forecaster')} studyAreaBbox={activeBbox} studyAreaPolygons={activeStudyAreaPolygon} /></PanelSuspense>
+      {showStorageMemory && (
+        <PanelSuspense><LazyStorageMemoryPanel show={showStorageMemory} onClose={() => setShowStorageMemory(false)} zIndex={getPanelZIndex('storage-memory')} /></PanelSuspense>
+      )}
+      {showFireHotspots && (
+        <PanelSuspense><LazyFireHotspotsPanel show={showFireHotspots} onClose={() => setShowFireHotspots(false)} zIndex={getPanelZIndex('fire-hotspots')} studyAreaBbox={activeBbox} /></PanelSuspense>
+      )}
+      {showCompact3DModels && (
+        <PanelSuspense><LazyCompact3DModelsPanel show={showCompact3DModels} onClose={() => setShowCompact3DModels(false)} zIndex={getPanelZIndex('compact-3d-models')} viewer={viewerRef.current} /></PanelSuspense>
+      )}
 
       {/* First-run mission card */}
       {showFirstRun && !heliFlying && (

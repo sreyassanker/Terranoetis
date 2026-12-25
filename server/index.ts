@@ -178,6 +178,11 @@ import { createSelfEvolutionRouter } from './routes/selfEvolution';
 import { pulseRouter } from './routes/pulse';
 import { kaggleRouter } from './kaggle';
 import { archaeologyRouter } from './archaeology/routes';
+import { changeDetectionRouter } from './routes/changeDetection';
+import { briefingRouter } from './routes/briefing';
+import { stormRouter } from './routes/storm';
+import { impactRouter } from './routes/impact';
+import { storageRouter } from './routes/storage';
 import { registerPowerEngine, pauseBackgroundEngines, resumeBackgroundEngines, isPowerSaverPaused, setDesktopStandby, isDesktopStandby, getPowerEngineInventory } from './kaggle/powerSaver';
 import { startSentinelEngine, stopSentinelEngine } from './sentinel/engine';
 import { CorrelationEngine } from './sentinel/correlationEngine';
@@ -756,6 +761,11 @@ app.use('/api', (req: express.Request, res: express.Response, next: express.Next
     req.path === '/supply-chain/trade' || req.path === '/prediction-markets' || req.path === '/coingecko' ||
     req.path === '/population/worldpop' || req.path === '/stac/search' || req.path === '/stac/collections' ||
     req.path.startsWith('/archaeology') ||
+    req.path === '/change/compare' ||
+    req.path === '/briefing' ||
+    req.path === '/storm/center' || req.path === '/storm/frame' ||
+    req.path === '/impact/areas' || req.path === '/impact/forecast' ||
+    req.path === '/storage/status' || req.path === '/storage/cleanup' ||
     req.path === '/geospatial/overpass' || req.path === '/sentiment/news' || req.path === '/intelligence/disinformation' ||
     req.path === '/vaac/tokyo' || req.path === '/vaac/anchorage' || req.path === '/vaac/washington' || req.path === '/firms' || req.path === '/lightning' ||
     req.path === '/openflights' || req.path === '/submarine-cables' || req.path === '/electricity-grid' ||
@@ -869,6 +879,11 @@ app.use('/api/fork', forkRouter);
 app.use('/api/pulse', pulseRouter);
 app.use('/api/kaggle', kaggleRouter);
 app.use('/api/archaeology', archaeologyRouter);
+app.use('/api/change', changeDetectionRouter);
+app.use('/api/briefing', briefingRouter);
+app.use('/api/storm', stormRouter);
+app.use('/api/impact', impactRouter);
+app.use('/api/storage', storageRouter);
 registerAnalyticalModelsRoutes(app);
 registerOpenApiRoutes(app);
 
