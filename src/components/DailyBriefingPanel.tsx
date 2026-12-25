@@ -99,23 +99,34 @@ export default React.memo(function DailyBriefingPanel({ show, onClose, zIndex = 
     setLoading(true);
     setError(null);
     try {
-      const resp = await fetch('/api/briefing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({
-          since: sinceIso ?? undefined,
-          areas: bbox ? [{ name: 'Active study area', ...bbox }] : [],
-        }),
-      });
-      const data = await resp.json().catch(() => null);
-      if (!resp.ok) {
-        setError(data?.error || `Briefing failed (HTTP ${resp.status}).`);
-        return;
+      // The backend may still be starting on first open (desktop app) or the
+      // token may not be ready yet. Retry a few times before giving up.
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          const resp = await fetch('/api/briefing', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...authHeaders() },
+            body: JSON.stringify({
+              since: sinceIso ?? undefined,
+              areas: bbox ? [{ name: 'Active study area', ...bbox }] : [],
+            }),
+          });
+          const data = await resp.json().catch(() => null);
+          if (!resp.ok) {
+            setError(data?.error || `Briefing failed (HTTP ${resp.status}).`);
+            return;
+          }
+          setResult(data as BriefingResult);
+          writeLastSeen();
+          return;
+        } catch (err: unknown) {
+          if (attempt < 3) {
+            await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
+            continue;
+          }
+          setError(`Could not reach the server: ${err instanceof Error ? err.message : String(err)}`);
+        }
       }
-      setResult(data as BriefingResult);
-      writeLastSeen();
-    } catch (err: unknown) {
-      setError(`Could not reach the server: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setLoading(false);
     }

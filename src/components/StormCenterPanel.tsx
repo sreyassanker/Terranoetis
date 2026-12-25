@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Wind, RefreshCw, Loader2, AlertTriangle, Play, Pause, SkipBack, SkipForward } from 'lucide-react';
 import Panel from '@/components/ui/Panel';
 import { authHeaders } from '@/context/AuthContext';
+import { resolveApiUrl } from '@/lib/desktop';
 
 interface Props {
   show: boolean;
@@ -121,7 +122,7 @@ export default React.memo(function StormCenterPanel({ show, onClose, zIndex = 11
 
   const preloadFrames = useCallback((list: Array<{ time: string; url: string }>) => {
     const seq = ++preloadSeqRef.current;
-    setFrames(list.map(f => ({ time: f.time, url: f.url, status: 'loading' as const })));
+    setFrames(list.map(f => ({ time: f.time, url: resolveApiUrl(f.url), status: 'loading' as const })));
     setFrameIdx(0);
     setLoopError(null);
     if (list.length === 0) {
@@ -138,7 +139,7 @@ export default React.memo(function StormCenterPanel({ show, onClose, zIndex = 11
         if (preloadSeqRef.current !== seq) return;
         setFrames(prev => prev.map((p, idx) => (idx === i ? { ...p, status: 'failed' } : p)));
       };
-      img.src = f.url;
+      img.src = resolveApiUrl(f.url);
     });
   }, []);
 

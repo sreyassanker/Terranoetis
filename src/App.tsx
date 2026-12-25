@@ -1862,7 +1862,7 @@ export default function App() {
 
   // Daily Briefing: prepare a short catch-up summary shortly after the app opens.
   useEffect(() => {
-    const timer = setTimeout(() => setShowDailyBriefing(true), 2500);
+    const timer = setTimeout(() => setShowDailyBriefing(true), 4000);
     return () => clearTimeout(timer);
   }, []);
   const [showAnalyticsWorkbench, setShowAnalyticsWorkbench] = useState(false);
@@ -12773,7 +12773,7 @@ case 'openPanel':
   const traceTargetFor = (msg: ChatMessage) => encodeURIComponent(String(msg.traceId || msg.id));
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
+    <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'clip' }}>
       {/* Cesium Container — full width behind right panels so backdrop stays seamless */}
       <div
         ref={cesiumElRef}
@@ -14675,7 +14675,7 @@ case 'openPanel':
       <PanelSuspense><LazySatelliteImageryPanel viewer={viewerRef.current} show={showSatelliteImagery} onClose={() => setShowSatelliteImagery(false)} zIndex={getPanelZIndex('satellite-imagery')} studyAreaBbox={activeBbox} /></PanelSuspense>
 
       {/* Before/After Change Card */}
-      <PanelSuspense><LazyChangeCardPanel show={showChangeCard} onClose={() => setShowChangeCard(false)} zIndex={getPanelZIndex('change-card')} studyAreaBbox={activeBbox} /></PanelSuspense>
+      <PanelSuspense><LazyChangeCardPanel show={showChangeCard} onClose={() => setShowChangeCard(false)} zIndex={getPanelZIndex('change-card')} studyAreaBbox={activeBbox} viewer={viewerRef.current} /></PanelSuspense>
 
       {/* Daily Briefing (auto-opens once on app start) */}
       <PanelSuspense><LazyDailyBriefingPanel show={showDailyBriefing} onClose={() => setShowDailyBriefing(false)} zIndex={getPanelZIndex('daily-briefing')} studyAreaBbox={activeBbox} /></PanelSuspense>

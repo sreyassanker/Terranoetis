@@ -121,6 +121,13 @@ export default function StorageMemoryPanel({ show, onClose, zIndex }: StorageMem
   const sysPct = report ? Math.round(((report.systemMemory.total - report.systemMemory.free) / Math.max(1, report.systemMemory.total)) * 100) : 0;
 
   return (
+    <div
+      style={{
+        position: 'absolute', top: 60, right: 10, zIndex, width: 520,
+        maxWidth: 'calc(100vw - 20px)', maxHeight: 'calc(100vh - 92px)',
+        display: 'flex', flexDirection: 'column', overflow: 'hidden',
+      }}
+    >
     <Panel
       title="STORAGE & MEMORY"
       icon={<HardDrive size={16} />}
@@ -128,7 +135,7 @@ export default function StorageMemoryPanel({ show, onClose, zIndex }: StorageMem
       iconColor="#c4b5fd"
       titleColor="#ddd6fe"
       onClose={onClose}
-      style={{ width: 520, height: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', zIndex }}
+      style={{ width: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
     >
       <div data-testid="storage-panel" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -237,6 +244,7 @@ export default function StorageMemoryPanel({ show, onClose, zIndex }: StorageMem
         )}
       </div>
     </Panel>
+    </div>
   );
 }
 

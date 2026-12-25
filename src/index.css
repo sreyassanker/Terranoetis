@@ -1013,7 +1013,7 @@ p { text-align: justify; }
     align-items: center;
     padding: 0 16px;
     gap: 0;
-    z-index: 90;
+    z-index: 130;
     transition: left 0.3s ease;
     overflow: visible;
   }

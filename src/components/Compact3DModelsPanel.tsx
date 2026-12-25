@@ -96,6 +96,13 @@ export default function Compact3DModelsPanel({ show, onClose, zIndex, viewer }: 
   if (!show) return null;
 
   return (
+    <div
+      style={{
+        position: 'absolute', top: 60, right: 10, zIndex, width: 460,
+        maxWidth: 'calc(100vw - 20px)', maxHeight: 'calc(100vh - 92px)',
+        display: 'flex', flexDirection: 'column', overflow: 'hidden',
+      }}
+    >
     <Panel
       title="COMPACT 3D MODELS"
       icon={<Box size={16} />}
@@ -103,7 +110,7 @@ export default function Compact3DModelsPanel({ show, onClose, zIndex, viewer }: 
       iconColor="#7dd3fc"
       titleColor="#bae6fd"
       onClose={onClose}
-      style={{ width: 460, height: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', zIndex }}
+      style={{ width: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
     >
       <div data-testid="compact3d-panel" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ fontSize: 10, color: 'var(--text-dim)' }}>
@@ -194,6 +201,7 @@ export default function Compact3DModelsPanel({ show, onClose, zIndex, viewer }: 
         </section>
       </div>
     </Panel>
+    </div>
   );
 }
 

@@ -1,5 +1,6 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { History, Globe, Calendar, Loader2, AlertTriangle, Play } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as Cesium from 'cesium';
+import { History, Globe, Calendar, Loader2, AlertTriangle, Play, ZoomIn, X, Layers, SlidersHorizontal } from 'lucide-react';
 import Panel from '@/components/ui/Panel';
 import { authHeaders } from '@/context/AuthContext';
 
@@ -16,6 +17,8 @@ interface Props {
   zIndex?: number;
   /** Active study area bbox — the card adopts it automatically when set. */
   studyAreaBbox?: Bbox | null;
+  /** Cesium viewer used to overlay the change map on the globe. */
+  viewer?: any;
 }
 
 interface SceneMeta {
@@ -79,7 +82,7 @@ function deltaColor(v: number | null): string {
   return 'var(--text-secondary)';
 }
 
-export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110, studyAreaBbox }: Props) {
+export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110, studyAreaBbox, viewer }: Props) {
   const [bbox, setBbox] = useState<Bbox>({ latMin: 37.70, latMax: 37.82, lonMin: -122.48, lonMax: -122.36 });
   const [beforeStart, setBeforeStart] = useState(() => isoDaysAgo(400));
   const [beforeEnd, setBeforeEnd] = useState(() => isoDaysAgo(360));
@@ -89,6 +92,10 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ChangeResult | null>(null);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const [showOnGlobe, setShowOnGlobe] = useState(false);
+  const [overlayOpacity, setOverlayOpacity] = useState(0.7);
+  const overlayLayerRef = useRef<any>(null);
 
   // Adopt the active study area (drawn on the globe or set by chat) when it changes.
   const [prevStudyArea, setPrevStudyArea] = useState<Bbox | null>(null);
@@ -101,6 +108,39 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
       lonMax: studyAreaBbox.lonMax,
     });
   }
+
+  // Overlay the change map on the globe when requested.
+  useEffect(() => {
+    if (!viewer || viewer.isDestroyed()) return;
+    // Remove any previous overlay.
+    if (overlayLayerRef.current) {
+      try { viewer.imageryLayers.remove(overlayLayerRef.current, true); } catch { /* ignore */ }
+      overlayLayerRef.current = null;
+    }
+    if (!showOnGlobe || !result) return;
+    try {
+      const provider = new Cesium.SingleTileImageryProvider({
+        url: result.images.diff,
+        rectangle: Cesium.Rectangle.fromDegrees(result.bbox.lonMin, result.bbox.latMin, result.bbox.lonMax, result.bbox.latMax),
+      });
+      const layer = viewer.imageryLayers.addImageryProvider(provider);
+      layer.alpha = overlayOpacity;
+      overlayLayerRef.current = layer;
+    } catch (e) {
+      console.warn('Change overlay failed', e);
+    }
+    return () => {
+      if (overlayLayerRef.current) {
+        try { viewer.imageryLayers.remove(overlayLayerRef.current, true); } catch { /* ignore */ }
+        overlayLayerRef.current = null;
+      }
+    };
+  }, [viewer, showOnGlobe, result, overlayOpacity]);
+
+  // Keep overlay alpha in sync.
+  useEffect(() => {
+    if (overlayLayerRef.current) overlayLayerRef.current.alpha = overlayOpacity;
+  }, [overlayOpacity]);
 
   const handleBboxChange = useCallback((field: keyof Bbox, raw: string) => {
     const value = Number(raw);
@@ -321,14 +361,19 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
                     <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 3, letterSpacing: '0.05em' }}>
                       {tile.title}
                     </div>
-                    <img
-                      src={tile.img}
-                      alt={`${tile.title} satellite image`}
-                      style={{
-                        width: '100%', aspectRatio: aspect, display: 'block', borderRadius: 4,
-                        border: '1px solid rgba(148,163,184,0.25)', background: '#0b1020', objectFit: 'cover',
-                      }}
-                    />
+                    <div style={{ position: 'relative', cursor: 'zoom-in' }} onClick={() => setLightboxSrc(tile.img)}>
+                      <img
+                        src={tile.img}
+                        alt={`${tile.title} satellite image`}
+                        style={{
+                          width: '100%', aspectRatio: aspect, display: 'block', borderRadius: 4,
+                          border: '1px solid rgba(148,163,184,0.25)', background: '#0b1020', objectFit: 'cover',
+                        }}
+                      />
+                      <div style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,0.55)', borderRadius: 3, padding: 2, pointerEvents: 'none' }}>
+                        <ZoomIn size={10} color="#e2e8f0" />
+                      </div>
+                    </div>
                     <div style={{ fontSize: 9, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.35 }}>
                       {tile.key === 'diff'
                         ? `${result.metrics.changedAreaKm2.toFixed(2)} km² changed`
@@ -336,6 +381,35 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Globe overlay controls */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  data-testid="change-globe-toggle"
+                  className="study-btn sm"
+                  onClick={() => setShowOnGlobe(p => !p)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                >
+                  <Layers size={10} />
+                  {showOnGlobe ? 'Hide change map on globe' : 'Show change map on globe'}
+                </button>
+                {showOnGlobe && (
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 9, color: 'var(--text-secondary)' }}>
+                    <SlidersHorizontal size={10} />
+                    Opacity
+                    <input
+                      type="range"
+                      min={0.2}
+                      max={1}
+                      step={0.05}
+                      value={overlayOpacity}
+                      onChange={e => setOverlayOpacity(Number(e.target.value))}
+                      style={{ width: 80 }}
+                    />
+                  </label>
+                )}
               </div>
 
               {/* Legend */}
@@ -436,6 +510,33 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
           )}
         </div>
       </Panel>
+
+      {lightboxSrc && (
+        <div
+          data-testid="change-lightbox"
+          onClick={() => setLightboxSrc(null)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: zIndex + 1000,
+            background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: 'zoom-out', padding: 24,
+          }}
+        >
+          <button
+            type="button"
+            onClick={e => { e.stopPropagation(); setLightboxSrc(null); }}
+            style={{ position: 'absolute', top: 16, right: 16, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: 4, padding: 6, cursor: 'pointer', color: '#e2e8f0' }}
+            aria-label="Close"
+          >
+            <X size={18} />
+          </button>
+          <img
+            src={lightboxSrc}
+            alt="Enlarged satellite image"
+            onClick={e => e.stopPropagation()}
+            style={{ width: '90vw', height: '90vh', objectFit: 'contain', imageRendering: 'auto', borderRadius: 6, boxShadow: '0 8px 40px rgba(0,0,0,0.6)' }}
+          />
+        </div>
+      )}
     </div>
   );
 });

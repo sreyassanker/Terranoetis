@@ -118,6 +118,13 @@ export default function FireHotspotsPanel({ show, onClose, zIndex, studyAreaBbox
   if (!show) return null;
 
   return (
+    <div
+      style={{
+        position: 'absolute', top: 60, right: 10, zIndex, width: 480,
+        maxWidth: 'calc(100vw - 20px)', maxHeight: 'calc(100vh - 92px)',
+        display: 'flex', flexDirection: 'column', overflow: 'hidden',
+      }}
+    >
     <Panel
       title="FIRE HOTSPOTS"
       icon={<Flame size={16} />}
@@ -125,7 +132,7 @@ export default function FireHotspotsPanel({ show, onClose, zIndex, studyAreaBbox
       iconColor="#fb923c"
       titleColor="#fdba74"
       onClose={onClose}
-      style={{ width: 480, height: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', zIndex }}
+      style={{ width: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
     >
       <div data-testid="fire-panel" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ fontSize: 10, color: 'var(--text-dim)' }}>
@@ -232,6 +239,7 @@ export default function FireHotspotsPanel({ show, onClose, zIndex, studyAreaBbox
         )}
       </div>
     </Panel>
+    </div>
   );
 }
 
