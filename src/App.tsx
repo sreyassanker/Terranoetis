@@ -13380,11 +13380,12 @@ case 'openPanel':
                     {item.url && (
                       <a
                         href={item.url}
+                        data-in-app-link="true"
                         target="_blank"
                         rel="noreferrer"
                         className="glass-button"
                         style={{ fontSize: 10, padding: '2px 8px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 3 }}
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e) => openContentFromClick(e, item.url!, item.title)}
                       >
                         <span>{isYt ? 'Watch' : item.platform === 'internal' ? 'Details' : 'Read'}</span>
                         <span style={{ fontSize: 9 }}>↗</span>
