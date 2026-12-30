@@ -51,6 +51,40 @@ function createFallbackLayer(type: string): Cesium.ImageryLayer {
   return new Cesium.ImageryLayer(createFallbackProvider(type));
 }
 
+let removeTerrainErrorListener: (() => void) | null = null;
+const imageryErrorCleanups = new WeakMap<Cesium.ImageryLayer, () => void>();
+
+function disposeImageryErrorListener(layer: Cesium.ImageryLayer) {
+  const fn = imageryErrorCleanups.get(layer);
+  if (fn) {
+    fn();
+    imageryErrorCleanups.delete(layer);
+  }
+}
+
+function swapLayerToFallback(viewer: Cesium.Viewer, failingLayer: Cesium.ImageryLayer, fallbackType: string) {
+  if (viewer.isDestroyed()) return;
+  const layers = viewer.scene.imageryLayers;
+  if (!layers.contains(failingLayer)) return;
+  const idx = layers.indexOf(failingLayer);
+  const wasBase = baseLayers.has(failingLayer);
+  const alpha = failingLayer.alpha;
+  const brightness = failingLayer.brightness;
+  const contrast = failingLayer.contrast;
+
+  disposeImageryErrorListener(failingLayer);
+  layers.remove(failingLayer, true);
+  baseLayers.delete(failingLayer);
+
+  const fallback = createFallbackLayer(fallbackType);
+  fallback.alpha = alpha;
+  fallback.brightness = brightness;
+  fallback.contrast = contrast;
+  layers.add(fallback, Math.max(0, idx));
+  if (wasBase) baseLayers.add(fallback);
+  throttledRender(viewer);
+}
+
 function attachIonFallback(
   viewer: Cesium.Viewer | null | undefined,
   promise: Promise<Cesium.ImageryProvider>,
@@ -61,6 +95,18 @@ function attachIonFallback(
   const guarded = promise
     .then(provider => {
       if (viewer && !viewer.isDestroyed()) {
+        // Also guard against tile-level errors (e.g. 401/403/404 after provider metadata succeeded)
+        let tileErrors = 0;
+        const remove = provider.errorEvent?.addEventListener?.((err: unknown) => {
+          tileErrors += 1;
+          if (tileErrors >= 2 && layerRef.layer) {
+            console.warn(`[Imagery] Cesium Ion "${fallbackType}" tile errors, swapping to Esri basemap:`, err);
+            swapLayerToFallback(viewer, layerRef.layer, fallbackType);
+          }
+        });
+        if (remove && layerRef.layer) {
+          imageryErrorCleanups.set(layerRef.layer, remove);
+        }
         throttledRender(viewer);
       }
       return provider;
@@ -98,7 +144,13 @@ function createImageryLayer(type: string, viewer?: Cesium.Viewer | null): Cesium
     return createFallbackLayer('satellite');
   }
 
-  if ((type === 'earth' || type === 'satellite' || type === 'terrain') && hasIonAccess()) {
+  // For 'terrain' (Hybrid), use reliable Esri World_Imagery directly so switching
+  // to Hybrid never flashes/blacks out on restricted Ion AERIAL_WITH_LABELS tiles.
+  if (type === 'terrain') {
+    return createFallbackLayer('terrain');
+  }
+
+  if ((type === 'earth' || type === 'satellite') && hasIonAccess()) {
     return attachIonFallback(
       viewer,
       Cesium.createWorldImageryAsync({ style: WORLD_IMAGERY_STYLES[type] }),
@@ -108,6 +160,21 @@ function createImageryLayer(type: string, viewer?: Cesium.Viewer | null): Cesium
   }
 
   return createFallbackLayer(type);
+}
+
+function fallbackToEllipsoid(viewer: Cesium.Viewer) {
+  if (removeTerrainErrorListener) {
+    removeTerrainErrorListener();
+    removeTerrainErrorListener = null;
+  }
+  if (!viewer.isDestroyed()) {
+    viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
+    if (viewer.scene?.globe) {
+      // Avoid clipping/blacking out globe tiles and ground-clamped entities on flat ellipsoid
+      viewer.scene.globe.depthTestAgainstTerrain = false;
+    }
+    throttledRender(viewer);
+  }
 }
 
 export async function applyTerrainProvider(viewer: Cesium.Viewer, ionToken?: string) {
@@ -123,9 +190,25 @@ export async function applyTerrainProvider(viewer: Cesium.Viewer, ionToken?: str
         requestWaterMask: false,
       });
       if (!viewer.isDestroyed()) {
+        if (removeTerrainErrorListener) {
+          removeTerrainErrorListener();
+          removeTerrainErrorListener = null;
+        }
+        // Guard against tile-level 404/network failures after layer.json resolves —
+        // without this, Cesium renders a solid black globe with only the atmosphere rim.
+        let terrainTileErrors = 0;
+        removeTerrainErrorListener = provider.errorEvent.addEventListener((err: unknown) => {
+          terrainTileErrors += 1;
+          if (terrainTileErrors >= 2) {
+            console.warn('[Terrain] Cesium World Terrain tile fetch failed, reverting to flat ellipsoid:', err);
+            fallbackToEllipsoid(viewer);
+          }
+        });
         viewer.terrainProvider = provider;
         if (viewer.scene?.globe) {
-          viewer.scene.globe.depthTestAgainstTerrain = true;
+          // Keep depthTestAgainstTerrain off unless terrain tiles are actually loading
+          // cleanly with normals; avoids blacking out the globe under HDR + lighting.
+          viewer.scene.globe.depthTestAgainstTerrain = false;
         }
         throttledRender(viewer);
       }
@@ -137,14 +220,7 @@ export async function applyTerrainProvider(viewer: Cesium.Viewer, ionToken?: str
     console.warn('[Terrain] No Cesium Ion token configured in API Vault. Terrain is flat ellipsoid. Set the token in API Vault for real terrain and ocean detection.');
   }
 
-  if (!viewer.isDestroyed()) {
-    viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
-    if (viewer.scene?.globe) {
-      // Avoid clipping/blacking out globe tiles and ground-clamped entities on flat ellipsoid
-      viewer.scene.globe.depthTestAgainstTerrain = false;
-    }
-    throttledRender(viewer);
-  }
+  fallbackToEllipsoid(viewer);
   return false;
 }
 
@@ -153,6 +229,7 @@ export function addBaseImagery(viewer: Cesium.Viewer, type: string, replace = fa
   const layers = viewer.scene.imageryLayers;
   if (replace) {
     for (const l of baseLayers) {
+      disposeImageryErrorListener(l);
       if (layers.contains(l)) layers.remove(l, true);
     }
     baseLayers.clear();
@@ -169,6 +246,7 @@ export function addBaseImagery(viewer: Cesium.Viewer, type: string, replace = fa
 export function removeBaseImagery(viewer: Cesium.Viewer) {
   const layers = viewer.scene.imageryLayers;
   for (const l of [...baseLayers]) {
+    disposeImageryErrorListener(l);
     if (layers.contains(l)) layers.remove(l, true);
   }
   baseLayers.clear();
