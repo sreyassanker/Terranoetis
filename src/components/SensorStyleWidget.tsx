@@ -7,18 +7,18 @@ interface Props {
   onSelect: (id: SensorStyleId) => void;
 }
 
-const STORAGE_KEY = 'terranoetis.sensorWidget.v3';
+const STORAGE_KEY = 'terranoetis.sensorWidget.v4';
 
 interface SavedState { x: number; y: number; locked: boolean }
 
 function defaultPos(): { x: number; y: number } {
   // Position cleanly on the lower-left area of the globe canvas:
   // below the 64px header, clear of top-right panels/menus, clear of camera controls,
-  // and clear of the 280px expanded sidebar when viewport allows.
+  // clear of the 280px expanded sidebar when viewport allows, and well above the bottom stats bar.
   const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const h = typeof window !== 'undefined' ? window.innerHeight : 720;
   const x = w >= 900 ? 296 : 16;
-  const y = Math.max(80, h - 104);
+  const y = Math.max(80, h - 116);
   return { x, y };
 }
 
@@ -71,7 +71,7 @@ export default function SensorStyleWidget({ activeStyle, onSelect }: Props) {
     const nx = e.clientX - d.dx;
     const ny = e.clientY - d.dy;
     const maxX = Math.max(40, window.innerWidth - 40);
-    const maxY = Math.max(40, window.innerHeight - 40);
+    const maxY = Math.max(80, window.innerHeight - 88);
     const clampedX = Math.min(maxX, Math.max(0, nx));
     const clampedY = Math.min(maxY, Math.max(0, ny));
     d.moved = Math.abs(nx - pos.x) + Math.abs(ny - pos.y) > 3 || d.moved;
