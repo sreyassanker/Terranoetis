@@ -7139,18 +7139,18 @@ p { text-align: justify; }
 /* Responsive fixes for narrow desktop/pane viewports (e.g. 785×700) */
 @media (max-width: 960px) {
   .topbar {
-    gap: 6px;
-    padding: 0 10px;
-    overflow-x: auto;
-    overflow-y: visible;
-    scrollbar-width: none;
-  }
-  .topbar::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    column-gap: 6px;
+    height: auto;
+    min-height: 48px;
+    padding: 6px 10px;
+    overflow: visible;
   }
   .topbar-right {
     margin-left: 4px;
     gap: 4px;
+    flex-wrap: wrap;
   }
   .utc-clock {
     font-size: 10px;
