@@ -393,6 +393,51 @@ export function ChatPanel({
             border-color: rgba(148, 163, 184, 0.18);
             color: #e2e8f0;
           }
+          .ai-panel-dark-override .chat-welcome-head {
+            color: #f8fafc;
+          }
+          .ai-panel-dark-override .chat-welcome-sub {
+            color: #94a3b8;
+          }
+          .ai-panel-dark-override .chat-quick-action {
+            background: rgba(30, 41, 59, 0.85);
+            border-color: rgba(148, 163, 184, 0.24);
+            color: #cbd5e1;
+          }
+          .ai-panel-dark-override .chat-quick-action:hover {
+            background: rgba(56, 189, 248, 0.18);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #e0f2fe;
+          }
+          .ai-panel-dark-override .model-selector-pill {
+            background: rgba(30, 41, 59, 0.88);
+            border-color: rgba(148, 163, 184, 0.26);
+            color: #e2e8f0;
+          }
+          .ai-panel-dark-override .model-selector-pill:hover {
+            background: rgba(51, 65, 85, 0.92);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #f8fafc;
+          }
+          .ai-panel-dark-override .model-selector-dropdown {
+            background: rgba(15, 23, 42, 0.98);
+            border-color: rgba(148, 163, 184, 0.26);
+            color: #e2e8f0;
+          }
+          .ai-panel-dark-override .model-dropdown-option {
+            color: #e2e8f0;
+          }
+          .ai-panel-dark-override .model-dropdown-option:hover,
+          .ai-panel-dark-override .model-dropdown-option.focused,
+          .ai-panel-dark-override .model-dropdown-option.active {
+            background: rgba(56, 189, 248, 0.16);
+          }
+          .ai-panel-dark-override .model-option-title {
+            color: #f1f5f9;
+          }
+          .ai-panel-dark-override .model-option-subtitle {
+            color: #94a3b8;
+          }
           .ai-panel-dark-override .ai-chip {
             background: rgba(30, 41, 59, 0.85);
             border-color: rgba(148, 163, 184, 0.25);

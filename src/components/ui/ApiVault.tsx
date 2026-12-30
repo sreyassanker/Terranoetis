@@ -233,12 +233,28 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
   }, [apis, getKeyFields, isFieldConfigured]);
 
   const userVaultCount = useMemo(() => {
-    return Object.values(keyStatuses).filter(s => s.source === 'user' && s.configured).length;
-  }, [keyStatuses]);
+    const counted = new Set<string>();
+    for (const api of apis) {
+      for (const f of getKeyFields(api)) {
+        if (!counted.has(f) && keyStatuses[f]?.source === 'user' && keyStatuses[f]?.configured) {
+          counted.add(f);
+        }
+      }
+    }
+    return counted.size;
+  }, [apis, getKeyFields, keyStatuses]);
 
   const envFallbackCount = useMemo(() => {
-    return Object.values(keyStatuses).filter(s => s.source === 'env' && s.configured).length;
-  }, [keyStatuses]);
+    const counted = new Set<string>();
+    for (const api of apis) {
+      for (const f of getKeyFields(api)) {
+        if (!counted.has(f) && keyStatuses[f]?.source === 'env' && keyStatuses[f]?.configured) {
+          counted.add(f);
+        }
+      }
+    }
+    return counted.size;
+  }, [apis, getKeyFields, keyStatuses]);
 
   const unsavedCount = useMemo(() => {
     return Object.entries(inputValues).filter(
