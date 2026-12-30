@@ -7,11 +7,34 @@ export function createRenderScheduler(frameBudgetMs = 8) {
   let queue: BatchTask[] = [];
   let head = 0;
   let running = false;
+  let rafId = 0;
   let onProgress: ((done: number, total: number) => void) | null = null;
   let totalQueued = 0;
   let completed = 0;
 
+  function cancelPendingRaf() {
+    if (rafId !== 0) {
+      if (typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafId);
+      }
+      rafId = 0;
+    }
+  }
+
+  function scheduleNext() {
+    if (rafId !== 0) return;
+    rafId = requestAnimationFrame(processBatch);
+  }
+
   function processBatch() {
+    rafId = 0;
+    if (!running || head >= queue.length) {
+      running = false;
+      queue = [];
+      head = 0;
+      return;
+    }
+
     const start = performance.now();
 
     while (head < queue.length) {
@@ -26,7 +49,7 @@ export function createRenderScheduler(frameBudgetMs = 8) {
     onProgress?.(completed, totalQueued);
 
     if (head < queue.length) {
-      requestAnimationFrame(processBatch);
+      scheduleNext();
     } else {
       running = false;
       queue = [];
@@ -41,7 +64,7 @@ export function createRenderScheduler(frameBudgetMs = 8) {
       totalQueued++;
       if (!running) {
         running = true;
-        requestAnimationFrame(processBatch);
+        scheduleNext();
       }
     },
 
@@ -50,11 +73,12 @@ export function createRenderScheduler(frameBudgetMs = 8) {
       totalQueued += tasks.length;
       if (!running) {
         running = true;
-        requestAnimationFrame(processBatch);
+        scheduleNext();
       }
     },
 
     clear() {
+      cancelPendingRaf();
       queue = [];
       head = 0;
       completed = totalQueued;
@@ -62,6 +86,7 @@ export function createRenderScheduler(frameBudgetMs = 8) {
     },
 
     flush() {
+      cancelPendingRaf();
       while (head < queue.length) {
         const task = queue[head];
         head++;
@@ -87,6 +112,7 @@ export function createRenderScheduler(frameBudgetMs = 8) {
     },
 
     reset() {
+      cancelPendingRaf();
       queue = [];
       head = 0;
       totalQueued = 0;

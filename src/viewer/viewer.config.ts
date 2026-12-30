@@ -38,28 +38,72 @@ function hasIonAccess(): boolean {
   return Boolean(t);
 }
 
-function createFallbackLayer(type: string): Cesium.ImageryLayer {
+function createFallbackProvider(type: string): Cesium.UrlTemplateImageryProvider {
   const def = IMAGERY[type] ?? IMAGERY.satellite;
-  return new Cesium.ImageryLayer(
-    new Cesium.UrlTemplateImageryProvider({ url: def.url, credit: def.credit }),
-  );
+  return new Cesium.UrlTemplateImageryProvider({
+    url: def.url,
+    credit: def.credit,
+    maximumLevel: type === 'earth' ? 19 : 19,
+  });
 }
 
-function createImageryLayer(type: string): Cesium.ImageryLayer {
+function createFallbackLayer(type: string): Cesium.ImageryLayer {
+  return new Cesium.ImageryLayer(createFallbackProvider(type));
+}
+
+function attachIonFallback(
+  viewer: Cesium.Viewer | null | undefined,
+  promise: Promise<Cesium.ImageryProvider>,
+  fallbackType: string,
+  layerRef: { layer: Cesium.ImageryLayer | null },
+  options?: { alpha?: number; brightness?: number; contrast?: number },
+): Cesium.ImageryLayer {
+  const guarded = promise
+    .then(provider => {
+      if (viewer && !viewer.isDestroyed()) {
+        throttledRender(viewer);
+      }
+      return provider;
+    })
+    .catch((err) => {
+      console.warn(`[Imagery] Cesium Ion "${fallbackType}" provider failed, falling back to Esri basemap:`, err);
+      const fallback = createFallbackProvider(fallbackType);
+      // If the layer already exists in the viewer and we got an error, ensure a repaint.
+      if (viewer && !viewer.isDestroyed()) {
+        throttledRender(viewer);
+      }
+      return fallback;
+    });
+
+  const layer = Cesium.ImageryLayer.fromProviderAsync(guarded);
+  if (options?.alpha !== undefined) layer.alpha = options.alpha;
+  if (options?.brightness !== undefined) layer.brightness = options.brightness;
+  if (options?.contrast !== undefined) layer.contrast = options.contrast;
+  layerRef.layer = layer;
+  return layer;
+}
+
+function createImageryLayer(type: string, viewer?: Cesium.Viewer | null): Cesium.ImageryLayer {
+  const ref: { layer: Cesium.ImageryLayer | null } = { layer: null };
   if (type === 'night') {
     if (hasIonAccess()) {
-      const layer = Cesium.ImageryLayer.fromProviderAsync(Cesium.IonImageryProvider.fromAssetId(3812));
-      layer.alpha = 0.96;
-      layer.brightness = 1.9;
-      layer.contrast = 1.1;
-      return layer;
+      return attachIonFallback(
+        viewer,
+        Cesium.IonImageryProvider.fromAssetId(3812),
+        'satellite',
+        ref,
+        { alpha: 0.96, brightness: 1.9, contrast: 1.1 },
+      );
     }
     return createFallbackLayer('satellite');
   }
 
   if ((type === 'earth' || type === 'satellite' || type === 'terrain') && hasIonAccess()) {
-    return Cesium.ImageryLayer.fromProviderAsync(
+    return attachIonFallback(
+      viewer,
       Cesium.createWorldImageryAsync({ style: WORLD_IMAGERY_STYLES[type] }),
+      type,
+      ref,
     );
   }
 
@@ -71,15 +115,19 @@ export async function applyTerrainProvider(viewer: Cesium.Viewer, ionToken?: str
   if (token) {
     Cesium.Ion.defaultAccessToken = token;
     try {
-      viewer.terrainProvider = await Cesium.createWorldTerrainAsync({
+      const provider = await Cesium.createWorldTerrainAsync({
         // Vertex normals / water mask are cosmetic (lighting + ocean depth) and
         // require premium Ion assets; the plain global terrain loads with any
         // valid Ion token, which is all we need for height sampling.
         requestVertexNormals: false,
         requestWaterMask: false,
       });
-      if (viewer.scene?.globe) {
-        viewer.scene.globe.depthTestAgainstTerrain = true;
+      if (!viewer.isDestroyed()) {
+        viewer.terrainProvider = provider;
+        if (viewer.scene?.globe) {
+          viewer.scene.globe.depthTestAgainstTerrain = true;
+        }
+        throttledRender(viewer);
       }
       return true;
     } catch {
@@ -89,9 +137,13 @@ export async function applyTerrainProvider(viewer: Cesium.Viewer, ionToken?: str
     console.warn('[Terrain] No Cesium Ion token configured in API Vault. Terrain is flat ellipsoid. Set the token in API Vault for real terrain and ocean detection.');
   }
 
-  viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
-  if (viewer.scene?.globe) {
-    viewer.scene.globe.depthTestAgainstTerrain = true;
+  if (!viewer.isDestroyed()) {
+    viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
+    if (viewer.scene?.globe) {
+      // Avoid clipping/blacking out globe tiles and ground-clamped entities on flat ellipsoid
+      viewer.scene.globe.depthTestAgainstTerrain = false;
+    }
+    throttledRender(viewer);
   }
   return false;
 }
@@ -105,10 +157,11 @@ export function addBaseImagery(viewer: Cesium.Viewer, type: string, replace = fa
     }
     baseLayers.clear();
   }
-  const layer = createImageryLayer(type);
+  const layer = createImageryLayer(type, viewer);
   // Base map must always be at the very bottom (index 0)
   layers.add(layer, 0);
   baseLayers.add(layer);
+  throttledRender(viewer);
   return layer;
 }
 
@@ -128,9 +181,10 @@ export function removeBaseImagery(viewer: Cesium.Viewer) {
  */
 export function replaceBaseImagery(viewer: Cesium.Viewer, type: string) {
   removeBaseImagery(viewer);
-  const layer = createImageryLayer(type);
+  const layer = createImageryLayer(type, viewer);
   viewer.scene.imageryLayers.add(layer, 0);
   baseLayers.add(layer);
+  throttledRender(viewer);
   return layer;
 }
 
@@ -141,7 +195,7 @@ export function crossfadeImagery(viewer: Cesium.Viewer, type: string, durationMs
   const layers = viewer.scene.imageryLayers;
   const token = ++crossfadeToken;
 
-  const next = createImageryLayer(type);
+  const next = createImageryLayer(type, viewer);
   // Insert the new base map right above any previous base (index 1) so it
   // sits below data overlays and crossfades over the old base.
   layers.add(next, 1);

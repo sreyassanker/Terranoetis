@@ -61,8 +61,8 @@ export function createUnifiedTimer() {
     if (!Number.isFinite(minDelay)) return; // No enabled tasks
 
     const isHidden = typeof document !== 'undefined' && document.hidden;
-    if (isHidden && minDelay < 1000) {
-      minDelay = 1000;
+    if (isHidden && minDelay < 5000) {
+      minDelay = 5000;
     }
 
     const hasAnimationTask = tasks.some(t => t.enabled && t.intervalMs <= 16);

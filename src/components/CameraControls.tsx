@@ -206,17 +206,7 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive, rightOffs
   const resetView = useCallback(() => {
     if (!viewer || viewer.isDestroyed()) return;
     const cam = viewer.camera;
-    const center = cam.pickEllipsoid(
-      new Cesium.Cartesian2(viewer.canvas.clientWidth / 2, viewer.canvas.clientHeight / 2),
-      viewer.scene.globe.ellipsoid,
-    );
-    const dest = center
-      ? Cesium.Cartesian3.fromDegrees(
-          Cesium.Math.toDegrees(Cesium.Cartographic.fromCartesian(center).longitude),
-          Cesium.Math.toDegrees(Cesium.Cartographic.fromCartesian(center).latitude),
-          25000000,
-        )
-      : Cesium.Cartesian3.fromDegrees(78, 22, 25000000);
+    const dest = Cesium.Cartesian3.fromDegrees(78, 22, 22000000);
     cam.flyTo({
       destination: dest,
       orientation: {
@@ -227,6 +217,7 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive, rightOffs
       duration: 1.6,
       easingFunction: Cesium.EasingFunction.CUBIC_IN_OUT,
     });
+    viewer.scene.requestRender();
   }, [viewer]);
 
   const toggleSceneMode = useCallback(() => {
@@ -246,11 +237,27 @@ export function CameraControls({ viewer, onTogglePegman, pegmanActive, rightOffs
     const carto = picked
       ? Cesium.Cartographic.fromCartesian(picked)
       : cam.positionCartographic;
-    const lon = Cesium.Math.toDegrees(carto.longitude);
-    const lat = Cesium.Math.toDegrees(carto.latitude);
-    const height = Math.max(1000, cam.positionCartographic.height);
+    const rawLon = carto ? Cesium.Math.toDegrees(carto.longitude) : 78;
+    const rawLat = carto ? Cesium.Math.toDegrees(carto.latitude) : 22;
+    const lon = Number.isFinite(rawLon) ? rawLon : 78;
+    const lat = Number.isFinite(rawLat) ? rawLat : 22;
+    const rawH = cam.positionCartographic?.height;
+    const height = Number.isFinite(rawH) ? Math.max(1000, Math.min(MAX_HEIGHT, rawH)) : 22000000;
     const heading = cam.heading;
     const pitch = cam.pitch;
+
+    // If scene3DOnly is true, Cesium cannot morph to 2D safely (causes 0,0 / 4.2M km glitch).
+    if ((viewer.scene as unknown as { scene3DOnly?: boolean }).scene3DOnly) {
+      cam.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 },
+        duration: 0.75,
+        easingFunction: Cesium.EasingFunction.CUBIC_IN_OUT,
+      });
+      setSceneMode(prev => (prev === '3D' ? '2D' : '3D'));
+      viewer.scene.requestRender();
+      return;
+    }
 
     const was2D = viewer.scene.mode === Cesium.SceneMode.SCENE2D;
     if (was2D) {

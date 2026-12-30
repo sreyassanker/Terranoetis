@@ -9,6 +9,7 @@
 
 import * as Cesium from 'cesium';
 import { sanitizeGlsl } from '../components/kaggle/gpu/cesiumRuntime';
+import { throttledRender } from '@/lib/throttledRender';
 
 export type SensorStyleId = 'normal' | 'crt' | 'nvg' | 'flir' | 'noir' | 'snow' | 'cyberpunk';
 
@@ -223,10 +224,22 @@ export const SENSOR_STYLES: SensorStyleDef[] = [
   },
 ];
 
+const CSS_FALLBACKS: Record<SensorStyleId, string> = {
+  normal: '',
+  nvg: 'grayscale(1) sepia(1) hue-rotate(70deg) saturate(3.2) contrast(1.25) brightness(1.05)',
+  crt: 'contrast(1.15) saturate(1.15) brightness(0.95)',
+  flir: 'grayscale(1) invert(1) sepia(1) hue-rotate(190deg) saturate(4) contrast(1.4)',
+  noir: 'grayscale(1) contrast(1.45) brightness(0.95)',
+  snow: 'brightness(1.12) saturate(0.65) hue-rotate(10deg)',
+  cyberpunk: 'saturate(1.9) contrast(1.2) hue-rotate(-18deg)',
+};
+
 /**
  * SensorStyles — manages a single active PostProcessStage on a Cesium viewer.
  * Only one style is enabled at a time; toggling swaps the stage out.
  * Timed stages (CRT, NVG, Snow) get a `time` uniform updated each frame.
+ * Always triggers a render in `requestRenderMode: true` scenes and falls back
+ * to a CSS filter on the canvas if WebGL PostProcessStage fails.
  */
 export class SensorStyles {
   private viewer: Cesium.Viewer;
@@ -246,6 +259,12 @@ export class SensorStyles {
     return this.activeId;
   }
 
+  private applyCssFilter(id: SensorStyleId): void {
+    const canvas = this.viewer?.scene?.canvas;
+    if (!canvas) return;
+    canvas.style.filter = CSS_FALLBACKS[id] || '';
+  }
+
   private onPostRender(): void {
     if (this.destroyed || !this.stage) return;
     const t = performance.now() / 1000;
@@ -259,23 +278,42 @@ export class SensorStyles {
   }
 
   set(id: SensorStyleId): void {
-    if (this.destroyed) return;
+    if (this.destroyed || this.viewer.isDestroyed()) return;
     if (id === this.activeId) return;
     const def = SENSOR_STYLES.find(s => s.id === id) ?? SENSOR_STYLES[0];
     if (this.stage) {
-      this.viewer.scene.postProcessStages.remove(this.stage);
+      try {
+        this.viewer.scene.postProcessStages.remove(this.stage);
+      } catch {
+        /* ignore */
+      }
       this.stage = null;
     }
     this.activeId = def.id;
+    this.applyCssFilter('normal');
+
     if (def.id !== 'normal' && def.frag) {
-      const uniforms: Record<string, unknown> = {};
-      if (def.frag.includes('time')) uniforms.time = 0;
-      this.stage = new Cesium.PostProcessStage({
-        fragmentShader: sanitizeGlsl(def.frag),
-        uniforms,
-      });
-      this.viewer.scene.postProcessStages.add(this.stage);
+      try {
+        const uniforms: Record<string, unknown> = {};
+        if (def.frag.includes('time')) uniforms.time = performance.now() / 1000;
+        const stage = new Cesium.PostProcessStage({
+          name: `terranoetis_sensor_${def.id}`,
+          fragmentShader: sanitizeGlsl(def.frag),
+          uniforms,
+        });
+        stage.enabled = true;
+        this.viewer.scene.postProcessStages.add(stage);
+        this.stage = stage;
+      } catch (err) {
+        console.warn(`[SensorStyles] WebGL PostProcessStage failed for "${def.id}", using CSS fallback:`, err);
+        this.applyCssFilter(def.id);
+      }
     }
+
+    // Crucial: viewer runs with requestRenderMode:true, so swapping a
+    // PostProcessStage won't become visible until a frame is requested.
+    this.viewer.scene.requestRender();
+    throttledRender(this.viewer);
   }
 
   toggle(id: SensorStyleId): SensorStyleId {
@@ -290,10 +328,17 @@ export class SensorStyles {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    if (this.stage) {
-      this.viewer.scene.postProcessStages.remove(this.stage);
+    this.applyCssFilter('normal');
+    if (this.stage && !this.viewer.isDestroyed()) {
+      try {
+        this.viewer.scene.postProcessStages.remove(this.stage);
+      } catch {
+        /* ignore */
+      }
       this.stage = null;
     }
-    this.viewer.scene.postRender.removeEventListener(this.postRenderHandler);
+    if (!this.viewer.isDestroyed()) {
+      this.viewer.scene.postRender.removeEventListener(this.postRenderHandler);
+    }
   }
 }

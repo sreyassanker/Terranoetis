@@ -59,7 +59,7 @@ export async function fetchWalkingRoute(
 ): Promise<OSRMResult> {
   const url = `${OSRM_BASE}/route/v1/walking/${fromLon},${fromLat};${toLon},${toLat}?overview=full&geometries=polyline&steps=true&alternatives=false`;
   try {
-    const resp = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    const resp = await fetch(url, { signal: AbortSignal.timeout(10000) });
     if (!resp.ok) return { steps: [], totalDistance: 0, totalDuration: 0, polyline: [], error: `HTTP ${resp.status}` };
     const data = await resp.json();
     if (!data.routes?.length) return { steps: [], totalDistance: 0, totalDuration: 0, polyline: [], error: 'No route found' };
