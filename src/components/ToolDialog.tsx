@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
   Play, Loader2, Check, AlertCircle, MapPin, Clock, Filter, Database,
   BookOpen, X, Info, Layers, Activity, Zap, Trash2, TrendingUp, FileDown,
