@@ -895,7 +895,7 @@ export default function CinematicDirector({
           iconColor="#60a5fa"
           titleColor="#93c5fd"
           onClose={onClose}
-          style={{ maxHeight: 'calc(100vh - 80px)' }}
+          style={{ maxHeight: 'calc(100vh - 80px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
         >
           {/* Tab Navigation */}
           <div style={{
@@ -944,7 +944,7 @@ export default function CinematicDirector({
             </button>
           </div>
 
-          <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, overflowY: 'auto', maxHeight: 'calc(100vh - 170px)' }}>
+          <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12, flex: 1, minHeight: 0, overflowY: 'auto' }}>
 
             {/* ═══ TAB 1: SHOWCASE & LIVE EVENT TOURS ═══ */}
             {activeTab === 'showcase' && (
@@ -994,10 +994,10 @@ export default function CinematicDirector({
                             {path.category}
                           </span>
                         </div>
-                        <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 4, lineHeight: 1.4 }}>
+                        <div style={{ fontSize: 10, color: '#cbd5e1', marginTop: 4, lineHeight: 1.4 }}>
                           {path.description}
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 9, color: 'var(--text-muted)', marginTop: 6 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 9, color: '#94a3b8', marginTop: 6 }}>
                           <span>⏱ {path.duration}s duration · 📍 {path.waypoints.length} waypoints</span>
                           {path.isCustom && (
                             <div style={{ display: 'flex', gap: 4 }} onClick={e => e.stopPropagation()}>
@@ -1539,8 +1539,10 @@ export default function CinematicDirector({
               </div>
             )}
 
-            {/* ═══ UNIVERSAL PLAYBACK & SCRUBBER DOCK ═══ */}
-            <div style={{ borderTop: '1px solid var(--subtle-border)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          </div>
+
+          {/* ═══ UNIVERSAL PLAYBACK & SCRUBBER DOCK (pinned visible at 700px) ═══ */}
+          <div style={{ borderTop: '1px solid var(--subtle-border)', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0, background: 'var(--input-bg)' }}>
               {/* Transport Buttons */}
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <button
@@ -1662,8 +1664,6 @@ export default function CinematicDirector({
                   {currentNarration}
                 </div>
               )}
-            </div>
-
           </div>
         </Panel>
       </div>

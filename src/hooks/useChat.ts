@@ -424,7 +424,23 @@ export function useChat(
         signal: abortController.signal,
       });
 
-      if (!resp.ok) throw new Error(`Agent request failed (${resp.status})`);
+      if (!resp.ok) {
+        let serverMsg = `Agent request failed (${resp.status})`;
+        try {
+          const errBody = await resp.json() as { error?: string; details?: Array<{ path?: string; message?: string }> };
+          if (errBody?.details?.length) {
+            const detailText = errBody.details.map(d => (d.path ? `${d.path}: ${d.message}` : d.message)).filter(Boolean).join('; ');
+            serverMsg = `${errBody.error || 'Validation failed'} (${detailText})`;
+          } else if (errBody?.error) {
+            serverMsg = errBody.error;
+          }
+        } catch {
+          /* ignore non-JSON error body */
+        }
+        const httpErr = new Error(serverMsg) as Error & { status?: number };
+        httpErr.status = resp.status;
+        throw httpErr;
+      }
 
       const reader = resp.body?.getReader();
       if (!reader) throw new Error('No response body');
@@ -698,12 +714,23 @@ patchStreamingMsg(m => ({ content: `${m.content}\n\n[ERROR] Server error: ${serv
         }
       } else {
         const errDetail = e instanceof Error ? e.message : String(e);
-        const fallback = await generateLocalResponse(userMsg, null);
-        const notice = `${fallback}\n\n*Diagnostics: ${errDetail}*`;
-        if (streamingMsgId !== null) {
-          patchStreamingMsg(m => ({ content: `${m.content ? `${m.content}\n\n` : ''}${notice}` }));
+        const httpStatus = (e as { status?: number } | null)?.status;
+        // Never show the misleading "Backend Offline" notice for 4xx client/validation errors.
+        if (typeof httpStatus === 'number' && httpStatus >= 400 && httpStatus < 500) {
+          const notice = `> ⚠️ **Request Error (HTTP ${httpStatus})**\n\n${errDetail}\n\nPlease adjust your query or selection and try again.`;
+          if (streamingMsgId !== null) {
+            patchStreamingMsg(m => ({ content: `${m.content ? `${m.content}\n\n` : ''}${notice}` }));
+          } else {
+            addMessage({ id: nextAiMsgIdRef.current++, role: 'assistant', content: notice });
+          }
         } else {
-          addMessage({ id: nextAiMsgIdRef.current++, role: 'assistant', content: notice });
+          const fallback = await generateLocalResponse(userMsg, null);
+          const notice = `${fallback}\n\n*Diagnostics: ${errDetail}*`;
+          if (streamingMsgId !== null) {
+            patchStreamingMsg(m => ({ content: `${m.content ? `${m.content}\n\n` : ''}${notice}` }));
+          } else {
+            addMessage({ id: nextAiMsgIdRef.current++, role: 'assistant', content: notice });
+          }
         }
       }
     }

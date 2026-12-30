@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { GitFork, Crosshair, Bot, Play, Pause, Trash2, Clock, MapPin, Activity, Wind, Waves, Flame, Anchor, Plane, Zap, Sliders } from 'lucide-react';
 import Panel from '@/components/ui/Panel';
 
@@ -50,6 +50,17 @@ export const ForkPanel: React.FC<ForkPanelProps> = ({
   onClose,
   zIndex = 110,
 }) => {
+  useEffect(() => {
+    if (!onClose || forks.length === 0) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, forks.length]);
+
   if (forks.length === 0) return null;
 
   return (
@@ -74,7 +85,7 @@ export const ForkPanel: React.FC<ForkPanelProps> = ({
             {forks.length} Active
           </span>
         }
-        style={{ maxHeight: 'calc(100vh - 140px)', overflowY: 'auto' }}
+        style={{ maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}
       >
         <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 10 }}>
           {forks.map(fork => {

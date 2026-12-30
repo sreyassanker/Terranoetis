@@ -410,7 +410,7 @@ export default function MemoryExplorer({ onClose }: MemoryExplorerProps) {
                   </div>
                   <div style={{ display: 'flex', gap: 12, fontSize: 8, color: 'var(--text-muted)' }}>
                     <span>Successes: {p.successCount}</span>
-                    {p.avgLatency !== undefined && <span>Avg Latency: {p.avgLatency.toFixed(0)}ms</span>}
+                    {p.avgLatency !== undefined && <span>Avg Latency: {Math.abs(Math.round(p.avgLatency)) === 0 ? 0 : Math.round(p.avgLatency)}ms</span>}
                   </div>
                 </div>
               ))

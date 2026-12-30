@@ -9,7 +9,7 @@ export const askSchema = z.object({
   userId: z.string().optional(),
   tier: z.enum(['local', 'flash', 'pro']).optional(),
   model: z.string().optional(),
-  studyAreaAction: z.enum(['draw', 'detected', 'skip']).optional(),
+  studyAreaAction: z.enum(['draw', 'detected', 'skip', 'global']).optional(),
   // Audit C8: client signals a regeneration so the server does not record a
   // duplicate user turn into conversation memory.
   regen: z.boolean().optional(),
