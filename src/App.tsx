@@ -13325,7 +13325,8 @@ case 'openPanel':
 
             const getCategoryBadge = (item: IntelFeedItem) => {
               if (item.type === 'fused') return { label: 'FUSED CRISIS', bg: 'rgba(239,68,68,0.25)', border: 'rgba(239,68,68,0.5)', color: '#f87171' };
-              if (item.type === 'earthquake' || item.type === 'seismic' || item.type === 'disaster') return { label: 'SEISMIC', bg: 'rgba(245,158,11,0.2)', border: 'rgba(245,158,11,0.4)', color: '#fbbf24' };
+              if (item.type === 'earthquake' || item.type === 'seismic') return { label: 'SEISMIC', bg: 'rgba(245,158,11,0.2)', border: 'rgba(245,158,11,0.4)', color: '#fbbf24' };
+              if (item.type === 'disaster') return { label: 'DISASTER', bg: 'rgba(249,115,22,0.2)', border: 'rgba(249,115,22,0.4)', color: '#fb923c' };
               if (item.type === 'fire' || item.type === 'wildfire') return { label: 'WILDFIRE', bg: 'rgba(249,115,22,0.2)', border: 'rgba(249,115,22,0.4)', color: '#fb923c' };
               if (item.type === 'storm' || item.type === 'cyclone' || item.type === 'hurricane') return { label: 'STORM', bg: 'rgba(6,182,212,0.2)', border: 'rgba(6,182,212,0.4)', color: '#22d3ee' };
               if (item.type === 'flood') return { label: 'FLOOD', bg: 'rgba(59,130,246,0.2)', border: 'rgba(59,130,246,0.4)', color: '#60a5fa' };
