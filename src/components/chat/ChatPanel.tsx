@@ -321,9 +321,9 @@ export function ChatPanel({
     setTimeout(() => setPdfExporting(false), 500);
   };
 
-  if (!showAI) return null;
-
   const isLight = useIsLightTheme();
+
+  if (!showAI) return null;
 
   return (
     <div
