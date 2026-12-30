@@ -258,7 +258,7 @@ export default React.memo(function ChangeCardPanel({ show, onClose, zIndex = 110
 
           {/* Dates */}
           <div className="study-section-title">
-            <Calendar size={10} style={{ marginRight: 4, verticalAlign: 'middle' }} /> Compare Dates (YYYY-MM-DD)
+            <Calendar size={10} style={{ marginRight: 4, verticalAlign: 'middle' }} /> Compare Dates (locale format)
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
             <div style={{ padding: 6, borderRadius: 6, border: '1px solid rgba(239,68,68,0.25)', background: 'rgba(239,68,68,0.05)' }}>
