@@ -66,11 +66,13 @@ function destinationPoint(lat: number, lon: number, distKm: number, bearing: num
 export async function routeBetween(a: LatLon, b: LatLon): Promise<RouteResult> {
   try {
     const url = `${OSRM_BASE}/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`;
-    const res = await fetch(url);
-    const j = await res.json();
-    if (j.code === 'Ok' && j.routes?.length) {
-      const rt = j.routes[0];
-      return { coords: rt.geometry.coordinates, distanceM: rt.distance, durationS: rt.duration };
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (res.ok) {
+      const j = await res.json();
+      if (j.code === 'Ok' && j.routes?.length) {
+        const rt = j.routes[0];
+        return { coords: rt.geometry.coordinates, distanceM: rt.distance, durationS: rt.duration };
+      }
     }
   } catch {
     /* fall through to straight-line */

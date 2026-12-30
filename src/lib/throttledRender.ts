@@ -43,8 +43,16 @@ export function throttledRender(viewer?: Cesium.Viewer | null): void {
   // rasterising a globe nobody can see, so the tab burns a core indefinitely.
   // The queued rAF above fires on the first frame after the tab is visible
   // again, so waiting costs nothing.
-  if (document.visibilityState !== 'hidden') {
+  if (typeof document !== 'undefined' && document.visibilityState !== 'hidden') {
     fallbackTimer = setTimeout(doRender, FALLBACK_TIMEOUT_MS);
+  }
+}
+
+export function cancelThrottledRender(): void {
+  pending = false;
+  if (fallbackTimer) {
+    clearTimeout(fallbackTimer);
+    fallbackTimer = null;
   }
 }
 

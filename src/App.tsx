@@ -708,7 +708,45 @@ const EXTRA_GEO: Array<{ name: string; lat: number; lon: number }> = [
   { name: 'Caribbean', lat: 18.0, lon: -72.0 },
 ];
 
-const LOCAL_SEARCH_INDEX: Array<LocalSearchResult & { searchText: string }> = CITY_DATA.map(city => ({
+const EXTRA_SEARCH_CITIES: Array<{ name: string; country: string; lat: number; lon: number }> = [
+  { name: 'San Francisco', country: 'USA', lat: 37.7749, lon: -122.4194 },
+  { name: 'Seattle', country: 'USA', lat: 47.6062, lon: -122.3321 },
+  { name: 'Boston', country: 'USA', lat: 42.3601, lon: -71.0589 },
+  { name: 'Miami', country: 'USA', lat: 25.7617, lon: -80.1918 },
+  { name: 'San Diego', country: 'USA', lat: 32.7157, lon: -117.1611 },
+  { name: 'Washington, D.C.', country: 'USA', lat: 38.9072, lon: -77.0369 },
+  { name: 'Austin', country: 'USA', lat: 30.2672, lon: -97.7431 },
+  { name: 'Denver', country: 'USA', lat: 39.7392, lon: -104.9903 },
+  { name: 'Las Vegas', country: 'USA', lat: 36.1699, lon: -115.1398 },
+  { name: 'Atlanta', country: 'USA', lat: 33.7490, lon: -84.3880 },
+  { name: 'Toronto', country: 'Canada', lat: 43.6532, lon: -79.3832 },
+  { name: 'Vancouver', country: 'Canada', lat: 49.2827, lon: -123.1207 },
+  { name: 'Sydney', country: 'Australia', lat: -33.8688, lon: 151.2093 },
+  { name: 'Melbourne', country: 'Australia', lat: -37.8136, lon: 144.9631 },
+  { name: 'Auckland', country: 'New Zealand', lat: -36.8485, lon: 174.7633 },
+  { name: 'Dubai', country: 'UAE', lat: 25.2048, lon: 55.2708 },
+  { name: 'Berlin', country: 'Germany', lat: 52.5200, lon: 13.4050 },
+  { name: 'Rome', country: 'Italy', lat: 41.9028, lon: 12.4964 },
+  { name: 'Amsterdam', country: 'Netherlands', lat: 52.3676, lon: 4.9041 },
+  { name: 'Barcelona', country: 'Spain', lat: 41.3874, lon: 2.1686 },
+  { name: 'Zurich', country: 'Switzerland', lat: 47.3769, lon: 8.5417 },
+  { name: 'Vienna', country: 'Austria', lat: 48.2082, lon: 16.3738 },
+  { name: 'Dublin', country: 'Ireland', lat: 53.3498, lon: -6.2603 },
+  { name: 'Stockholm', country: 'Sweden', lat: 59.3293, lon: 18.0686 },
+  { name: 'Taipei', country: 'Taiwan', lat: 25.0330, lon: 121.5654 },
+  { name: 'Kyoto', country: 'Japan', lat: 35.0116, lon: 135.7681 },
+  { name: 'Pune', country: 'India', lat: 18.5204, lon: 73.8567 },
+  { name: 'Ahmedabad', country: 'India', lat: 23.0225, lon: 72.5714 },
+  { name: 'Jaipur', country: 'India', lat: 26.9124, lon: 75.7873 },
+  { name: 'Cape Town', country: 'South Africa', lat: -33.9249, lon: 18.4241 },
+  { name: 'Johannesburg', country: 'South Africa', lat: -26.2041, lon: 28.0473 },
+  { name: 'Nairobi', country: 'Kenya', lat: -1.2921, lon: 36.8219 },
+];
+
+const LOCAL_SEARCH_INDEX: Array<LocalSearchResult & { searchText: string }> = [
+  ...CITY_DATA,
+  ...EXTRA_SEARCH_CITIES,
+].map(city => ({
   name: `${city.name}, ${city.country}`,
   lat: city.lat,
   lon: city.lon,
@@ -865,15 +903,22 @@ function parseCoordinateQuery(query: string): LocalSearchResult | null {
 function findLocalLocationMatches(query: string, limit = 6): LocalSearchResult[] {
   const normalized = normalizeLocationQuery(query);
   if (!normalized) return [];
+  const parts = normalized.split(' ').filter(Boolean);
 
   const scoreEntry = (entry: (typeof LOCAL_SEARCH_INDEX)[number]) => {
+    const tokens = entry.searchText.split(' ').filter(Boolean);
     let score = 0;
     if (entry.searchText === normalized) score += 100;
     if (entry.searchText.startsWith(normalized)) score += 60;
     if (entry.searchText.includes(normalized)) score += 30;
-    for (const part of normalized.split(' ')) {
-      if (!part) continue;
-      if (entry.searchText.includes(part)) score += 8;
+    if (parts.length > 1) {
+      // For multi-word queries (e.g. "San Francisco"), require every token to match
+      // a word prefix so "san" alone cannot falsely match "Santiago, Chile".
+      const allPrefixMatch = parts.every(p => tokens.some(t => t.startsWith(p)));
+      if (allPrefixMatch) score += 45;
+      else if (score < 30) return 0;
+    } else if (tokens.some(t => t.startsWith(parts[0]))) {
+      score += 12;
     }
     return score;
   };
@@ -3068,7 +3113,7 @@ export default function App() {
       v.scene.postProcessStages.ambientOcclusion.enabled = false;
     }
     v.scene.globe.enableLighting = true;
-    v.scene.globe.depthTestAgainstTerrain = true;
+    v.scene.globe.depthTestAgainstTerrain = false; // Enabled only when real terrain loads in applyTerrainProvider
     v.scene.highDynamicRange = true;
     v.scene.globe.atmosphereLightIntensity = 30.0;
     v.scene.globe.lightingFadeOutDistance = 8e6;
@@ -3226,8 +3271,10 @@ export default function App() {
       if (now - lastCamTime < 100) return;
       lastCamTime = now;
       const c = v.camera.positionCartographic;
+      if (!c) return;
       const latRaw = Cesium.Math.toDegrees(c.latitude);
       const lonRaw = Cesium.Math.toDegrees(c.longitude);
+      if (!Number.isFinite(latRaw) || !Number.isFinite(lonRaw)) return;
       setCameraLat(Math.abs(latRaw).toFixed(4));
       setCameraLon(Math.abs(lonRaw).toFixed(4));
       setCameraLatDir(latRaw >= 0 ? 'N' : 'S');
@@ -3372,11 +3419,12 @@ export default function App() {
                 const [a, b] = next;
                 routeBetween(a, b).then(res => {
                   const v = viewerRef.current;
-                  if (!v) return;
+                  if (!v || v.isDestroyed()) return;
                   navEntitiesRef.current.push(drawNavPolyline(v, res.coords, '#22d3ee'));
                   navEntitiesRef.current.push(drawNavMarker(v, a, '#22d3ee', 'Start'));
                   navEntitiesRef.current.push(drawNavMarker(v, b, '#22d3ee', 'End'));
                   setRouteResult(res);
+                  throttledRender(v);
                 }).catch(() => setRouteResult(null));
               }
             } else {
@@ -4635,15 +4683,21 @@ export default function App() {
         duration: options?.duration ?? 2.5,
       });
     } else {
-      v.flyTo(marker, {
-        offset: new Cesium.HeadingPitchRange(
-          Cesium.Math.toRadians(20),
-          Cesium.Math.toRadians(-90),
-          range,
-        ),
+      // Explicit ellipsoid-safe altitude above terrain/ellipsoid so searches
+      // like "Tokyo" never fly underground via clamped-entity bounding spheres.
+      const safeAlt = Math.max(range, 2000);
+      v.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(lon, lat, safeAlt),
+        orientation: {
+          heading: 0,
+          pitch: Cesium.Math.toRadians(-90),
+          roll: 0,
+        },
         duration: options?.duration ?? 2.5,
+        easingFunction: Cesium.EasingFunction.CUBIC_IN_OUT,
       });
     }
+    throttledRender(v);
   }, []);
 
   const trackSatellite = useCallback((sat: { id: string; name: string; lat: number; lon: number; altitude: number; tle1: string; tle2: string }) => {
@@ -5487,6 +5541,7 @@ export default function App() {
 
     const mapType = type === 'satellite' ? 'satellite' : 'earth';
     replaceBaseImagery(v, mapType);
+    throttledRender(v);
   }, [cesiumIonToken, activeImagery]);
 
   /* ═════════════════════════════════════════════════════════════════
@@ -9660,6 +9715,7 @@ showNotification(`Enabled ${layersRef.current.filter(l=>l.on).length} layers`, '
 
       flightDrRef.current?.clear();
       aisTrackerRef.current?.clear();
+      setActiveEvents(0);
 
       setInfoEntity(null);
       entityTrackerRef.current?.untrack();
