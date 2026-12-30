@@ -515,7 +515,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                 <Cpu size={18} />
               </div>
               <div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--panel-solid)' }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>
                   {deviceSpecs.cpu} {deviceSpecs.isAppleSilicon && <span style={{ color: '#38bdf8', fontSize: 11, marginLeft: 4 }}>(Metal GPU Accelerated)</span>}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
@@ -981,7 +981,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--panel-solid)' }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>
                         {repo.id}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>
@@ -1127,7 +1127,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                   >
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', fontFamily: 'monospace' }}>
                           {model.filename}
                         </span>
                         {isActive && (
@@ -1225,7 +1225,7 @@ export const LocalAiHub: React.FC<LocalAiHubProps> = ({ token }) => {
                         }} />
                         <div style={{ minWidth: 0, overflow: 'hidden' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>
+                            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', fontFamily: 'monospace' }}>
                               {model.filename}
                             </span>
                             {isActive && (

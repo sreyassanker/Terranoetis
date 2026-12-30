@@ -533,7 +533,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {/* Architecture proposals section */}
           <div>
-            <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Layers size={15} style={{ color: '#818cf8' }} />
               <span>Pipeline &amp; Architecture Proposals</span>
               <span style={{ fontSize: 11, padding: '1px 6px', borderRadius: 4, background: 'rgba(129, 140, 248, 0.15)', color: '#818cf8' }}>
@@ -670,7 +670,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
 
           {/* Intent proposals section */}
           <div style={{ marginTop: 12 }}>
-            <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Brain size={15} style={{ color: '#a78bfa' }} />
               <span>Intent Classification Proposals</span>
               <span style={{ fontSize: 11, padding: '1px 6px', borderRadius: 4, background: 'rgba(167, 139, 250, 0.15)', color: '#a78bfa' }}>
@@ -787,7 +787,7 @@ export const EvolutionHub: React.FC<EvolutionHubProps> = ({ token, onDataChange 
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <Cpu size={16} style={{ color: '#38bdf8' }} />
-                        <strong style={{ fontSize: 13, color: 'var(--panel-solid)' }}>{arm.arm}</strong>
+                        <strong style={{ fontSize: 13, color: 'var(--text)' }}>{arm.arm}</strong>
                       </div>
                       <span style={{
                         fontSize: 11,

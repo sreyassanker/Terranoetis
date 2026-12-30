@@ -561,7 +561,7 @@ module.exports.init = function(api) {
 
                       <div style={{ flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--panel-solid)' }}>
+                          <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
                             {p.name}
                           </span>
                           <span style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'var(--subtle-bg)', color: 'var(--text-secondary)' }}>
@@ -827,7 +827,7 @@ module.exports.init = function(api) {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                       <div>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--panel-solid)' }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
                           {tpl.name}
                         </div>
                         <div style={{ fontSize: 11, color: '#38bdf8', marginTop: 2 }}>
@@ -1357,7 +1357,7 @@ module.exports.init = function(api) {
             </div>
 
             <div style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>
-              Are you sure you want to delete <strong style={{ color: 'var(--panel-solid)' }}>{pluginToDelete.name}</strong>?
+              Are you sure you want to delete <strong style={{ color: 'var(--text)' }}>{pluginToDelete.name}</strong>?
               <div style={{
                 marginTop: 10,
                 padding: '8px 12px',

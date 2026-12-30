@@ -7,9 +7,20 @@ interface Props {
   onSelect: (id: SensorStyleId) => void;
 }
 
-const STORAGE_KEY = 'terranoetis.sensorWidget.v2';
+const STORAGE_KEY = 'terranoetis.sensorWidget.v3';
 
 interface SavedState { x: number; y: number; locked: boolean }
+
+function defaultPos(): { x: number; y: number } {
+  // Position cleanly on the lower-left area of the globe canvas:
+  // below the 64px header, clear of top-right panels/menus, clear of camera controls,
+  // and clear of the 280px expanded sidebar when viewport allows.
+  const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const h = typeof window !== 'undefined' ? window.innerHeight : 720;
+  const x = w >= 900 ? 296 : 16;
+  const y = Math.max(80, h - 104);
+  return { x, y };
+}
 
 function loadState(): SavedState {
   try {
@@ -21,7 +32,8 @@ function loadState(): SavedState {
       }
     }
   } catch { /* ignore */ }
-  return { x: window.innerWidth - 64, y: 12, locked: false };
+  const d = defaultPos();
+  return { x: d.x, y: d.y, locked: false };
 }
 
 const STYLE_HUE: Record<string, number> = { normal: 180, crt: 0, nvg: 120, flir: 30, noir: 0, snow: 200, cyberpunk: 300 };
@@ -104,7 +116,12 @@ export default function SensorStyleWidget({ activeStyle, onSelect }: Props) {
       </div>
 
       {open && (
-        <div className="sensor-widget-panel">
+        <div
+          className="sensor-widget-panel"
+          style={pos.y > (typeof window !== 'undefined' ? window.innerHeight : 720) / 2
+            ? { position: 'absolute', bottom: 'calc(100% + 6px)', left: 0 }
+            : undefined}
+        >
           {SENSOR_STYLES.map(s => {
             const isActive = activeStyle === s.id;
             const hue = STYLE_HUE[s.id] ?? 200;
@@ -117,8 +134,8 @@ export default function SensorStyleWidget({ activeStyle, onSelect }: Props) {
                 onClick={() => onSelect(s.id)}
                 style={{
                   color: isActive ? `hsl(${hue}, ${sat}%, 88%)` : 'var(--text)',
-                  background: isActive ? `hsl(${hue}, ${sat}%, 18%)` : 'rgba(255, 255, 255, 0.04)',
-                  border: isActive ? `1px solid hsl(${hue}, ${sat}%, 55%)` : '1px solid rgba(148, 163, 184, 0.15)',
+                  background: isActive ? `hsl(${hue}, ${sat}%, 18%)` : 'var(--subtle-bg)',
+                  border: isActive ? `1px solid hsl(${hue}, ${sat}%, 55%)` : '1px solid var(--subtle-border)',
                   boxShadow: isActive ? `0 0 10px hsla(${hue}, ${sat}%, 50%, 0.4)` : 'none',
                 }}
               >

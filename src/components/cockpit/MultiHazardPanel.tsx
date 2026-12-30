@@ -894,7 +894,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
       onClose={onClose}
       headerExtra={headerExtra}
       headerHeight="44px"
-      headerBackground="linear-gradient(135deg, rgba(139,92,246,0.2), rgba(139,92,246,0.15)), rgba(10,10,30,0.95)"
+      headerBackground="linear-gradient(135deg, rgba(139,92,246,0.2), rgba(139,92,246,0.15)), var(--panel)"
       style={{ background: 'transparent', backdropFilter: 'none', WebkitBackdropFilter: 'none' }}
     >
 
@@ -905,7 +905,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
             <div onClick={() => setAutoMode(!autoMode)}
               style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 6, fontSize: 10, fontWeight: 600,
                 color: autoMode ? 'var(--accent)' : 'var(--text-dim)', cursor: 'pointer', userSelect: 'none',
-                padding: '3px 6px', borderRadius: 4, background: 'rgba(10,10,30,0.92)', border: '1px solid var(--border)' }}>
+                padding: '3px 6px', borderRadius: 4, background: 'var(--subtle-bg)', border: '1px solid var(--border)' }}>
               <span style={{ width: 12, height: 12, borderRadius: 3, fontSize: 8, display: 'inline-flex',
                 alignItems: 'center', justifyContent: 'center', transition: 'all 0.15s',
                 background: autoMode ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.05)',
@@ -915,17 +915,17 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
               Auto (topo order)
             </div>
             {categories.map(cat => (
-              <div key={cat} style={{ marginBottom: 6, padding: '4px 6px', borderRadius: 4, background: 'rgba(10,10,30,0.92)', border: '1px solid var(--border)' }}>
+              <div key={cat} style={{ marginBottom: 6, padding: '4px 6px', borderRadius: 4, background: 'var(--subtle-bg)', border: '1px solid var(--border)' }}>
                 <div style={{ fontSize: 8, color: 'var(--text-secondary)', marginBottom: 4, textTransform: 'uppercase', fontWeight: 600 }}>{cat}</div>
                 {AVAILABLE_TOOLS.filter(t => t.category === cat).map(tool => {
                   const meta = TOOL_META[tool.name];
                   return (
                     <div key={tool.name} onClick={() => addTool(tool.name)}
                       style={{ padding: '3px 6px', fontSize: 9, cursor: 'pointer', borderRadius: 4, marginBottom: 2,
-                        display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(10,10,30,0.92)',
+                        display: 'flex', alignItems: 'center', gap: 4, background: 'var(--subtle-bg)',
                         border: '1px solid var(--border)', color: 'var(--text)', transition: 'all 0.15s' }}
                       onMouseEnter={e => (e.currentTarget.style.background = 'rgba(59,130,246,0.2)')}
-                      onMouseLeave={e => (e.currentTarget.style.background = 'rgba(10,10,30,0.92)')}
+                      onMouseLeave={e => (e.currentTarget.style.background = 'var(--subtle-bg)')}
                       title={tool.description}>
                       <span style={{ width: 18, height: 14, borderRadius: 3, fontSize: 7, fontWeight: 700,
                         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
@@ -941,7 +941,7 @@ export default function MultiHazardPanel({ onClose, bbox, studyAreaName, onSurfa
           </div>
 
           {/* Chain Builder */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0, background: 'rgba(10,10,30,0.92)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0, background: 'var(--subtle-bg)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
             <div style={{ padding: '6px 10px', borderBottom: '1px solid var(--border)', fontSize: 10, fontWeight: 600,
               color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
               <span>Chain</span>

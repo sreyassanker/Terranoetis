@@ -1091,7 +1091,7 @@ export function SimulatorConsole({
         zIndex: 600,
         width: 720,
         maxWidth: '94vw',
-        maxHeight: '90vh',
+        maxHeight: 'calc(100vh - 84px)',
         overflowY: 'auto',
       }}
     >
@@ -1104,7 +1104,7 @@ export function SimulatorConsole({
         onClose={onClose}
         forceDark
       >
-        <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 'calc(100vh - 134px)', overflowY: 'auto' }}>
           {/* Header Subtitle with active mode indicator */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <div style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.4 }}>

@@ -198,7 +198,20 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
     return fields.some(f => isFieldConfigured(f));
   }, [getKeyFields, isFieldConfigured]);
 
-  // Counts & Statistics
+  // Counts & Statistics — reconciled across Header, All/Active/Missing chips, and Domain badges
+  // so every count refers to the exact same unit (keyed API providers).
+  const keyedApis = useMemo(() => {
+    return apis.filter(api => getKeyFields(api).length > 0);
+  }, [apis, getKeyFields]);
+
+  const activeApiCount = useMemo(() => {
+    return keyedApis.filter(api => isApiConfigured(api)).length;
+  }, [keyedApis, isApiConfigured]);
+
+  const missingApiCount = useMemo(() => {
+    return Math.max(0, keyedApis.length - activeApiCount);
+  }, [keyedApis.length, activeApiCount]);
+
   const totalFields = useMemo(() => {
     const fields = new Set<string>();
     for (const api of apis) {
@@ -757,7 +770,7 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                   {isOnboarding ? 'Terranoetis API Vault — Initial Onboarding' : 'API Configuration & Credentials Vault'}
                 </h1>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/25 font-mono font-medium">
-                  {configuredCount}/{totalFields} Active
+                  {activeApiCount}/{keyedApis.length} Active
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
@@ -849,7 +862,7 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              All ({apis.length})
+              All ({keyedApis.length})
             </button>
             <button
               onClick={() => setFilterMode('configured')}
@@ -859,7 +872,7 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              Active ({configuredCount})
+              Active ({activeApiCount})
             </button>
             <button
               onClick={() => setFilterMode('missing')}
@@ -869,7 +882,7 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              Missing ({totalFields - configuredCount})
+              Missing ({missingApiCount})
             </button>
             <button
               onClick={() => setFilterMode('issues')}
@@ -917,12 +930,12 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
               }`}
             >
-              <div className="flex items-center gap-2.5 truncate">
-                <Layers size={14} className={selectedCategory === 'all' ? 'text-blue-400' : 'text-slate-500'} />
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <Layers size={14} className={selectedCategory === 'all' ? 'text-blue-400 shrink-0' : 'text-slate-500 shrink-0'} />
                 <span className="truncate">All Integrations</span>
               </div>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">
-                {apis.length}
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 shrink-0 ml-2">
+                {activeApiCount}/{keyedApis.length}
               </span>
             </button>
 
@@ -935,21 +948,21 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition ${
+                  className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition ${
                     isSelected
                       ? 'bg-gradient-to-r from-blue-600/20 to-blue-500/10 text-blue-300 border border-blue-500/30 font-semibold shadow-sm'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 truncate">
-                    <span className={isSelected ? 'text-blue-400' : 'text-slate-500'}>
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <span className={`shrink-0 ${isSelected ? 'text-blue-400' : 'text-slate-500'}`}>
                       {getCategoryIcon(cat)}
                     </span>
                     <span className="truncate">{cat}</span>
                   </div>
 
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded shrink-0 ${
                       stats.configured > 0
                         ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
                         : 'bg-slate-800 text-slate-500'
@@ -973,7 +986,7 @@ export function ApiVault({ isOpen, onClose, onSave, isOnboarding = false }: ApiV
                 onChange={e => setSelectedCategory(e.target.value)}
                 className="w-full bg-slate-900 text-slate-200 rounded-lg px-3 py-2 text-xs border border-slate-700"
               >
-                <option value="all">All Integrations ({apis.length})</option>
+                <option value="all">All Integrations ({activeApiCount}/{keyedApis.length})</option>
                 {categories.map(cat => {
                   const s = getCategoryStats(cat);
                   return (

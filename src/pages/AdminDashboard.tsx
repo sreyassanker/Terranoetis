@@ -250,13 +250,13 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 2, padding: '8px 16px', borderBottom: '1px solid var(--subtle-border)', overflowX: 'auto' }}>
+        <div style={{ display: 'flex', gap: 2, padding: '8px 12px', borderBottom: '1px solid var(--subtle-border)', overflowX: 'auto', flexWrap: 'wrap' }}>
           {(['home', 'local-ai', 'metrics', 'audit', 'plugins', 'health', 'evolution'] as Tab[]).map(t => (
             <button key={t} onClick={() => setTab(t)}
               style={{
-                padding: '8px 14px', borderRadius: '6px 6px 0 0', border: 'none',
+                padding: '7px 10px', borderRadius: '6px 6px 0 0', border: 'none',
                 background: tab === t ? 'rgba(59,130,246,0.15)' : 'transparent',
-                color: tab === t ? '#60a5fa' : 'var(--text-secondary)', cursor: 'pointer', fontSize: 13, fontWeight: tab === t ? 600 : 400,
+                color: tab === t ? '#60a5fa' : 'var(--text-secondary)', cursor: 'pointer', fontSize: 12, fontWeight: tab === t ? 600 : 400,
                 whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 5,
               }}>
               {t === 'home' ? <><Home size={13} /> Home</> :
@@ -300,8 +300,8 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
                       {locSearching ? '…' : 'Search'}
                     </button>
                     <button onClick={useMyLocation} title="Use my current location"
-                      style={{ padding: '6px 12px', borderRadius: 4, border: '1px solid rgba(52,211,153,0.4)', background: 'rgba(52,211,153,0.1)', color: '#34d399', cursor: 'pointer', fontSize: 12 }}>
-                      [LOC] My Location
+                      style={{ padding: '6px 12px', borderRadius: 4, border: '1px solid rgba(52,211,153,0.4)', background: 'rgba(52,211,153,0.1)', color: '#34d399', cursor: 'pointer', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <MapPin size={12} /> My Location
                     </button>
                   </div>
                 </div>
@@ -378,7 +378,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           {tab === 'local-ai' && (
             <div>
               <div style={{ marginBottom: 16 }}>
-                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Cpu size={18} style={{ color: '#38bdf8' }} />
                   <span>On-Device Local AI &amp; Hugging Face Hub</span>
                 </h2>
@@ -393,7 +393,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           {tab === 'metrics' && (
             <div>
               <div style={{ marginBottom: 16 }}>
-                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <BarChart3 size={18} style={{ color: '#38bdf8' }} />
                   <span>Telemetry &amp; Prometheus Metrics</span>
                 </h2>
@@ -432,7 +432,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
           {tab === 'plugins' && (
             <div>
               <div style={{ marginBottom: 16 }}>
-                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--panel-solid)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h2 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Plug size={18} style={{ color: '#38bdf8' }} />
                   <span>Geospatial Extensions &amp; Plugin Ecosystem</span>
                 </h2>
@@ -448,7 +448,7 @@ export default function AdminDashboard({ onClose }: { onClose: () => void }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
                     <Heart size={16} style={{ color: healthColor }} />
                     <span>System Health &amp; Runtime Subsystems</span>
                   </h3>

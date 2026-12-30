@@ -158,8 +158,8 @@ export default React.memo(function DailyBriefingPanel({ show, onClose, zIndex = 
     <div
       data-testid="daily-briefing-panel"
       style={{
-        position: 'absolute', top: 60, right: 10, zIndex, width: 430,
-        maxHeight: 'calc(100vh - 92px)', display: show ? 'flex' : 'none',
+        position: 'absolute', top: 68, right: 10, zIndex, width: 'min(430px, calc(100vw - 20px))',
+        maxHeight: 'calc(100vh - 116px)', display: show ? 'flex' : 'none',
         flexDirection: 'column', overflow: 'hidden',
       }}
     >
@@ -245,7 +245,7 @@ export default React.memo(function DailyBriefingPanel({ show, onClose, zIndex = 
                         data-testid="briefing-item"
                         style={{
                           padding: '5px 7px', borderRadius: 5, marginBottom: 4,
-                          background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(148,163,184,0.14)',
+                          background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)',
                         }}
                       >
                         <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>

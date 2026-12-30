@@ -124,9 +124,9 @@ export default function PerformanceMonitor({ viewer, visible, onToggle, sidebarC
   return (
     <div style={{
       position: 'fixed',
-      top: 56,
-      left: sidebarCollapsed ? 16 : 296,
-      zIndex: 9999,
+      top: 76,
+      left: sidebarCollapsed ? 40 : 316,
+      zIndex: 9998,
       background: 'rgba(5,8,20,0.85)',
       backdropFilter: 'blur(16px)',
       WebkitBackdropFilter: 'blur(16px)',
