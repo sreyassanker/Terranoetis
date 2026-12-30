@@ -43,6 +43,13 @@ stormRouter.get('/frame', async (req: Request, res: Response) => {
     res.send(frame.buffer);
   } catch (err: unknown) {
     if (err instanceof StormError) {
+      if (err.status === 404) {
+        // No GIBS imagery available for this frame/time — return 204 so browsers
+        // do not flood console with 404 errors during animation playback.
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        res.status(204).end();
+        return;
+      }
       res.status(err.status).json({ error: err.message });
       return;
     }
