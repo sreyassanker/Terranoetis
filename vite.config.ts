@@ -166,6 +166,7 @@ export default defineConfig({
       'rbush',
       'topojson-client',
       'urijs',
+      'zod',
     ],
     exclude: ['cesium', 'helmet', 'express', 'tsx', 'satellite.js', '@cesium/wasm-splats', '@spz-loader/core', 'draco3d', 'draco3d/draco_decoder_nodejs.js'],
   },

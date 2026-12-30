@@ -111,7 +111,19 @@ export default function ScenarioGallery({
   };
 
   const scenarios = useMemo(() => {
-    let list = externalScenarios;
+    // Deduplicate identical seeded/generated scenario cards (same name, type, rounded coords, and date)
+    const seen = new Map<string, ScenarioSummary>();
+    for (const s of externalScenarios) {
+      const dayKey = (s.timestamp || '').slice(0, 10);
+      const latKey = Number.isFinite(s.location?.lat) ? s.location.lat.toFixed(1) : '0';
+      const lonKey = Number.isFinite(s.location?.lon) ? s.location.lon.toFixed(1) : '0';
+      const dedupeKey = `${(s.name || '').trim().toLowerCase()}|${s.type}|${latKey}|${lonKey}|${dayKey}`;
+      const existing = seen.get(dedupeKey);
+      if (!existing || (s.validationScore ?? 0) > (existing.validationScore ?? 0)) {
+        seen.set(dedupeKey, s);
+      }
+    }
+    let list = Array.from(seen.values());
     if (filter !== 'all') list = list.filter(s => s.type === filter);
     if (search) list = list.filter(s => s.name.toLowerCase().includes(search.toLowerCase()));
     return sortList(list, sort);

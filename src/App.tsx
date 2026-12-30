@@ -11279,16 +11279,24 @@ case 'openPanel':
       if (lower.includes(city)) return { lat: coords[0], lon: coords[1] };
     }
 
-    // Deep path: server-side LLM geocoding for any location name
-    try {
-      const resp = await fetch(`/api/agent/geocode?q=${encodeURIComponent(text)}`, {
-        headers: { ...authHeaders() }
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (data && data.lat !== undefined) return { lat: data.lat, lon: data.lon };
-      }
-    } catch { /* fall through to null */ }
+    // Deep path: server-side LLM geocoding only when the query looks like it
+    // mentions a specific place (avoids wasted /api/agent/geocode calls on
+    // general queries like "What earthquakes happened recently?").
+    const strippedQuery = text.replace(/^(what|where|when|why|how|who|show|list|find|get|tell|give|are|is|do|does|did|can|could|please)\b\s*/i, '').trim();
+    const hasLocationPrep = /\b(in|near|at|around|from|to|over|off|within|across|outside|inside|between|towards?|approaching)\s+[A-Za-z]/i.test(text);
+    const hasProperNoun = /\b[A-Z][a-z]{2,}\b/.test(strippedQuery);
+    const isGenericQuery = /\b(recently|latest|today|yesterday|now|currently|global|worldwide|all|every|active)\b/i.test(text) && !hasLocationPrep && !hasProperNoun;
+    if (!isGenericQuery && (hasLocationPrep || hasProperNoun)) {
+      try {
+        const resp = await fetch(`/api/agent/geocode?q=${encodeURIComponent(text)}`, {
+          headers: { ...authHeaders() }
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.lat !== undefined) return { lat: data.lat, lon: data.lon };
+        }
+      } catch { /* fall through to null */ }
+    }
 
     // Fallback: if query implies "near me" and we have a last known location, use it
     const loc = lastKnownLocationRef.current;
@@ -13685,8 +13693,22 @@ case 'openPanel':
 
       {/* Fork (Parallel Reality) Creation Dialog */}
       {forkDialog.open && (
-        <div className="fork-dialog" onClick={e => { if (e.target === e.currentTarget) setForkDialog(d => ({ ...d, open: false })); }}>
-          <div className="fork-card">
+        <div
+          className="fork-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create Parallel Reality"
+          tabIndex={-1}
+          ref={el => { if (el && document.activeElement === document.body) el.focus(); }}
+          onKeyDown={e => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              setForkDialog(d => ({ ...d, open: false }));
+            }
+          }}
+          onClick={e => { if (e.target === e.currentTarget) setForkDialog(d => ({ ...d, open: false })); }}
+        >
+          <div className="fork-card" style={{ maxHeight: 'calc(100vh - 28px)', padding: '14px 18px 0' }}>
             <div className="fork-header">
               <div style={{
                 width: 34,
@@ -13858,7 +13880,7 @@ case 'openPanel':
               </div>
             </div>
 
-            <div className="fork-actions">
+            <div className="fork-actions" style={{ position: 'sticky', bottom: 0, background: 'var(--panel-solid)', paddingBottom: 14, zIndex: 2 }}>
               <button className="btn-secondary" onClick={() => setForkDialog(d => ({ ...d, open: false }))}>Cancel</button>
               <button
                 className="fork-create-btn"
@@ -14930,18 +14952,20 @@ case 'openPanel':
 
       {/* Scenario Editor (lazy mounted) */}
       {showScenarioEditor && (
-        <PanelSuspense><LazyScenarioEditor
-          onClose={() => setShowScenarioEditor(false)}
-          zIndex={getPanelZIndex('scenario-editor')}
-          studyAreas={studyAreas}
-          activeStudyAreaId={activeStudyAreaId}
-          viewer={viewerRef.current}
-          onKaggleComplete={(jobId, lat, lon, scenarioType, bbox) => {
-            setShowScenarioEditor(false);
-            setKaggleOverlay({ jobId, lat, lon, scenarioType, bbox: bbox ?? null });
-          }}
-          onKaggleStart={() => setKaggleOverlay(null)} // Clear old overlay when starting a new run
-        /></PanelSuspense>
+        <ErrorBoundary label="Scenario Editor" onReset={() => setShowScenarioEditor(false)}>
+          <PanelSuspense><LazyScenarioEditor
+            onClose={() => setShowScenarioEditor(false)}
+            zIndex={getPanelZIndex('scenario-editor')}
+            studyAreas={studyAreas}
+            activeStudyAreaId={activeStudyAreaId}
+            viewer={viewerRef.current}
+            onKaggleComplete={(jobId, lat, lon, scenarioType, bbox) => {
+              setShowScenarioEditor(false);
+              setKaggleOverlay({ jobId, lat, lon, scenarioType, bbox: bbox ?? null });
+            }}
+            onKaggleStart={() => setKaggleOverlay(null)} // Clear old overlay when starting a new run
+          /></PanelSuspense>
+        </ErrorBoundary>
       )}
 
       {/* Kaggle hazard overlays — all lazily loaded, one Suspense boundary */}

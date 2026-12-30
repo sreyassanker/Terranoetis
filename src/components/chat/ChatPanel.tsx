@@ -30,6 +30,21 @@ const DEFAULT_PANEL_W = 400;
 const MIN_PANEL_H = 340;
 const PANEL_H_OFFSET = 120;
 
+function useIsLightTheme(): boolean {
+  const [isLight, setIsLight] = useState<boolean>(
+    () => typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light',
+  );
+  useEffect(() => {
+    const el = document.documentElement;
+    const sync = () => setIsLight(el.getAttribute('data-theme') === 'light');
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(el, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
+  }, []);
+  return isLight;
+}
+
 export function ChatPanel({
   getPanelZIndex,
   focusLocation,
@@ -308,9 +323,11 @@ export function ChatPanel({
 
   if (!showAI) return null;
 
+  const isLight = useIsLightTheme();
+
   return (
     <div
-      className="ai-panel-light"
+      className={isLight ? 'ai-panel-light' : 'ai-panel-light ai-panel-dark-override'}
       style={{
         position: 'absolute',
         top: 60,
@@ -319,6 +336,106 @@ export function ChatPanel({
         width: chatPanelWidth,
       }}
     >
+      {!isLight && (
+        <style>{`
+          .ai-panel-dark-override {
+            --text: #e2e8f0;
+            --text-dim: #94a3b8;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --subtle-bg: rgba(148, 163, 184, 0.08);
+            --subtle-border: rgba(148, 163, 184, 0.18);
+            --input-bg: rgba(15, 23, 42, 0.72);
+            --border: rgba(148, 163, 184, 0.22);
+            --border-subtle: rgba(148, 163, 184, 0.12);
+            --accent: #38bdf8;
+            --accent-hover: #7dd3fc;
+            --accent-subtle: rgba(56, 189, 248, 0.14);
+          }
+          .ai-panel-dark-override .ai-msg.user {
+            background: rgba(30, 41, 59, 0.9);
+            border-color: rgba(148, 163, 184, 0.22);
+            color: #f1f5f9;
+          }
+          .ai-panel-dark-override .ai-msg.assistant {
+            background: rgba(15, 23, 42, 0.85);
+            border-color: rgba(56, 189, 248, 0.18);
+            color: #e2e8f0;
+          }
+          .ai-panel-dark-override .ai-msg.assistant pre {
+            background: rgba(2, 6, 23, 0.8);
+            border-color: rgba(148, 163, 184, 0.2);
+            color: #e2e8f0;
+          }
+          .ai-panel-dark-override .ai-msg.assistant code {
+            background: rgba(30, 41, 59, 0.9);
+            color: #7dd3fc;
+          }
+          .ai-panel-dark-override .chat-composer-card {
+            background: rgba(15, 23, 42, 0.95);
+            border-color: rgba(148, 163, 184, 0.25);
+          }
+          .ai-panel-dark-override .chat-composer-input {
+            color: #f1f5f9;
+          }
+          .ai-panel-dark-override .chat-composer-input::placeholder {
+            color: #94a3b8;
+          }
+          .ai-panel-dark-override .chat-composer-icon-btn {
+            color: #cbd5e1;
+          }
+          .ai-panel-dark-override .chat-composer-icon-btn:hover {
+            background: rgba(148, 163, 184, 0.14);
+            color: #f8fafc;
+          }
+          .ai-panel-dark-override .chat-welcome {
+            background: rgba(15, 23, 42, 0.72);
+            border-color: rgba(148, 163, 184, 0.18);
+            color: #e2e8f0;
+          }
+          .ai-panel-dark-override .ai-chip {
+            background: rgba(30, 41, 59, 0.85);
+            border-color: rgba(148, 163, 184, 0.25);
+            color: #cbd5e1;
+          }
+          .ai-panel-dark-override .ai-chip:hover {
+            background: rgba(56, 189, 248, 0.18);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #e0f2fe;
+          }
+          .ai-panel-dark-override .chat-header-btn {
+            color: #cbd5e1;
+          }
+          .ai-panel-dark-override .chat-header-btn:hover {
+            background: rgba(148, 163, 184, 0.14);
+            color: #f8fafc;
+          }
+          .ai-panel-dark-override .chat-header-group {
+            background: rgba(30, 41, 59, 0.65);
+            border-color: rgba(148, 163, 184, 0.18);
+          }
+          .ai-panel-dark-override .chat-header-divider {
+            background: rgba(148, 163, 184, 0.2);
+          }
+          .ai-panel-dark-override .chat-attach-menu {
+            background: rgba(15, 23, 42, 0.98);
+            border-color: rgba(148, 163, 184, 0.25);
+            color: #e2e8f0;
+          }
+          .ai-panel-dark-override .panel-close {
+            color: #cbd5e1;
+          }
+          .ai-panel-dark-override .panel-close:hover {
+            color: #f8fafc;
+            background: rgba(148, 163, 184, 0.18);
+          }
+          .ai-panel-dark-override .live-process-count {
+            background: rgba(30, 41, 59, 0.85);
+            border-color: rgba(148, 163, 184, 0.22);
+            color: #cbd5e1;
+          }
+        `}</style>
+      )}
       {!chatCollapsed && (
         <>
           <div
@@ -341,10 +458,10 @@ export function ChatPanel({
       <Panel
         title="Earth Copilot"
         icon={<Bot size={15} strokeWidth={1.6} />}
-        accentColor="#0284c7"
-        iconColor="#0284c7"
-        titleColor="#0f172a"
-        headerBackground="#f8fafc"
+        accentColor={isLight ? '#0284c7' : '#38bdf8'}
+        iconColor={isLight ? '#0284c7' : '#38bdf8'}
+        titleColor={isLight ? '#0f172a' : '#f1f5f9'}
+        headerBackground={isLight ? '#f8fafc' : 'rgba(15, 23, 42, 0.98)'}
         onClose={() => setShowAI(false)}
         headerActions={
           <div className="chat-header-actions" role="toolbar" aria-label="AI Copilot actions">
@@ -457,14 +574,16 @@ export function ChatPanel({
           </div>
         }
         style={{
-          height: chatCollapsed ? 46 : (chatPanelHeight ?? 'calc(100vh - 150px)'),
-          maxHeight: chatCollapsed ? 46 : (chatPanelHeight ?? 'calc(100vh - 150px)'),
-          background: '#ffffff',
+          height: chatCollapsed ? 46 : (chatPanelHeight ? `min(${chatPanelHeight}px, calc(100vh - 116px))` : 'calc(100vh - 128px)'),
+          maxHeight: chatCollapsed ? 46 : 'calc(100vh - 116px)',
+          background: isLight ? '#ffffff' : 'rgba(12, 18, 36, 0.96)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
-          border: '1px solid #e2e8f0',
-          boxShadow: '0 16px 40px rgba(15, 23, 42, 0.10), 0 0 1px rgba(0, 0, 0, 0.06)',
-          color: '#0f172a',
+          border: isLight ? '1px solid #e2e8f0' : '1px solid rgba(56, 189, 248, 0.25)',
+          boxShadow: isLight
+            ? '0 16px 40px rgba(15, 23, 42, 0.10), 0 0 1px rgba(0, 0, 0, 0.06)'
+            : '0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.08)',
+          color: isLight ? '#0f172a' : '#e2e8f0',
           borderRadius: '14px',
         }}
       >
@@ -647,15 +766,15 @@ export function ChatPanel({
             )}
 
             {aiMessages.length === 0 && (
-              <div className="chat-welcome" role="note">
+              <div className="chat-welcome" role="note" style={{ maxHeight: 220, overflowY: 'auto', flexShrink: 1, minHeight: 0 }}>
                 <div className="chat-welcome-head">
-                  <Sparkles size={14} style={{ color: '#0284c7' }} />
+                  <Sparkles size={14} style={{ color: isLight ? '#0284c7' : '#38bdf8' }} />
                   <span>Earth Intelligence Copilot</span>
                 </div>
                 <div className="chat-welcome-sub">
                   {activeFork
                     ? `Copilot spatial intelligence is locked to parallel reality "${activeFork.name}" (${(activeFork.radiusM / 1000).toFixed(0)} km buffer). All queries analyze the counterfactual simulation inside this dome.`
-                    : 'Query 103 live scientific data layers, global flight radar, satellite orbits, or upload datasets for instant spatial synthesis.'}
+                    : 'Query 106 live scientific data layers, global flight radar, satellite orbits, or upload datasets for instant spatial synthesis.'}
                 </div>
                 <div className="ai-suggestion-chips">
                   {(activeFork ? [
