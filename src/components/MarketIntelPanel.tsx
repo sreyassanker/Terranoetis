@@ -730,24 +730,38 @@ const CorrelationTab: React.FC = () => {
    SENTIMENT TAB — Xoomar Pulse (AI-scored news + crowd + institutional sentiment)
    ═════════════════════════════════════════════════════════════════ */
 
+const PULSE_FETCH_TIMEOUT_MS = 8000;
+function fetchWithTimeout(url: string, timeoutMs = PULSE_FETCH_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 const SentimentTab: React.FC = () => {
   const [data, setData] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(true);
+  const [note, setNote] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'crypto' | 'fx' | 'commodity' | 'index'>('all');
 
   useEffect(() => {
     let cancelled = false;
     const fetchData = async () => {
       try {
-        const res = await fetch('/api/pulse/sentiment');
-        if (!res.ok) { if (!cancelled) setLoading(false); return; }
+        const res = await fetchWithTimeout('/api/pulse/sentiment');
+        if (!res.ok) { if (!cancelled) { setNote('Sentiment feed temporarily unavailable'); setLoading(false); } return; }
         const json = await res.json();
         if (!cancelled) {
           const assets = (json.data || []).filter((a: Record<string, unknown>) => a.window === '24h');
           setData(assets);
+          setNote(assets.length === 0 ? (json.note || 'No sentiment data returned by upstream feed.') : null);
           setLoading(false);
         }
-      } catch { if (!cancelled) setLoading(false); }
+      } catch {
+        if (!cancelled) {
+          setNote('Sentiment feed timed out or is offline.');
+          setLoading(false);
+        }
+      }
     };
     fetchData();
     const interval = setInterval(fetchData, 60000);
@@ -815,7 +829,8 @@ const SentimentTab: React.FC = () => {
       {!loading && filtered.length === 0 && (
         <div style={{ color: 'var(--text-dim)', fontSize: 12, textAlign: 'center', padding: 20 }}>
           <Brain size={20} style={{ marginBottom: 8, opacity: 0.4 }} />
-          <div>No sentiment data available</div>
+          <div>{note || 'No sentiment data available'}</div>
+          <div style={{ fontSize: 10, marginTop: 4, opacity: 0.75 }}>Upstream sentiment updates hourly when available.</div>
         </div>
       )}
       <div style={{ marginTop: 8, padding: '6px 8px', background: 'rgba(129,140,248,0.06)', borderRadius: 6, fontSize: 9, color: 'var(--text-dim)', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -835,7 +850,7 @@ const HeatmapTab: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/pulse/heatmap')
+    fetchWithTimeout('/api/pulse/heatmap')
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (!cancelled && d) setAssets(d.assets || []); })
       .catch(() => {})
@@ -910,15 +925,15 @@ const IntelTab: React.FC = () => {
     try {
       setLoading(true);
       const [fpRes, fpAlertsRes, acledRes, anomRes, guardRes, shodanRes, abuseRes, urlhausRes, outagesRes] = await Promise.allSettled([
-        fetch('/api/force-posture/status'),
-        fetch('/api/force-posture/alerts'),
-        fetch('/api/acled/recent'),
-        fetch('/api/correlation/anomalies'),
-        fetch('/api/guardian/anomalies'),
-        fetch('/api/cyber/shodan'),
-        fetch('/api/abuseipdb'),
-        fetch('/api/urlhaus'),
-        fetch('/api/internet/outages'),
+        fetchWithTimeout('/api/force-posture/status'),
+        fetchWithTimeout('/api/force-posture/alerts'),
+        fetchWithTimeout('/api/acled/recent'),
+        fetchWithTimeout('/api/correlation/anomalies'),
+        fetchWithTimeout('/api/guardian/anomalies'),
+        fetchWithTimeout('/api/cyber/shodan'),
+        fetchWithTimeout('/api/abuseipdb'),
+        fetchWithTimeout('/api/urlhaus'),
+        fetchWithTimeout('/api/internet/outages'),
       ]);
       if (fpRes.status === 'fulfilled' && fpRes.value.ok) {
         const d = await fpRes.value.json();
@@ -943,7 +958,7 @@ const IntelTab: React.FC = () => {
       const cyber: Record<string, Array<Record<string, unknown>>> = {};
       if (shodanRes.status === 'fulfilled' && shodanRes.value.ok) {
         const d = await shodanRes.value.json();
-        cyber.shodan = Array.isArray(d) ? d : d.matches ?? d.data ?? d.services ?? [];
+        cyber.shodan = Array.isArray(d) ? d : d.devices ?? d.matches ?? d.data ?? d.services ?? [];
       }
       if (abuseRes.status === 'fulfilled' && abuseRes.value.ok) {
         const d = await abuseRes.value.json();
@@ -1152,19 +1167,20 @@ export const MarketIntelPanel: React.FC<MarketIntelPanelProps> = ({
         {/* Tab Bar */}
         <div className="tab-bar" style={{
           display: 'flex', borderBottom: '1px solid var(--subtle-border)',
-          padding: '0 8px', overflowX: 'auto', scrollbarWidth: 'none',
+          padding: '0 4px', overflowX: 'auto', scrollbarWidth: 'thin',
+          gap: 1,
         }}>
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => switchTab(tab.id)}
               style={{
-                flex: 1, padding: '10px 6px', background: 'none', border: 'none',
+                flex: '1 0 auto', minWidth: 44, padding: '8px 5px', background: 'none', border: 'none',
                 borderBottom: `2px solid ${activeTab === tab.id ? '#818cf8' : 'transparent'}`,
                 color: activeTab === tab.id ? 'var(--text)' : 'var(--text-dim)',
-                cursor: 'pointer', fontSize: 10, fontWeight: activeTab === tab.id ? 600 : 400,
+                cursor: 'pointer', fontSize: 9.5, fontWeight: activeTab === tab.id ? 600 : 400,
                 transition: 'all 0.15s', whiteSpace: 'nowrap',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
               }}
               onMouseEnter={(e) => { if (activeTab !== tab.id) e.currentTarget.style.color = 'var(--text-secondary)'; }}
               onMouseLeave={(e) => { if (activeTab !== tab.id) e.currentTarget.style.color = 'var(--text-dim)'; }}
@@ -1175,13 +1191,16 @@ export const MarketIntelPanel: React.FC<MarketIntelPanelProps> = ({
           ))}
         </div>
 
-        {/* Tab Content - cached with display:none */}
+        {/* Tab Content - lazy-mount on first visit and cache with display:none */}
         <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
-          {(Object.keys(tabContent) as TabId[]).map(id => (
-            <div key={id} style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', display: activeTab === id ? 'block' : 'none' }}>
-              {tabContent[id]}
-            </div>
-          ))}
+          {(Object.keys(tabContent) as TabId[]).map(id => {
+            if (!mountedTabs.current.has(id) && activeTab !== id) return null;
+            return (
+              <div key={id} style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', display: activeTab === id ? 'block' : 'none' }}>
+                {tabContent[id]}
+              </div>
+            );
+          })}
         </div>
 
         {/* Footer */}

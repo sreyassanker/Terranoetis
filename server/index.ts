@@ -1221,6 +1221,53 @@ cognitiveAgent.init().catch(e => logger.error({ err: e }, 'CognitiveAgent init e
 // Module-level engine declarations (for gracefulShutdown access)
 let correlationEngine: CorrelationEngine | null = null;
 
+// Register Correlation & Force-Posture routes synchronously so Express mounts
+// them before any catch-all / 404 middleware (previously inside sentinel.init().then).
+app.get('/api/correlation/anomalies', (req: express.Request, res: express.Response) => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 100;
+    const anomalies = correlationEngine?.getAllAnomalies(limit) || [];
+    res.json({ anomalies, count: anomalies.length });
+  } catch (err) {
+    res.json({ anomalies: [], count: 0, note: String(err) });
+  }
+});
+
+app.post('/api/correlation/anomalies/:id/acknowledge', (req: express.Request, res: express.Response) => {
+  try {
+    correlationEngine?.acknowledgeAnomaly(req.params.id);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
+});
+
+app.get('/api/correlation/status', (_req: express.Request, res: express.Response) => {
+  res.json(correlationEngine?.getStatus() || { running: false, windowEvents: 0, anomalyCount: 0, ruleCount: 0 });
+});
+
+app.get('/api/force-posture/status', (_req: express.Request, res: express.Response) => {
+  const activeAlerts = 0;
+  res.json({
+    status: 'standby',
+    activeAlerts,
+    alertCount: activeAlerts,
+    installations: 0,
+    configured: false,
+    note: 'Force-posture telemetry is not configured in this deployment.',
+  });
+});
+
+app.get('/api/force-posture/alerts', (_req: express.Request, res: express.Response) => {
+  res.json({
+    alerts: [],
+    count: 0,
+    configured: false,
+    source: 'force-posture',
+    note: 'No active force-posture alert feeds configured.',
+  });
+});
+
 // Sentinel: proactive continuous monitoring system
 sentinel.init().then(() => {
   sentinel.start();
@@ -1239,30 +1286,6 @@ sentinel.init().then(() => {
   } catch (err) {
     logger.error({ err: String(err) }, '[Correlation] Engine failed to start');
   }
-
-  // ── Correlation Engine API ──
-  app.get('/api/correlation/anomalies', (req: express.Request, res: express.Response) => {
-    try {
-      const limit = parseInt(req.query.limit as string) || 100;
-      const anomalies = correlationEngine?.getAllAnomalies(limit) || [];
-      res.json({ anomalies, count: anomalies.length });
-    } catch (err) {
-      res.status(500).json({ error: String(err) });
-    }
-  });
-
-  app.post('/api/correlation/anomalies/:id/acknowledge', (req: express.Request, res: express.Response) => {
-    try {
-      correlationEngine?.acknowledgeAnomaly(req.params.id);
-      res.json({ ok: true });
-    } catch (err) {
-      res.status(500).json({ error: String(err) });
-    }
-  });
-
-  app.get('/api/correlation/status', (_req: express.Request, res: express.Response) => {
-    res.json(correlationEngine?.getStatus() || { running: false, windowEvents: 0, anomalyCount: 0, ruleCount: 0 });
-  });
 
 
 
@@ -2443,7 +2466,7 @@ async function fetchWorldwideCameras(): Promise<WorldwideCctvCamera[]> {
           'Referer': 'https://opencctv.org/',
           'Accept': 'application/json',
         },
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(4000),
       });
       if (!resp.ok) return [];
       const data = await resp.json();
@@ -2566,20 +2589,31 @@ async function fetchWorldwideCameras(): Promise<WorldwideCctvCamera[]> {
  * expire after ~15 minutes, so the snapshot is cached inside that window.
  */
 const CCTV_WORLDWIDE_CACHE_TTL_SECONDS = 15 * 60;
+let cctvWorldwideInFlight: Promise<WorldwideCctvPayload> | null = null;
 
 async function getWorldwideCctvPayload(): Promise<WorldwideCctvPayload> {
   const cached = cache.get<WorldwideCctvPayload>('cctv_worldwide');
   if (cached) return cached;
 
-  const payload: WorldwideCctvPayload = {
-    source: 'opencctv.org',
-    country: 'Worldwide',
-    updatedAt: Date.now(),
-    cameras: await fetchWorldwideCameras(),
-  };
-  cache.set('cctv_worldwide', payload, CCTV_WORLDWIDE_CACHE_TTL_SECONDS);
-  cache.set('cctv_worldwide_health', computeCctvHealth(payload.cameras), CCTV_WORLDWIDE_CACHE_TTL_SECONDS);
-  return payload;
+  if (!cctvWorldwideInFlight) {
+    cctvWorldwideInFlight = (async () => {
+      try {
+        const cameras = await fetchWorldwideCameras();
+        const payload: WorldwideCctvPayload = {
+          source: 'opencctv.org',
+          country: 'Worldwide',
+          updatedAt: Date.now(),
+          cameras,
+        };
+        cache.set('cctv_worldwide', payload, CCTV_WORLDWIDE_CACHE_TTL_SECONDS);
+        cache.set('cctv_worldwide_health', computeCctvHealth(payload.cameras), CCTV_WORLDWIDE_CACHE_TTL_SECONDS);
+        return payload;
+      } finally {
+        cctvWorldwideInFlight = null;
+      }
+    })();
+  }
+  return cctvWorldwideInFlight;
 }
 
 // Dedicated endpoint for the curated 24/7 YouTube live webcams.
@@ -3850,12 +3884,25 @@ import { detectIonosphericAnomalies, getIonosphericConditions } from './utils/gu
 
 // ── ACLED Conflict Events ──
 app.get('/api/acled/recent', async (req: express.Request, res: express.Response) => {
+  const cacheKey = `acled_recent_${String(req.query.days || '7')}`;
+  const cached = cache.get<any>(cacheKey);
+  if (cached) return res.json(cached);
   try {
-    const days = parseInt(String(req.query.days || '7'), 10);
-    const events = await getRecentGlobalEvents(Math.min(days, 30));
-    res.json({ events, count: events.length, source: 'ACLED' });
+    const days = Math.min(parseInt(String(req.query.days || '7'), 10) || 7, 30);
+    const events = await getRecentGlobalEvents(days);
+    const payload = { events, count: events.length, source: 'ACLED', configured: true };
+    cache.set(cacheKey, payload, 600);
+    res.json(payload);
   } catch (e) {
-    res.status(502).json({ error: String(e) });
+    const msg = e instanceof Error ? e.message : String(e);
+    logger.warn({ err: msg }, 'ACLED recent events unavailable');
+    res.json({
+      events: [],
+      count: 0,
+      source: 'ACLED',
+      configured: !/key|token|auth|credential|not configured/i.test(msg),
+      note: msg,
+    });
   }
 });
 
@@ -4712,16 +4759,27 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
 };
 
 function geoFromText(title: string): { lat: number; lon: number; country?: string } {
+  // Use word-boundary matching so substrings like "oran" in "Orange County"
+  // or "ho" in "shots"/"how" never mis-geocode headlines to Algeria or Vietnam.
   const t = title.toLowerCase();
-  // Try city match first
+  // Explicit disambiguation for common false positives
+  if (/\borange county\b/i.test(title)) {
+    return { lat: 33.7175, lon: -117.8311 };
+  }
+  if (/\bkashmir\b/i.test(title)) {
+    return { lat: 33.7782, lon: 76.5762, country: 'kashmir' };
+  }
   for (const [city, [clat, clon]] of Object.entries(CITY_COORDS)) {
-    if (t.includes(city)) {
+    const escaped = city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`\\b${escaped}\\b`, 'i');
+    if (re.test(t)) {
       return { lat: clat, lon: clon };
     }
   }
-  // Try country match
   for (const [country, [clat, clon]] of Object.entries(COUNTRY_COORDS)) {
-    if (t.includes(country)) {
+    const escaped = country.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`\\b${escaped}\\b`, 'i');
+    if (re.test(t)) {
       return { lat: clat, lon: clon, country };
     }
   }
@@ -4806,14 +4864,19 @@ app.get('/api/social', async (req: express.Request, res: express.Response) => {
   const seen = new Set<string>();
   const TIMEOUT_MS = 8000;
 
-  function add(items: any[]) {
+  function add(items: any[]): any[] {
+    const accepted: any[] = [];
     for (const item of items) {
       if (!item.title) continue;
-      const key = item.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
-      if (seen.has(key)) continue;
+      // Strip trailing " - Source" suffix before hashing so cross-outlet syndications dedupe cleanly
+      const cleaned = item.title.replace(/\s+-\s+[^-]{2,40}$/, '');
+      const key = cleaned.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
+      if (!key || seen.has(key)) continue;
       seen.add(key);
       allResults.push(item);
+      accepted.push(item);
     }
+    return accepted;
   }
 
   async function safeFetch(name: string, fn: (signal: AbortSignal) => Promise<void>): Promise<void> {
@@ -5076,14 +5139,19 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
   const seen = new Set<string>();
   const TIMEOUT_MS = 8000;
 
-  function add(items: any[]) {
+  function add(items: any[]): any[] {
+    const accepted: any[] = [];
     for (const item of items) {
       if (!item.title) continue;
-      const key = item.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
-      if (seen.has(key)) continue;
+      // Strip trailing " - Source" suffix before hashing so cross-outlet syndications dedupe cleanly
+      const cleaned = item.title.replace(/\s+-\s+[^-]{2,40}$/, '');
+      const key = cleaned.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
+      if (!key || seen.has(key)) continue;
       seen.add(key);
       allResults.push(item);
+      accepted.push(item);
     }
+    return accepted;
   }
 
   async function safeFetch(name: string, fn: (signal: AbortSignal) => Promise<void>): Promise<void> {
@@ -5115,8 +5183,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       a.source?.name || 'NewsAPI', a.title, a.url,
       new Date(a.publishedAt || Date.now()).getTime()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('GoogleNews', async (_signal) => {
@@ -5129,8 +5197,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('NYT', async (signal) => {
@@ -5140,8 +5208,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       'New York Times', item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('Reddit', async (signal) => {
@@ -5159,8 +5227,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
         (d.created_utc || 0) * 1000, 0, 0, 'news', 'social'
       );
     });
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('GDACS', async (signal) => {
@@ -5176,8 +5244,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
         lat, lon, cat, 'news'
       );
     });
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('ReliefWeb', async (signal) => {
@@ -5195,8 +5263,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
         f.title, f.url, new Date(f.date?.created || Date.now()).getTime()
       );
     });
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('BBC', async (_signal) => {
@@ -5206,8 +5274,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       'BBC News', item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('CBS', async (_signal) => {
@@ -5217,8 +5285,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       'CBS News', item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('Guardian', async (_signal) => {
@@ -5228,8 +5296,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       'The Guardian', item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('USGS', async (signal) => {
@@ -5249,8 +5317,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
         coords[1] || 0, coords[0] || 0, 'earthquake', 'news'
       );
     });
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('AlJazeera', async (_signal) => {
@@ -5260,8 +5328,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       'Al Jazeera', item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('NPR', async (_signal) => {
@@ -5271,8 +5339,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       'NPR', item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('SkyNews', async (_signal) => {
@@ -5282,8 +5350,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       'Sky News', item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('ABCNews', async (_signal) => {
@@ -5293,8 +5361,8 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       'ABC News', item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('CBC', async (_signal) => {
@@ -5304,15 +5372,15 @@ app.get('/api/social/stream', sseAuthGuard, (req: express.Request, res: express.
       'CBC News', item.title, item.link || '',
       item.pubDate ? new Date(item.pubDate).getTime() : Date.now()
     ));
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   sources.push(safeFetch('YouTubeSearch', async (signal) => {
     const items = await fetchYouTubeSearch(signal);
     if (!items.length) return;
-    add(items);
-    send('items', items);
+    const added = add(items);
+    if (added.length) send('items', added);
   }));
 
   // Heartbeat every 15s
@@ -6076,10 +6144,14 @@ app.get('/api/cloudflare-radar', async (req: express.Request, res: express.Respo
 app.get('/api/abuseipdb', async (req: express.Request, res: express.Response) => {
   try {
     const apiKey = keyManager.get('ABUSEIPDB_API_KEY');
-    if (!apiKey) return res.status(503).json({ error: 'ABUSEIPDB_API_KEY not configured' });
+    if (!apiKey) {
+      return res.json({ data: [], configured: false, source: 'AbuseIPDB', note: 'ABUSEIPDB_API_KEY not configured — configure in Settings -> API Vault' });
+    }
 
     const { ipAddress, maxAgeInDays = '90', verbose = '' } = req.query;
-    if (!ipAddress) return res.status(400).json({ error: 'ipAddress required' });
+    if (!ipAddress) {
+      return res.json({ data: [], configured: true, source: 'AbuseIPDB', note: 'Provide an ipAddress query parameter to check IP reputation.' });
+    }
 
     const params = new URLSearchParams({ ipAddress: String(ipAddress), maxAgeInDays: String(maxAgeInDays) });
     if (verbose) params.set('verbose', String(verbose));
@@ -6090,13 +6162,15 @@ app.get('/api/abuseipdb', async (req: express.Request, res: express.Response) =>
 
     const resp = await fetch(`https://api.abuseipdb.com/api/v2/check?${params}`, {
       headers: { 'Key': apiKey, 'Accept': 'application/json' },
+      signal: AbortSignal.timeout(6000),
     });
-    if (!resp.ok) return res.status(resp.status).json({ error: `AbuseIPDB ${resp.status}` });
+    if (!resp.ok) return res.json({ data: [], source: 'AbuseIPDB', note: `AbuseIPDB HTTP ${resp.status}` });
     const data = await resp.json();
     cache.set(cacheKey, data, 600);
     res.json(data);
   } catch (e) {
-    res.status(502).json({ error: String(e) });
+    logger.warn({ err: e }, 'AbuseIPDB request failed');
+    res.json({ data: [], source: 'AbuseIPDB', note: 'AbuseIPDB temporarily unavailable' });
   }
 });
 
@@ -6113,19 +6187,23 @@ app.get('/api/urlhaus', async (req: express.Request, res: express.Response) => {
       ? (url ? 'https://urlhaus-api.abuse.ch/v1/url/' : 'https://urlhaus-api.abuse.ch/v1/host/')
       : `https://urlhaus-api.abuse.ch/v1/urls/recent/limit/${encodeURIComponent(String(Math.min(Math.max(parseInt(String(limit), 10) || 100, 1), 1000)))}/`;
     const authKey = keyManager.get('URLHAUS_AUTH_KEY');
-    if (!authKey) return res.status(503).json({ error: 'URLHAUS_AUTH_KEY is not configured — please configure it in Settings -> API Vault' });
+    if (!authKey) {
+      return res.json({ urls: [], configured: false, source: 'URLhaus', note: 'URLHAUS_AUTH_KEY not configured — configure in Settings -> API Vault' });
+    }
     const postBody = url ? new URLSearchParams({ url: String(url) }) : host ? new URLSearchParams({ host: String(host) }) : undefined;
     const resp = await fetch(upstream, {
       method: url || host ? 'POST' : 'GET',
       headers: { 'Auth-Key': authKey },
+      signal: AbortSignal.timeout(6000),
       ...(postBody ? { body: postBody } : {}),
     });
-    if (!resp.ok) return res.status(resp.status).json({ error: `URLhaus ${resp.status}` });
+    if (!resp.ok) return res.json({ urls: [], source: 'URLhaus', note: `URLhaus HTTP ${resp.status}` });
     const data = await resp.json();
     cache.set(cacheKey, data, 300);
     res.json(data);
   } catch (e) {
-    res.status(502).json({ error: String(e) });
+    logger.warn({ err: e }, 'URLhaus request failed');
+    res.json({ urls: [], source: 'URLhaus', note: 'URLhaus temporarily unavailable' });
   }
 });
 
@@ -6603,7 +6681,14 @@ app.get('/api/ucdp', async (_req: express.Request, res: express.Response) => {
     const msg = e instanceof Error ? e.message : String(e);
     const keyMissing = msg.includes('not configured');
     logger.warn({ err: msg }, 'UCDP conflict data unavailable');
-    res.status(keyMissing ? 503 : 502).json({ error: msg, code: keyMissing ? 'KEY_REQUIRED' : 'UPSTREAM_ERROR' });
+    res.json({
+      events: [],
+      count: 0,
+      source: 'UCDP GED',
+      configured: !keyMissing,
+      code: keyMissing ? 'KEY_REQUIRED' : 'UPSTREAM_ERROR',
+      note: msg,
+    });
   }
 });
 
@@ -15631,17 +15716,22 @@ app.get('/api/earthquakes/summary', async (_req: express.Request, res: express.R
 
 // 1. IODA Internet Outage Monitor
 app.get('/api/internet/outages', async (req: express.Request, res: express.Response) => {
+  const days = Math.min(Math.max(parseInt(req.query.days as string, 10) || 7, 1), 30);
+  const cacheKey = `ioda_outages_${days}`;
+  const cached = cache.get<any>(cacheKey);
+  if (cached) return res.json(cached);
   try {
-    const days = parseInt(req.query.days as string) || 7;
     const resp = await fetch(`https://api.ioda.inetintel.cc.gatech.edu/v2/alerts/country?limit=${days}&format=json`, {
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(6000),
     });
-    if (!resp.ok) return res.json({ outages: [], note: 'IODA API unavailable' });
+    if (!resp.ok) return res.json({ outages: [], source: 'IODA Georgia Tech', note: 'IODA API unavailable' });
     const data = await resp.json();
-    res.json({ outages: data.data ?? [], source: 'IODA Georgia Tech' });
+    const payload = { outages: data.data ?? [], source: 'IODA Georgia Tech' };
+    cache.set(cacheKey, payload, 300);
+    res.json(payload);
   } catch (e) {
     logger.warn({ err: e }, 'IODA API failed');
-    res.json({ outages: [], note: 'IODA data temporarily unavailable' });
+    res.json({ outages: [], source: 'IODA Georgia Tech', note: 'IODA data temporarily unavailable' });
   }
 });
 
@@ -15809,16 +15899,23 @@ app.get('/api/cyber/shodan', async (req: express.Request, res: express.Response)
   try {
     const query = req.query.q as string || 'country:US';
     const apiKey = keyManager.get('SHODAN_API_KEY');
-    if (!apiKey) return res.status(503).json({ error: 'SHODAN_API_KEY not configured' });
+    if (!apiKey) {
+      return res.json({ devices: [], total: 0, configured: false, source: 'Shodan', note: 'SHODAN_API_KEY not configured — configure in Settings -> API Vault' });
+    }
+    const cacheKey = `shodan_${query}`;
+    const cached = cache.get<any>(cacheKey);
+    if (cached) return res.json(cached);
     const resp = await fetch(`https://api.shodan.io/shodan/host/search?key=${apiKey}&query=${encodeURIComponent(query)}&limit=50`, {
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(6000),
     });
-    if (!resp.ok) return res.json({ devices: [], note: 'Shodan API unavailable' });
+    if (!resp.ok) return res.json({ devices: [], total: 0, source: 'Shodan', note: 'Shodan API unavailable' });
     const data = await resp.json();
-    res.json({ devices: data.matches ?? [], total: data.total ?? 0, source: 'Shodan' });
+    const payload = { devices: data.matches ?? [], total: data.total ?? 0, source: 'Shodan', configured: true };
+    cache.set(cacheKey, payload, 300);
+    res.json(payload);
   } catch (e) {
     logger.warn({ err: e }, 'Shodan API failed');
-    res.json({ devices: [], note: 'Shodan data temporarily unavailable' });
+    res.json({ devices: [], total: 0, source: 'Shodan', note: 'Shodan data temporarily unavailable' });
   }
 });
 

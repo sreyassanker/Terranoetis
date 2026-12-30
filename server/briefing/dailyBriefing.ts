@@ -49,7 +49,10 @@ const GDACS_FEED = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARC
 const EONET_FEED = 'https://eonet.gsfc.nasa.gov/api/v3/events?days=7&status=open';
 const NHC_FEED = 'https://www.nhc.noaa.gov/CurrentStorms.json';
 const FETCH_TIMEOUT_MS = 10_000;
+const GDACS_TIMEOUT_MS = 5_000;
 const ITEMS_PER_SECTION = 5;
+const GDACS_CACHE_TTL_MS = 10 * 60 * 1000;
+let gdacsLastGood: { data: unknown; expiresAt: number } | null = null;
 
 const GDACS_TYPE_LABELS: Record<string, string> = {
   EQ: 'Earthquake',
@@ -291,10 +294,27 @@ export function buildHeadline(sections: BriefingSection[], itemsInAreas: number,
   return text;
 }
 
-async function fetchJson(url: string): Promise<unknown> {
-  const resp = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { Accept: 'application/json' } });
+async function fetchJson(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<unknown> {
+  const resp = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json' } });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   return resp.json();
+}
+
+async function fetchGdacsWithFallback(nowMs: number): Promise<unknown> {
+  if (gdacsLastGood && gdacsLastGood.expiresAt > nowMs) {
+    return gdacsLastGood.data;
+  }
+  try {
+    const data = await fetchJson(GDACS_FEED, GDACS_TIMEOUT_MS);
+    gdacsLastGood = { data, expiresAt: nowMs + GDACS_CACHE_TTL_MS };
+    return data;
+  } catch (err) {
+    // Serve stale cached GDACS payload if available instead of failing loudly
+    if (gdacsLastGood) {
+      return gdacsLastGood.data;
+    }
+    throw err;
+  }
 }
 
 const briefingCache = new Map<string, { result: DailyBriefingResult; expiresAt: number }>();
@@ -324,7 +344,7 @@ export async function buildDailyBriefing(input: DailyBriefingInput): Promise<Dai
 
   const [usgsRes, gdacsRes, eonetRes, nhcRes] = await Promise.allSettled([
     fetchJson(USGS_FEED),
-    fetchJson(GDACS_FEED),
+    fetchGdacsWithFallback(nowMs),
     fetchJson(EONET_FEED),
     fetchJson(NHC_FEED),
   ]);

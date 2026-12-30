@@ -92,6 +92,11 @@ export class ArchitectureProposals {
     newProposals.push(...llmProposals);
 
     for (const p of newProposals) {
+      const norm = this.normalizeTitle(p.title);
+      const duplicate = Array.from(this.proposals.values()).find(
+        existing => this.normalizeTitle(existing.title) === norm && existing.status === 'pending',
+      );
+      if (duplicate) continue;
       this.proposals.set(p.id, p);
       this.saveProposal(p);
     }
@@ -246,15 +251,38 @@ export class ArchitectureProposals {
     } catch { /* skip */ }
   }
 
+  private normalizeTitle(title: string): string {
+    return title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
   private loadProposals(): void {
     try {
       const db = getDb();
-      const rows = db.prepare("SELECT value FROM config WHERE key LIKE 'arch_proposal:%'").all() as Array<{ value: string }>;
+      const rows = db.prepare("SELECT key, value FROM config WHERE key LIKE 'arch_proposal:%'").all() as Array<{ key: string; value: string }>;
+      const seenByTitle = new Map<string, { key: string; proposal: ArchitectureProposal }>();
+      const staleKeys: string[] = [];
       for (const row of rows) {
         try {
           const p: ArchitectureProposal = JSON.parse(row.value);
-          this.proposals.set(p.id, p);
+          const norm = this.normalizeTitle(p.title);
+          const prev = seenByTitle.get(norm);
+          if (!prev) {
+            seenByTitle.set(norm, { key: row.key, proposal: p });
+          } else if (p.proposedAt >= prev.proposal.proposedAt) {
+            staleKeys.push(prev.key);
+            seenByTitle.set(norm, { key: row.key, proposal: p });
+          } else {
+            staleKeys.push(row.key);
+          }
         } catch { /* skip corrupt */ }
+      }
+      for (const { proposal } of seenByTitle.values()) {
+        this.proposals.set(proposal.id, proposal);
+      }
+      if (staleKeys.length > 0) {
+        const del = db.prepare('DELETE FROM config WHERE key = ?');
+        for (const k of staleKeys) del.run(k);
+        logger.info({ removed: staleKeys.length }, 'Deduplicated architecture proposals');
       }
     } catch { /* start empty */ }
   }
