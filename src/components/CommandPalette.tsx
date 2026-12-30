@@ -157,6 +157,94 @@ const ACTIONS: PaletteAction[] = [
     icon: '🧭',
     keywords: ['route', 'navigation', 'evacuation', 'safest', 'path', 'routing', 'hazard']
   },
+  {
+    id: 'world-radio',
+    command: 'radio',
+    label: 'World Radio Tuner',
+    description: 'Browse and stream 500+ geolocated live radio stations worldwide',
+    icon: '📻',
+    keywords: ['radio', 'world radio', 'tuner', 'audio', 'stream', 'music', 'news', 'broadcast']
+  },
+  {
+    id: 'launch-replay',
+    command: 'launch-replay',
+    label: 'Launch Replay',
+    description: '3D reconstructed rocket ascent trajectories from Launch Library 2',
+    icon: '🚀',
+    keywords: ['launch', 'replay', 'rocket', 'spacex', 'ascent', 'orbit', 'space']
+  },
+  {
+    id: 'daily-briefing',
+    command: 'daily-briefing',
+    label: 'Daily Briefing',
+    description: 'Automated intelligence digest of global seismic, storm, and alert activity',
+    icon: '📰',
+    keywords: ['daily', 'briefing', 'digest', 'summary', 'alerts', 'news']
+  },
+  {
+    id: 'storm-center',
+    command: 'storm-center',
+    label: 'Storm Center',
+    description: 'Active cyclones, forecast cones, and infrared satellite frames',
+    icon: '🌀',
+    keywords: ['storm', 'cyclone', 'hurricane', 'typhoon', 'weather', 'radar']
+  },
+  {
+    id: 'fire-hotspots',
+    command: 'fire-hotspots',
+    label: 'Fire Hotspots',
+    description: 'Active thermal anomalies and wildfire detections from NASA FIRMS',
+    icon: '🔥',
+    keywords: ['fire', 'wildfire', 'hotspots', 'firms', 'thermal', 'smoke']
+  },
+  {
+    id: 'land-cover-mapper',
+    command: 'land-cover',
+    label: 'Land Cover Mapper',
+    description: 'In-browser multi-spectral land cover classification and CSV export',
+    icon: '🗺️',
+    keywords: ['land', 'cover', 'mapper', 'classification', 'gis', 'vegetation']
+  },
+  {
+    id: 'impact-forecaster',
+    command: 'impact-forecaster',
+    label: 'Impact Forecaster',
+    description: 'Estimate exposed population, roads, and coastline inside an area',
+    icon: '🎯',
+    keywords: ['impact', 'forecaster', 'exposure', 'population', 'roads', 'coast']
+  },
+  {
+    id: 'change-card',
+    command: 'change-card',
+    label: 'Before / After Change Detection',
+    description: 'Compare two Sentinel-2 dates for NDVI vegetation and water change',
+    icon: '🔄',
+    keywords: ['before', 'after', 'change', 'ndvi', 'ndwi', 'sentinel', 'compare']
+  },
+  {
+    id: 'storage-memory',
+    command: 'storage-memory',
+    label: 'Storage & Memory Diagnostics',
+    description: 'Inspect cache usage, heap pressure, and run safe cleanup actions',
+    icon: '💾',
+    keywords: ['storage', 'memory', 'cache', 'heap', 'cleanup', 'diagnostics']
+  },
+  {
+    id: 'iss-tracker',
+    command: 'iss',
+    label: 'ISS Live Tracker & Camera',
+    description: 'Track the International Space Station orbit and open live camera view',
+    icon: '🛸',
+    keywords: ['iss', 'space station', 'live', 'camera', 'orbit', 'nasa']
+  },
+  {
+    id: 'simulator-console',
+    command: 'simulator',
+    label: 'Simulator Console',
+    description: 'Flight, helicopter, street walk, and rover simulation modes',
+    icon: '🎮',
+    keywords: ['simulator', 'console', 'helicopter', 'street', 'walk', 'drive', 'rover']
+  },
 ];
 
 const LAYERS: Array<{ id: string; label: string; icon: string }> = [
@@ -184,6 +272,8 @@ const LAYERS: Array<{ id: string; label: string; icon: string }> = [
   { id: 'precipitation', label: 'Precipitation', icon: '🌧️' },
   { id: 'wind', label: 'Ocean Wind Speed', icon: '💨' },
   { id: 'live_media', label: 'Live Media', icon: '📺' },
+  { id: 'live_cctv', label: 'Worldwide Public Cameras', icon: '📷' },
+  { id: 'radio_stations', label: 'World Radio Stations', icon: '📻' },
   { id: 'disaster_alerts', label: 'Disaster Alerts', icon: '🚨' },
 ];
 
@@ -293,7 +383,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       }
     }
 
-    return items.slice(0, 24);
+    return items.slice(0, 40);
   }, [query, onToggleLayer, onFlyTo, onOpenMarketIntelPanel, onDispatchCommand]);
 
   // Keyboard navigation
@@ -449,11 +539,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 >
                   <span style={{ fontSize: 17, width: 24, textAlign: 'center' }}>{result.icon}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, color: isSelected ? '#ffffff' : 'var(--panel-solid)', fontWeight: 500 }}>
+                    <div style={{ fontSize: 13, color: isSelected ? '#ffffff' : '#e2e8f0', fontWeight: 500 }}>
                       {result.label}
                     </div>
                     {result.description && (
-                      <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                      <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
                         {result.description}
                       </div>
                     )}
@@ -488,15 +578,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           color: 'var(--text-secondary)',
         }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <kbd style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>↑↓</kbd>
+            <kbd style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: '#e2e8f0', fontFamily: 'monospace' }}>↑↓</kbd>
             Navigate
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <kbd style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>↵</kbd>
+            <kbd style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: '#e2e8f0', fontFamily: 'monospace' }}>↵</kbd>
             Select
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <kbd style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: 'var(--panel-solid)', fontFamily: 'monospace' }}>ESC</kbd>
+            <kbd style={{ background: 'var(--subtle-bg)', border: '1px solid var(--subtle-border)', borderRadius: 4, padding: '1px 6px', fontSize: 10, color: '#e2e8f0', fontFamily: 'monospace' }}>ESC</kbd>
             Close
           </span>
           <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-dim)' }}>

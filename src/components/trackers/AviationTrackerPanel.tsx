@@ -10,26 +10,38 @@ const REFRESH_MS = 15000;
 const SOURCE_COLOR = '#60a5fa';
 const SOURCE_BG = 'rgba(96,165,250,0.15)';
 
-export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
+export function AviationTrackerPanel({ onClose, onTravelView, onEnableLayer, zIndex = 1000 }: {
   onClose?: () => void;
   onTravelView?: (f: { id: string; name: string; lat: number; lon: number; altitude: number; velocity: number; heading: number; verticalRate: number }) => void;
+  onEnableLayer?: () => void;
   zIndex?: number;
 }) {
   const [query, setQuery] = useState('');
   const [allFlights, setAllFlights] = useState<FlightState[]>([]);
   const [loading, setLoading] = useState(false);
+  const [feedError, setFeedError] = useState<string | null>(null);
   const [selected, setSelected] = useState<FlightState | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const hasFlightsRef = useRef(false);
+
   const fetchFlights = useCallback(async (initial = false) => {
-    if (initial) setLoading(true);
+    if (initial) {
+      setLoading(true);
+      setFeedError(null);
+    }
     const token = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
     const headers: Record<string, string> = {};
     if (token) headers.Authorization = `Bearer ${token}`;
     try {
-      const resp = await fetch('/api/flights/all', { headers });
-      if (!resp.ok) return;
+      const resp = await fetch('/api/flights/all', { headers, signal: AbortSignal.timeout(10000) });
+      if (!resp.ok) {
+        if (initial || !hasFlightsRef.current) {
+          setFeedError(resp.status === 401 ? 'Sign in or enable the ADS-B Flight Tracks layer to view live aircraft.' : `ADS-B feed unavailable (HTTP ${resp.status}).`);
+        }
+        return;
+      }
       const data: { states?: unknown[][] } = await resp.json();
       const flights: FlightState[] = [];
       const states = data.states || [];
@@ -37,9 +49,14 @@ export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
         const f = parseFlightState(states[i] as unknown[]);
         if (f) flights.push(f);
       }
+      hasFlightsRef.current = flights.length > 0;
       setAllFlights(flights);
-    } catch { /* silent */ }
-    finally { if (initial) setLoading(false); }
+      setFeedError(flights.length === 0 ? 'No live aircraft returned. Enable the ADS-B Flight Tracks layer or retry.' : null);
+    } catch {
+      if (initial) setFeedError('ADS-B feed timed out or unreachable. Enable the Flight Tracks layer or retry.');
+    } finally {
+      if (initial) setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -100,8 +117,12 @@ export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
             />
             {loading ? <Loader2 size={14} style={{ color: SOURCE_COLOR, alignSelf: 'center', animation: 'spin 1s linear infinite' }} /> : <Search size={14} style={{ color: 'var(--text-dim)', alignSelf: 'center' }} />}
           </div>
-          <div style={{ color: 'var(--text-dim)', fontSize: 9, marginTop: 4 }}>
-            {loading ? 'Loading live flights...' : `${allFlights.length.toLocaleString()} live aircraft`}
+          <div style={{ color: feedError && allFlights.length === 0 ? '#fca5a5' : 'var(--text-dim)', fontSize: 9, marginTop: 4 }}>
+            {loading
+              ? 'Fetching live flights...'
+              : allFlights.length > 0
+                ? `${allFlights.length.toLocaleString()} live aircraft`
+                : (feedError || '0 live aircraft')}
           </div>
 
           {/* Quick-Pick Featured Presets */}
@@ -189,9 +210,39 @@ export function AviationTrackerPanel({ onClose, onTravelView, zIndex = 1000 }: {
               <div style={{ color: 'var(--text-secondary)', fontSize: 10, lineHeight: 1.4, marginBottom: 8 }}>
                 Select an airline filter above or search by callsign, ICAO24 hex code, or country to inspect live altitude, heading, airspeed, and cockpit travel view.
               </div>
-              <div style={{ fontSize: 9, color: '#60a5fa', fontFamily: 'monospace' }}>
-                {allFlights.length > 0 ? `● ${allFlights.length.toLocaleString()} aircraft tracked in memory` : 'Listening to ADS-B network...'}
+              <div style={{ fontSize: 9, color: feedError ? '#fca5a5' : '#60a5fa', fontFamily: 'monospace', marginBottom: feedError || allFlights.length === 0 ? 8 : 0 }}>
+                {allFlights.length > 0
+                  ? `● ${allFlights.length.toLocaleString()} aircraft tracked in memory`
+                  : loading
+                    ? 'Listening to ADS-B network...'
+                    : (feedError || 'No live aircraft loaded yet.')}
               </div>
+              {!loading && allFlights.length === 0 && (
+                <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+                  {onEnableLayer && (
+                    <button
+                      type="button"
+                      onClick={() => { onEnableLayer(); void fetchFlights(true); }}
+                      style={{
+                        padding: '5px 10px', borderRadius: 4, border: '1px solid rgba(96,165,250,0.45)',
+                        background: 'rgba(96,165,250,0.2)', color: '#bfdbfe', fontSize: 10, fontWeight: 600, cursor: 'pointer',
+                      }}
+                    >
+                      Enable ADS-B Layer
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { void fetchFlights(true); }}
+                    style={{
+                      padding: '5px 10px', borderRadius: 4, border: '1px solid rgba(148,163,184,0.35)',
+                      background: 'rgba(255,255,255,0.06)', color: 'var(--text)', fontSize: 10, cursor: 'pointer',
+                    }}
+                  >
+                    Retry Feed
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

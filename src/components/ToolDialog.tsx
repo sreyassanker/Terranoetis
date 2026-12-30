@@ -397,6 +397,9 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
   const [end, setEnd] = useState(isMultiYear ? '2024' : '2025-12-31');
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [running, setRunning] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
   const [result, setResult] = useState<{
     result: number; unit?: string; steps: string[]; series?: Array<{ label: string; points: Array<{ x: number; y: number }>; color?: string }>; secondary?: Array<{ key: string; value: number; unit?: string; label: string }>; log?: string[]; warnings?: string[];
     visualizationType?: string;
@@ -436,8 +439,33 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
     return groups;
   }, [tool.inputs]);
 
+  useEffect(() => {
+    if (!running) {
+      setElapsedSec(0);
+      return;
+    }
+    const startMs = Date.now();
+    const id = window.setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - startMs) / 1000));
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [running]);
+
+  useEffect(() => () => { abortRef.current?.abort(); }, []);
+
+  const handleCancel = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setRunning(false);
+    setError('Analysis cancelled by user.');
+  }, []);
+
   const handleRun = useCallback(async () => {
-    setRunning(true); setError(null); setResult(null);
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeoutId = window.setTimeout(() => controller.abort(), 45000);
+    setRunning(true); setError(null); setResult(null); setElapsedSec(0);
     try {
       // Inverted date protection: if start > end, auto-correct chronologically
       let effStart = start;
@@ -461,6 +489,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
       }
       const res = await fetch(`/api/analytical-models/${tool.id}/execute`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           inputs: payload,
           context: {
@@ -500,8 +529,19 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
           console.warn('[ToolDialog] Host onToolResult notice:', onToolErr);
         }
       }
-    } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
-    finally { setRunning(false); }
+      setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        setError('Analysis timed out or was cancelled. Try a smaller study area or retry.');
+      } else {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    }
+    finally {
+      window.clearTimeout(timeoutId);
+      if (abortRef.current === controller) abortRef.current = null;
+      setRunning(false);
+    }
   }, [tool.id, tool.inputs, tool.toolName, tool.name, paramValues, area, meta, start, end, filterValues, onToolResult, bbox, polygon]);
 
   const resultIsFinite = result && Number.isFinite(result.result);
@@ -762,19 +802,31 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
           </div>
         )}
 
-        {/* Run Button — disabled until a valid study area is drawn */}
-        <button onClick={handleRun} disabled={running || !validSelection}
-          style={{
-            width: '100%', padding: '10px 0', borderRadius: 6, border: 'none',
-            background: (running || !validSelection) ? `${color}30` : `linear-gradient(135deg, ${color}40, ${color}20)`,
-            color: (running || !validSelection) ? 'var(--text-dim)' : 'var(--text)', fontSize: 12, fontWeight: 600,
-            cursor: (running || !validSelection) ? 'not-allowed' : 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            marginBottom: 8,
-          }}>
-          {running ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Play size={14} />}
-          {running ? 'Computing with live data...' : (!validSelection ? 'Select a Study Area First' : (hasInputs ? 'Run Analysis' : 'Compute with Auto-Fetched Data'))}
-        </button>
+        {/* Run / Cancel Buttons — disabled until a valid study area is drawn */}
+        <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+          <button onClick={handleRun} disabled={running || !validSelection}
+            style={{
+              flex: 1, padding: '10px 0', borderRadius: 6, border: 'none',
+              background: (running || !validSelection) ? `${color}30` : `linear-gradient(135deg, ${color}40, ${color}20)`,
+              color: (running || !validSelection) ? 'var(--text-dim)' : 'var(--text)', fontSize: 12, fontWeight: 600,
+              cursor: (running || !validSelection) ? 'not-allowed' : 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+            }}>
+            {running ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Play size={14} />}
+            {running ? `Computing with live data... (${elapsedSec}s)` : (!validSelection ? 'Select a Study Area First' : (hasInputs ? 'Run Analysis' : 'Compute with Auto-Fetched Data'))}
+          </button>
+          {running && (
+            <button type="button" onClick={handleCancel}
+              style={{
+                padding: '10px 12px', borderRadius: 6,
+                border: '1px solid rgba(248,113,113,0.45)',
+                background: 'rgba(239,68,68,0.14)', color: '#fca5a5',
+                fontSize: 11, fontWeight: 600, cursor: 'pointer',
+              }}>
+              Cancel
+            </button>
+          )}
+        </div>
 
         {/* Error notification placed prominently right beneath the Run button */}
         {error && (
@@ -793,7 +845,7 @@ const ToolDialog: React.FC<ToolDialogProps> = ({ tool, color, onClose, bbox, pol
 
         {/* Result */}
         {result && (
-          <div style={{ padding: '8px 10px', borderRadius: 6, marginBottom: 8, background: resultIsFinite ? 'rgba(34,197,94,0.08)' : 'rgba(245,158,11,0.08)', border: `1px solid ${resultIsFinite ? 'rgba(34,197,94,0.2)' : 'rgba(245,158,11,0.2)'}` }}>
+          <div ref={resultRef} style={{ padding: '8px 10px', borderRadius: 6, marginBottom: 8, background: resultIsFinite ? 'rgba(34,197,94,0.08)' : 'rgba(245,158,11,0.08)', border: `1px solid ${resultIsFinite ? 'rgba(34,197,94,0.2)' : 'rgba(245,158,11,0.2)'}` }}>
             <div style={{ fontSize: 9, fontWeight: 600, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 4, color: resultIsFinite ? '#22c55e' : '#f59e0b' }}>
               {resultIsFinite ? <Check size={9} /> : <AlertCircle size={9} />} Result
             </div>

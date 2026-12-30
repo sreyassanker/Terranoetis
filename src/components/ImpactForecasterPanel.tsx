@@ -494,7 +494,15 @@ export default React.memo(function ImpactForecasterPanel({ show, onClose, zIndex
                   ))}
                 </svg>
                 <div style={{ position: 'absolute', left: 7, bottom: 5, fontSize: 8, color: 'var(--text-secondary)' }}>
-                  {result.area.source} · {fmtNumber(result.area.areaKm2, 1)} km²
+                  {result.area.name === 'Study area' || result.area.source === 'polygons'
+                    ? 'Study area'
+                    : result.area.source === 'bbox'
+                      ? 'Custom box'
+                      : result.area.source === 'storm'
+                        ? 'Storm path'
+                        : result.area.source === 'flood'
+                          ? 'Flood zone'
+                          : result.area.source} · {fmtNumber(result.area.areaKm2, 1)} km²
                 </div>
               </div>
 

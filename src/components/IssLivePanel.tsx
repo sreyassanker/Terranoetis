@@ -97,15 +97,39 @@ export function IssLivePanel({ lat, lon, onClose, isTraveling = false, onBoard }
             </div>
           </div>
         ) : (
-          <iframe
-            src={getYoutubeEmbedUrl('awQzjn72bI0')}
-            title="ISS Live Camera"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            onError={() => setFailed(true)}
-            style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 'none' }}
-          />
+          <>
+            <iframe
+              src={getYoutubeEmbedUrl('awQzjn72bI0')}
+              title="ISS Live Camera"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              onError={() => setFailed(true)}
+              style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 'none' }}
+            />
+            <button
+              type="button"
+              onClick={() => openInBrowser(watchUrl)}
+              title="Open ISS live stream on YouTube if embed is blocked"
+              style={{
+                position: 'absolute',
+                right: 8,
+                bottom: 8,
+                zIndex: 2,
+                padding: '3px 8px',
+                borderRadius: 4,
+                border: '1px solid rgba(255,255,255,0.22)',
+                background: 'rgba(2, 6, 23, 0.78)',
+                color: '#f8fafc',
+                fontSize: 9.5,
+                fontWeight: 500,
+                cursor: 'pointer',
+                backdropFilter: 'blur(4px)',
+              }}
+            >
+              Open on YouTube ↗
+            </button>
+          </>
         )}
       </div>
 

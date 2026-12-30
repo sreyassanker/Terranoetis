@@ -5625,11 +5625,17 @@ export default function App() {
   const toggleISS = useCallback(() => {
     const v = viewerRef.current;
     if (!v) return;
-    if (issEntityRef.current) {
+    if (issEntityRef.current || issTimerRef.current || issTrailRef.current) {
       if (satTravelRef.current) exitSatelliteTravel(v);
-      v.entities.remove(issEntityRef.current);
-      issEntityRef.current = null;
+      if (issEntityRef.current) {
+        v.entities.remove(issEntityRef.current);
+        issEntityRef.current = null;
+      }
+      issTrailRef.current = null;
+      issTimesRef.current = [];
+      issLoadingRef.current = false;
       setShowISSInfo(false);
+      setIssInfo(null);
       if (issTimerRef.current) clearInterval(issTimerRef.current);
       issTimerRef.current = null;
       if (issRenderTickRef.current) { issRenderTickRef.current(); issRenderTickRef.current = null; }
@@ -5648,7 +5654,7 @@ export default function App() {
       if (issEntityRef.current) throttledRender(v);
     });
 
-    issTimerRef.current = setInterval(() => {
+    const pollIss = () => {
       if (issLoadingRef.current) return;
       issLoadingRef.current = true;
       apiGet<{ latitude: number; longitude: number }>('/iss')
@@ -5684,7 +5690,10 @@ export default function App() {
           showNotification('ISS position feed unavailable', 'warning');
         })
         .finally(() => { issLoadingRef.current = false; });
-    }, 5000);
+    };
+
+    pollIss();
+    issTimerRef.current = setInterval(pollIss, 5000);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -5877,6 +5886,7 @@ export default function App() {
     if (trackedSatTrailEntityRef.current) trackedSatTrailEntityRef.current.show = false;
 
     satTravelPreRenderRef.current = v.scene.preRender.addEventListener(() => updateTravelCamera(v));
+    updateTravelHud(v);
     satTravelHudIntRef.current = setInterval(() => updateTravelHud(v), 200);
     setupTravelDrag(v);
     window.addEventListener('keydown', satTravelKeyHandler);
@@ -10404,10 +10414,16 @@ showNotification(`Enabled ${layersRef.current.filter(l=>l.on).length} layers`, '
         return apply(setShowSmokeLegend, showSmokeLegend);
       case 'population-impact': case 'population_impact':
         return apply(setShowPopulationImpact, showPopulationImpact);
+      case 'radio': case 'world-radio': case 'radio-tuner':
+        return apply(setShowRadioTuner, showRadioTuner);
+      case 'launch-replay': case 'launch_replay':
+        return apply(setShowLaunchReplay, showLaunchReplay);
+      case 'simulator': case 'simulator-console':
+        return apply(setShowSimulatorConsole, showSimulatorConsole);
       default:
         return undefined;
     }
-  }, [showAnalyticsWorkbench, showAnalytics, showSatelliteTracker, showSatelliteImagery, showChangeCard, showDailyBriefing, showStormCenter, showImpactForecaster, showAviationTracker, showLandCoverMapper, showArchaeologyPanel, showMarketIntelPanel, showIntelFeed, showMultiHazardPanel, showMemoryExplorer, showStorageMemory, showFireHotspots, showCompact3DModels, showStudyArea, showApiVault, showCommandPalette, showScenarioGallery, showScenarioEditor, showCinematicDirector, showSpatialSketching, showPerfMonitor, showMeasureTool, showTimeSlider, showAdmin, showHeatmapLegend, showSmokeLegend, showPopulationImpact, setShowAnalyticsWorkbench, setShowAnalytics, setShowSatelliteTracker, setShowSatelliteImagery, setShowChangeCard, setShowDailyBriefing, setShowStormCenter, setShowImpactForecaster, setShowStorageMemory, setShowFireHotspots, setShowCompact3DModels, setShowAviationTracker, setShowLandCoverMapper, setShowArchaeologyPanel, setShowMarketIntelPanel, setShowIntelFeed, setShowMultiHazardPanel, setShowMemoryExplorer, setShowStudyArea, setShowApiVault, setShowCommandPalette, setShowScenarioGallery, setShowScenarioEditor, setShowCinematicDirector, setShowSpatialSketching, setShowPerfMonitor, setShowMeasureTool, setShowTimeSlider, setShowAdmin, setShowAI, focusPanel, toggleISS, isAdmin, setForkMode, setNavMode, setShowHeatmapLegend, setShowSmokeLegend, setShowPopulationImpact]);
+  }, [showAnalyticsWorkbench, showAnalytics, showSatelliteTracker, showSatelliteImagery, showChangeCard, showDailyBriefing, showStormCenter, showImpactForecaster, showAviationTracker, showLandCoverMapper, showArchaeologyPanel, showMarketIntelPanel, showIntelFeed, showMultiHazardPanel, showMemoryExplorer, showStorageMemory, showFireHotspots, showCompact3DModels, showStudyArea, showApiVault, showCommandPalette, showScenarioGallery, showScenarioEditor, showCinematicDirector, showSpatialSketching, showPerfMonitor, showMeasureTool, showTimeSlider, showAdmin, showHeatmapLegend, showSmokeLegend, showPopulationImpact, showRadioTuner, showLaunchReplay, showSimulatorConsole, setShowAnalyticsWorkbench, setShowAnalytics, setShowSatelliteTracker, setShowSatelliteImagery, setShowChangeCard, setShowDailyBriefing, setShowStormCenter, setShowImpactForecaster, setShowStorageMemory, setShowFireHotspots, setShowCompact3DModels, setShowAviationTracker, setShowLandCoverMapper, setShowArchaeologyPanel, setShowMarketIntelPanel, setShowIntelFeed, setShowMultiHazardPanel, setShowMemoryExplorer, setShowStudyArea, setShowApiVault, setShowCommandPalette, setShowScenarioGallery, setShowScenarioEditor, setShowCinematicDirector, setShowSpatialSketching, setShowPerfMonitor, setShowMeasureTool, setShowTimeSlider, setShowAdmin, setShowAI, focusPanel, toggleISS, isAdmin, setForkMode, setNavMode, setShowHeatmapLegend, setShowSmokeLegend, setShowPopulationImpact, setShowRadioTuner, setShowLaunchReplay, setShowSimulatorConsole]);
 
   useEffect(() => {
     (window as any).__applyPanelCommand__ = applyPanelCommand;
@@ -13057,11 +13073,12 @@ case 'openPanel':
                       </div>
                       <div className="layer-controls">
                         {layer.type === 'tile' && layer.on && (
-                          <div className="opacity-wrap">
+                          <div className="opacity-wrap" onClick={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>
                             <span className="opacity-label">{(layerOpacity[layer.id] ?? layer.opacity) * 100 >> 0}%</span>
                             <input type="range" min="0" max="100" value={((layerOpacity[layer.id] ?? layer.opacity) * 100) >> 0}
+                              onClick={e => e.stopPropagation()}
                               onChange={e => { e.stopPropagation(); setLayerOpacity(prev => ({...prev,[layer.id]:parseInt(e.target.value)/100})); }} />
-      </div>
+                          </div>
                         )}
                         <div className="toggle">
                           <input type="checkbox" checked={layer.on} onChange={e => { e.stopPropagation(); toggleLayer(layer.id); }} />
@@ -14194,10 +14211,11 @@ case 'openPanel':
                   <rect width="14" height="12" x="2" y="6" rx="3"/>
                 </svg>
               </div>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--panel-solid)', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--text)', textTransform: 'uppercase' }}>
                 Camera Feeds
               </span>
             </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             {cctvFilter !== 'all' ? (
               <button
                 type="button"
@@ -14226,6 +14244,30 @@ case 'openPanel':
                 ALL {cctvCounts.all > 0 ? `(${cctvCounts.all})` : ''}
               </span>
             )}
+            <button
+              type="button"
+              aria-label="Close Camera Feeds legend"
+              title="Turn off Worldwide Public Cameras"
+              onClick={() => toggleLayer('live_cctv')}
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: 4,
+                border: '1px solid var(--subtle-border)',
+                background: 'var(--subtle-bg)',
+                color: 'var(--text-secondary)',
+                fontSize: 12,
+                lineHeight: 1,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                padding: 0,
+              }}
+            >
+              ×
+            </button>
+            </div>
           </div>
 
           <div
@@ -14726,7 +14768,7 @@ case 'openPanel':
       {showSatelliteTracker && <PanelSuspense><LazySatelliteTrackerPanel zIndex={getPanelZIndex('satellite-tracker')} onClose={() => { setShowSatelliteTracker(false); if (trackedSatIntervalRef.current) { clearInterval(trackedSatIntervalRef.current); trackedSatIntervalRef.current = null; } if (trackedSatRenderTickRef.current) { trackedSatRenderTickRef.current(); trackedSatRenderTickRef.current = null; } if (trackedSatRef.current) { viewerRef.current?.entities.remove(trackedSatRef.current); trackedSatRef.current = null; } if (trackedSatTrailEntityRef.current) { viewerRef.current?.entities.remove(trackedSatTrailEntityRef.current); trackedSatTrailEntityRef.current = null; } trackedSatTleRef.current = null; trackedSatPosPropRef.current = null; trackedSatSpeedRef.current = 0; trackedSatNameRef.current = ''; }} onTrackSatellite={trackSatellite} onTravelView={travelToTrackedSatellite} /></PanelSuspense>}
 
       {/* Aviation Tracker Panel */}
-      {showAviationTracker && <PanelSuspense><LazyAviationTrackerPanel zIndex={getPanelZIndex('aviation-tracker')} onClose={() => setShowAviationTracker(false)} onTravelView={travelToFlight} /></PanelSuspense>}
+      {showAviationTracker && <PanelSuspense><LazyAviationTrackerPanel zIndex={getPanelZIndex('aviation-tracker')} onClose={() => setShowAviationTracker(false)} onTravelView={travelToFlight} onEnableLayer={() => { if (!isLayerEnabled('flight_tracks')) toggleLayer('flight_tracks'); }} /></PanelSuspense>}
 
       {/* Satellite Imagery Panel */}
       <PanelSuspense><LazySatelliteImageryPanel viewer={viewerRef.current} show={showSatelliteImagery} onClose={() => setShowSatelliteImagery(false)} zIndex={getPanelZIndex('satellite-imagery')} studyAreaBbox={activeBbox} /></PanelSuspense>

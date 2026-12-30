@@ -3979,6 +3979,63 @@ p { text-align: justify; }
 
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
+  @media (max-width: 960px), (max-height: 760px) {
+    .iss-hud-top {
+      top: 12px;
+      width: min(420px, 56vw);
+      gap: 4px;
+    }
+    .iss-hud-feed {
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      padding: 2px 8px;
+    }
+    .iss-hud-tl {
+      top: 56px;
+      left: 16px;
+      min-width: 148px;
+      padding: 7px 9px;
+    }
+    .iss-hud-bl {
+      bottom: 16px;
+      left: 16px;
+      min-width: 210px;
+      padding: 7px 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 12px;
+    }
+    .iss-hud-bl .iss-hud-stat {
+      margin-bottom: 0;
+    }
+    .iss-hud-deck {
+      right: 16px;
+      bottom: 16px;
+      padding: 8px;
+      gap: 6px;
+    }
+    .iss-hud-dpad {
+      grid-template-columns: repeat(3, 30px);
+      grid-template-rows: repeat(3, 30px);
+      gap: 4px;
+    }
+    .iss-hud-actions {
+      max-width: 132px;
+      gap: 4px;
+    }
+    .iss-hud-pill {
+      padding: 3px 6px;
+      font-size: 9px;
+    }
+    .iss-hud-reticle {
+      width: 150px;
+      height: 150px;
+    }
+    .iss-hud-horizon {
+      width: 44%;
+    }
+  }
+
   /* ── SHARE DIALOG ── */
   .share-dialog {
     position: fixed;

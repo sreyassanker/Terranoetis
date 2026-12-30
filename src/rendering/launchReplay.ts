@@ -60,14 +60,17 @@ export function parseLaunch(raw: Record<string, unknown>): LaunchInfo | null {
   };
 }
 
-/** Fetch recent launches from Launch Library 2 (free, no key). */
+/** Fetch recent launches from Launch Library 2 (free, no key), newest first. */
 export async function fetchRecentLaunches(limit = 20): Promise<LaunchInfo[]> {
   try {
-    const resp = await fetch(`https://ll.thespacedevs.com/2.2.0/launch/?limit=${limit}&mode=detailed`, { signal: AbortSignal.timeout(15000) });
+    const resp = await fetch(`https://ll.thespacedevs.com/2.2.0/launch/previous/?limit=${limit}&mode=detailed&ordering=-net`, { signal: AbortSignal.timeout(15000) });
     if (!resp.ok) return [];
     const data = await resp.json();
     const results = (data.results ?? []) as Array<Record<string, unknown>>;
-    return results.map(parseLaunch).filter((l): l is LaunchInfo => l !== null);
+    return results
+      .map(parseLaunch)
+      .filter((l): l is LaunchInfo => l !== null)
+      .sort((a, b) => (Date.parse(b.net) || 0) - (Date.parse(a.net) || 0));
   } catch {
     return [];
   }

@@ -259,7 +259,7 @@ export const LandCoverMapperPanel: React.FC<LandCoverMapperPanelProps> = ({
       }}
     >
       <Panel
-        title="Land Cover Mapper"
+        title="LAND COVER MAPPER"
         icon={<Layers size={14} />}
         accentColor="#16a34a"
         iconColor="#4ade80"
